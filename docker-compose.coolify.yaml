@@ -22,7 +22,7 @@ services:
       - app-tier
     environment:
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-*Abcd123456}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-e9IoQx7xx6ueubVSIQIw}
       - POSTGRES_DB=ghost_wms
       - TZ=Asia/Shanghai
     volumes:
@@ -43,7 +43,7 @@ services:
       dockerfile: deploy/coolify/Dockerfile
       args:
         # VITE_AES_KEY (build-time) harus sama dengan aes_key runtime.
-        VITE_AES_KEY: ${AES_KEY:-f51d66a73d8a0927}
+        VITE_AES_KEY: ${AES_KEY:-4a6dc229e9d3faadb0c076d1fdf190b3}
         APP_VERSION: ${APP_VERSION:-1.0.0}
     image: ghost-wms/website:${APP_VERSION:-1.0.0}
     restart: always
@@ -53,13 +53,13 @@ services:
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_USER: postgres
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-*Abcd123456}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-e9IoQx7xx6ueubVSIQIw}
       DB_NAME: ghost_wms
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-*Abcd123456}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-7XhlJGK4c5Djy2HSlL0f}
       MINIO_ACCESS_KEY: root
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-*Abcd123456}
-      jwt_signing_key: ${JWT_SIGNING_KEY:-dev_only_change_me_in_prod}
-      aes_key: ${AES_KEY:-f51d66a73d8a0927}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-rniWu4HdwPrJBVYwi01I}
+      jwt_signing_key: ${JWT_SIGNING_KEY:-579cbc73259fdf3132a154c96c7fa9fe566a7d8c21b62dd985d76f8581337c34}
+      aes_key: ${AES_KEY:-4a6dc229e9d3faadb0c076d1fdf190b3}
       # Opsional: akses file MinIO dari browser lewat path /oss/ (lihat nginx.conf)
       # MINIO_UPLOAD_HOST: ${MINIO_UPLOAD_HOST:-}
       # MINIO_DOWNLOAD_HOST: ${MINIO_DOWNLOAD_HOST:-}

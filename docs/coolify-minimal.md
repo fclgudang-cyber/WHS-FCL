@@ -69,6 +69,8 @@ Kalau Anda ingin tampilan Coolify berupa **2 resource terpisah** (satu "Applicat
 
 ## 3. Environment Variables
 
+> ✅ **Mode otomatis:** nilai secret sudah ditanam sebagai default di `docker-compose.coolify.yaml`, jadi saat deploy Coolify langsung memakainya **tanpa perlu input manual**. Tabel di bawah untuk referensi / jika ingin mengganti. (Catatan: repo ini public, sehingga secret default ikut terbaca — ganti bila perlu.)
+
 Set di tab **Environment** Coolify (level resource/project, bukan per-service).
 
 | Variable | Default | Keterangan |
