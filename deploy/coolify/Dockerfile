@@ -46,7 +46,7 @@ RUN if [ -n "$VITE_GLOB_API_URL" ]; then export VITE_GLOB_API_URL; fi && \
 FROM golang:${GO_VERSION}-alpine AS go-builder
 
 ARG APP_VERSION=1.0.0
-ARG GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct
+ARG GOPROXY=https://proxy.golang.org,direct
 
 WORKDIR /src
 COPY backend/ /src/

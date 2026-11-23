@@ -15,9 +15,10 @@ WORKDIR /src
 # 复制项目源代码到工作目录
 COPY . /src
 
-# 下载依赖，国内代理链：首选 goproxy.cn，备选 direct（直接下载）
-# 增加 GOSUMDB 配置避免校验服务器访问失败
-RUN GOPROXY=https://goproxy.cn,direct GOSUMDB=off go mod download
+# Gunakan proxy global sebagai utama. go mod download TIDAK fallback ke proxy
+# berikutnya saat terjadi timeout jaringan, jadi jangan taruh goproxy.cn di depan.
+ARG GOPROXY=https://proxy.golang.org,direct
+RUN GOPROXY=${GOPROXY} GOSUMDB=off go mod download
 
 # 编译可执行文件（使用WORKDIR和相对路径，而不是cd）
 RUN CGO_ENABLED=0 \
