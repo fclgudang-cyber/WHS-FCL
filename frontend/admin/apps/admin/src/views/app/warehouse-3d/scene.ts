@@ -35,6 +35,7 @@ interface Entry {
   rotation: number;
   length: number;
   width: number;
+  locked: boolean;
 }
 
 const PALETTE: Record<string, string> = {
@@ -133,12 +134,18 @@ export class Warehouse3DScene {
   private clock = new THREE.Clock();
   private frame = 0;
   private dragging: string | null = null;
-  private dragMode: TransformMode = 'select';
+  private dragMode: 'select' | 'move' | 'rotate' | 'resize' | 'gizmo' = 'select';
   private dragOffset = new THREE.Vector3();
   private startClient = { x: 0, y: 0 };
   private startRotation = 0;
+  private startPointerAngle = 0;
   private startLength = 1;
   private startWidth = 1;
+  private dragMoved = false;
+  // Gizmo putar (cincin + gagang) yang muncul di objek terpilih.
+  private gizmo = new THREE.Group();
+  private gizmoRing!: THREE.Mesh;
+  private gizmoHandle!: THREE.Mesh;
   private buildingLength = 100;
   private buildingWidth = 50;
   private resizeObserver: ResizeObserver | null = null;
@@ -200,6 +207,8 @@ export class Warehouse3DScene {
 
     this.scene.add(this.building);
     this.scene.add(this.objectsRoot);
+    this.buildGizmo();
+    this.scene.add(this.gizmo);
 
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onPointerDown);
@@ -248,25 +257,49 @@ export class Warehouse3DScene {
   private onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0 || this.mode === '2d') return;
     this.updatePointer(e);
+    this.dragMoved = false;
+
+    // 1) Gizmo putar: menyeret cincin/gagang memutar objek terpilih.
+    if (this.gizmo.visible && this.selected) {
+      const gh = this.raycaster.intersectObjects([this.gizmoHandle, this.gizmoRing], false);
+      const entry = this.entries.get(this.selected);
+      if (gh.length && entry && entry.kind !== 'EMPLOYEE' && !entry.locked) {
+        const p = new THREE.Vector3();
+        this.raycaster.ray.intersectPlane(this.ground, p);
+        this.dragging = this.selected;
+        this.dragMode = 'gizmo';
+        this.startRotation = entry.rotation;
+        this.startPointerAngle = Math.atan2(p.x - entry.root.position.x, p.z - entry.root.position.z);
+        this.controls.enabled = false;
+        this.renderer.domElement.style.cursor = 'grabbing';
+        this.renderer.domElement.setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+
+    // 2) Pilih objek. Drag pada objek = memindah (mode select sekalipun).
     const hit = this.pick();
     const uid = hit?.userData.uid as string | undefined;
     if (!uid) {
+      // Ruang kosong: biarkan OrbitControls memutar kamera.
       this.select(null);
       return;
     }
     const entry = this.entries.get(uid);
     this.select(uid);
-    if (!entry || entry.root.userData.kind === 'EMPLOYEE') return;
+    if (!entry || entry.kind === 'EMPLOYEE' || entry.locked) return;
 
-    if (this.transform === 'move' || this.transform === 'rotate' || this.transform === 'resize') {
+    const eff: TransformMode = this.transform === 'select' ? 'move' : this.transform;
+    if (eff === 'move' || eff === 'rotate' || eff === 'resize') {
       this.dragging = uid;
-      this.dragMode = this.transform;
+      this.dragMode = eff;
       this.startClient = { x: e.clientX, y: e.clientY };
       this.startRotation = entry.rotation;
       this.startLength = entry.length;
       this.startWidth = entry.width;
       this.controls.enabled = false;
-      if (this.transform === 'move') {
+      this.renderer.domElement.style.cursor = 'grabbing';
+      if (eff === 'move') {
         const p = new THREE.Vector3();
         this.raycaster.ray.intersectPlane(this.ground, p);
         this.dragOffset.set(p.x - entry.root.position.x, 0, p.z - entry.root.position.z);
@@ -287,14 +320,27 @@ export class Warehouse3DScene {
     }
     const entry = this.entries.get(this.dragging);
     if (!entry) return;
+    this.dragMoved = true;
 
     if (this.dragMode === 'move') {
       const p = new THREE.Vector3();
       if (this.raycaster.ray.intersectPlane(this.ground, p)) {
         const x = Math.round((p.x - this.dragOffset.x) * 10) / 10;
-        const y = Math.round((p.z - this.dragOffset.y) * 10) / 10;
+        const y = Math.round((p.z - this.dragOffset.z) * 10) / 10;
         entry.root.position.set(x, entry.root.position.y, y);
         this.cb.onMove?.(this.dragging, x, y);
+      }
+    } else if (this.dragMode === 'gizmo') {
+      const p = new THREE.Vector3();
+      if (this.raycaster.ray.intersectPlane(this.ground, p)) {
+        const cx = entry.root.position.x;
+        const cz = entry.root.position.z;
+        const ang = Math.atan2(p.x - cx, p.z - cz);
+        let deg = this.startRotation + ((ang - this.startPointerAngle) * 180) / Math.PI;
+        deg = Math.round(((deg % 360) + 360) % 360);
+        entry.rotation = deg;
+        entry.root.rotation.y = (deg * Math.PI) / 180;
+        this.cb.onRotate?.(this.dragging, deg);
       }
     } else if (this.dragMode === 'rotate') {
       const deg = Math.round(
@@ -322,12 +368,12 @@ export class Warehouse3DScene {
     if (!this.dragging) return;
     const uid = this.dragging;
     const entry = this.entries.get(uid);
-    if (entry) {
+    if (entry && this.dragMoved) {
       const patch: Record<string, any> = {};
       if (this.dragMode === 'move') {
         patch.positionX = Math.round(entry.root.position.x * 10) / 10;
         patch.positionY = Math.round(entry.root.position.z * 10) / 10;
-      } else if (this.dragMode === 'rotate') {
+      } else if (this.dragMode === 'rotate' || this.dragMode === 'gizmo') {
         patch.rotation = entry.rotation;
       } else if (this.dragMode === 'resize') {
         patch.length = entry.length;
@@ -354,6 +400,7 @@ export class Warehouse3DScene {
     this.mode = mode;
     this.renderer.domElement.style.display = mode === '3d' ? 'block' : 'none';
     if (mode === '3d') this.onResize();
+    this.refreshGizmo();
   }
 
   setTransform(mode: TransformMode) {
@@ -380,6 +427,7 @@ export class Warehouse3DScene {
       (this.highlight.material as any).dispose?.();
       this.highlight = null;
     }
+    this.refreshGizmo();
     if (!this.selected) return;
     const entry = this.entries.get(this.selected);
     if (!entry) return;
@@ -387,6 +435,38 @@ export class Warehouse3DScene {
     (this.highlight.material as any).depthTest = false;
     this.highlight.renderOrder = 998;
     this.scene.add(this.highlight);
+    this.refreshGizmo();
+  }
+
+  private buildGizmo() {
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x16a3a3, transparent: true, opacity: 0.85, depthTest: false });
+    this.gizmoRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 8, 56), ringMat);
+    this.gizmoRing.rotation.x = Math.PI / 2;
+    this.gizmoRing.renderOrder = 997;
+    this.gizmoHandle = new THREE.Mesh(
+      new THREE.SphereGeometry(0.5, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0x0f766e, depthTest: false }),
+    );
+    this.gizmoHandle.renderOrder = 997;
+    this.gizmo.add(this.gizmoRing);
+    this.gizmo.add(this.gizmoHandle);
+    this.gizmo.visible = false;
+  }
+
+  private refreshGizmo() {
+    const entry = this.selected ? this.entries.get(this.selected) : null;
+    if (!entry || this.mode !== '3d' || entry.kind === 'EMPLOYEE' || entry.locked) {
+      this.gizmo.visible = false;
+      return;
+    }
+    const L = entry.length * entry.root.scale.x;
+    const W = entry.width * entry.root.scale.z;
+    const R = Math.max(2, Math.max(L, W) / 2 + 1.3);
+    this.gizmo.position.set(entry.root.position.x, 0.12, entry.root.position.z);
+    this.gizmoRing.scale.setScalar(R);
+    const rad = (entry.rotation * Math.PI) / 180;
+    this.gizmoHandle.position.set(R * Math.sin(rad), 0, R * Math.cos(rad));
+    this.gizmo.visible = true;
   }
 
   focus(uid: string) {
@@ -484,6 +564,7 @@ export class Warehouse3DScene {
       this.entries.set(o.objectUid, {
         uid: o.objectUid, root, baseColor: null, kind: o.objectType,
         rotation: num(o.rotation), length: num(o.length), width: num(o.width),
+        locked: !!o.locked,
       });
       this.dynamic.push({ obj: root, data: o, kind: o.objectType });
     }
@@ -498,6 +579,7 @@ export class Warehouse3DScene {
       this.entries.set(e.equipmentUid, {
         uid: e.equipmentUid, root, baseColor: null, kind: e.equipmentType,
         rotation: num(e.rotation), length: 2.8, width: 1.5,
+        locked: !!(e as any).locked,
       });
       this.dynamic.push({ obj: root, data: e, kind: 'EQUIPMENT' });
     }
@@ -512,6 +594,7 @@ export class Warehouse3DScene {
       this.entries.set(`emp-${p.employeeId}`, {
         uid: `emp-${p.employeeId}`, root, baseColor: null, kind: 'EMPLOYEE',
         rotation: num(p.rotation), length: 1, width: 1,
+        locked: true,
       });
       this.dynamic.push({ obj: root, data: p, kind: 'WORKER' });
     }
@@ -556,6 +639,9 @@ export class Warehouse3DScene {
     const g = new THREE.Group();
 
     if (t.includes('AREA')) return this.buildArea(o as any);
+
+    // Objek tambahan (gedung, storage, equipment, safety, office) — model detail.
+    if (this.buildDetailed(t, g, L, W, H, color, o.config)) return g;
 
     if (t.includes('WALL')) {
       g.add(box(L, H, W, color || PALETTE.wall, 0, H / 2, 0, { transparent: true, opacity: 0.55 }));
@@ -647,6 +733,329 @@ export class Warehouse3DScene {
     tag.position.y = H + 1.2;
     g.add(tag);
     return g;
+  }
+
+  // ---------------------------------------------------------------- model objek tambahan
+  // Mengembalikan true bila tipe ditangani di sini (model detail, bukan box generik).
+  private buildDetailed(t: string, g: THREE.Group, L: number, W: number, H: number, color: string, config?: any): boolean {
+    const metal = '#9AA6AC';
+    const dark = '#37474F';
+    const safety = '#D64541';
+    const yellow = '#E5B23C';
+
+    // Ruang berdinding (kantor / cold storage / pos jaga).
+    const room = (wallColor: string, opacity: number, roof = true) => {
+      g.add(box(L, 0.12, W, '#C9C2B5', 0, 0.06, 0));
+      g.add(box(L, H, 0.15, wallColor, 0, H / 2, -W / 2, { transparent: true, opacity }));
+      g.add(box(L, H, 0.15, wallColor, 0, H / 2, W / 2, { transparent: true, opacity }));
+      g.add(box(0.15, H, W, wallColor, -L / 2, H / 2, 0, { transparent: true, opacity }));
+      g.add(box(0.15, H, W, wallColor, L / 2, H / 2, 0, { transparent: true, opacity }));
+      if (roof) g.add(box(L + 0.2, 0.14, W + 0.2, metal, 0, H + 0.07, 0));
+    };
+
+    if (t.includes('STAIR')) {
+      const n = Math.max(3, Math.round(H / 0.3));
+      for (let i = 0; i < n; i++) {
+        const hh = ((i + 1) * H) / n;
+        g.add(box(L / n, hh, W, color || '#B9B1A2', -L / 2 + (i + 0.5) * (L / n), hh / 2, 0));
+      }
+      g.add(box(L, 0.1, 0.1, metal, 0, H + 0.5, -W / 2));
+      return true;
+    }
+    if (t.includes('MEZZANINE')) {
+      g.add(box(L, 0.2, W, color || '#8C9AA3', 0, H, 0));
+      for (const x of [-L / 2 + 0.2, L / 2 - 0.2]) for (const z of [-W / 2 + 0.2, W / 2 - 0.2]) g.add(box(0.22, H, 0.22, metal, x, H / 2, z));
+      for (const z of [-W / 2, W / 2]) g.add(box(L, 0.9, 0.08, yellow, 0, H + 0.55, z, { transparent: true, opacity: 0.85 }));
+      return true;
+    }
+    if (t.includes('RAILING') || t.includes('GUARD_RAIL')) {
+      const posts = Math.max(2, Math.round(L / 1.5));
+      for (let i = 0; i <= posts; i++) g.add(box(0.09, H, 0.09, color || yellow, -L / 2 + (i * L) / posts, H / 2, 0));
+      g.add(box(L, 0.09, 0.09, color || yellow, 0, H, 0));
+      g.add(box(L, 0.09, 0.09, color || yellow, 0, H * 0.55, 0));
+      return true;
+    }
+    if (t.includes('RAMP')) {
+      const m = box(Math.hypot(L, H), 0.22, W, color || '#8C9AA3', 0, H / 2, 0);
+      m.rotation.z = -Math.atan2(H, L);
+      g.add(m);
+      for (const z of [-W / 2, W / 2]) { const r = box(Math.hypot(L, H), 0.5, 0.1, yellow, 0, H / 2 + 0.3, z); r.rotation.z = -Math.atan2(H, L); g.add(r); }
+      return true;
+    }
+    if (t.includes('CANOPY')) {
+      g.add(box(L, 0.16, W, color || '#3F7D8C', 0, H, 0));
+      for (const x of [-L / 2 + 0.2, L / 2 - 0.2]) for (const z of [-W / 2 + 0.2, W / 2 - 0.2]) g.add(box(0.16, H, 0.16, metal, x, H / 2, z));
+      return true;
+    }
+    if (t.includes('COLD')) {
+      room('#D8DEE2', 0.92);
+      g.add(box(L * 0.3, H * 0.7, 0.2, '#7A8791', 0, H * 0.35, W / 2 + 0.05));
+      g.add(box(L * 0.4, H * 0.25, W * 0.4, metal, 0, H + 0.3, 0));
+      return true;
+    }
+    if (t.includes('OFFICE')) {
+      room('#BFE0E8', 0.4);
+      g.add(box(L * 0.4, 0.9, W * 0.4, '#7A6A55', 0, 0.45, 0));
+      return true;
+    }
+    if (t.includes('GUARD_POST')) {
+      room('#E8E4DA', 0.85);
+      g.add(box(L * 0.5, H * 0.4, 0.1, '#9CC9D4', 0, H * 0.55, W / 2 + 0.06, { transparent: true, opacity: 0.7 }));
+      return true;
+    }
+    if (t.includes('BOLLARD')) {
+      g.add(cylinder(L * 0.4, H, color || yellow, 0, H / 2, 0));
+      g.add(cylinder(L * 0.42, H * 0.12, dark, 0, H * 0.75, 0));
+      g.add(cylinder(L * 0.5, 0.1, dark, 0, 0.05, 0));
+      return true;
+    }
+    if (t.includes('MARKING')) {
+      g.add(box(L, 0.02, W, color || yellow, 0, 0.03, 0, { transparent: true, opacity: 0.55 }));
+      g.add(box(L, 0.03, 0.12, color || yellow, 0, 0.04, -W / 2));
+      g.add(box(L, 0.03, 0.12, color || yellow, 0, 0.04, W / 2));
+      return true;
+    }
+    if (t.includes('SIGN')) {
+      g.add(cylinder(0.07, H, metal, 0, H / 2, 0));
+      g.add(box(L, H * 0.38, 0.12, color || '#2F6F8F', 0, H * 0.82, 0));
+      const tag = labelSprite(config?.text || 'AREA', '#ffffff', 'rgba(30,80,120,0.9)');
+      tag.position.set(0, H * 0.82, 0.1); tag.scale.set(L * 0.9, H * 0.3, 1); g.add(tag);
+      return true;
+    }
+    if (t.includes('GATE') || t.includes('ROLLING')) {
+      g.add(box(0.25, H, 0.3, metal, -L / 2, H / 2, 0));
+      g.add(box(0.25, H, 0.3, metal, L / 2, H / 2, 0));
+      const slats = Math.max(4, Math.round(H / 0.4));
+      for (let i = 0; i < slats; i++) g.add(box(L, 0.3, 0.12, color || '#7A8791', 0, 0.2 + (i + 0.5) * (H / slats), 0));
+      return true;
+    }
+    if (t.includes('CANTILEVER')) {
+      const cols = Math.max(2, Math.round(L / 2));
+      const arms = Math.max(2, Number(config?.levels ?? 3));
+      for (let i = 0; i <= cols; i++) g.add(box(0.2, H, 0.2, color || '#2F6F8F', -L / 2 + (i * L) / cols, H / 2, -W / 2));
+      for (let a = 0; a < arms; a++) {
+        const y = 0.3 + (a * (H - 0.5)) / arms;
+        for (let i = 0; i <= cols; i++) g.add(box(0.14, 0.14, W, color || '#E08A2E', -L / 2 + (i * L) / cols, y, 0));
+        g.add(box(L * 0.9, 0.16, W * 0.5, '#A9763F', 0, y + 0.12, 0));
+      }
+      return true;
+    }
+    if (t.includes('PALLET_STACK')) {
+      const n = Math.max(2, Math.round(H / 0.16));
+      for (let i = 0; i < n; i++) {
+        g.add(box(L, 0.1, W, color || '#A9763F', 0, i * 0.16 + 0.05, 0));
+        for (const z of [-W * 0.32, 0, W * 0.32]) g.add(box(L * 0.9, 0.06, 0.14, '#8B5E34', 0, i * 0.16 + 0.12, z));
+      }
+      return true;
+    }
+    if (t.includes('DRUM') || t.includes('BARREL')) {
+      g.add(cylinder(L * 0.45, H, color || '#3F7D8C', 0, H / 2, 0));
+      g.add(cylinder(L * 0.47, H * 0.06, metal, 0, H * 0.3, 0));
+      g.add(cylinder(L * 0.47, H * 0.06, metal, 0, H * 0.7, 0));
+      g.add(cylinder(L * 0.45, 0.05, '#2F6F8F', 0, H + 0.02, 0));
+      return true;
+    }
+    if (t.includes('IBC')) {
+      g.add(box(L, 0.16, W, '#A9763F', 0, 0.08, 0));
+      g.add(box(L * 0.88, H * 0.8, W * 0.88, '#D8DEE2', 0, H * 0.5, 0, { transparent: true, opacity: 0.8 }));
+      for (const x of [-L / 2, L / 2]) for (const z of [-W / 2, W / 2]) g.add(box(0.07, H, 0.07, metal, x * 0.95, H / 2, z * 0.95));
+      g.add(box(L, 0.07, 0.07, metal, 0, H, -W / 2)); g.add(box(L, 0.07, 0.07, metal, 0, H, W / 2));
+      return true;
+    }
+    if (t.includes('CAGE')) {
+      g.add(box(L, H, W, color || metal, 0, H / 2, 0, { transparent: true, opacity: 0.22 }));
+      for (const x of [-L / 2, L / 2]) for (const z of [-W / 2, W / 2]) g.add(box(0.08, H, 0.08, metal, x, H / 2, z));
+      g.add(box(L, 0.08, 0.08, metal, 0, H, -W / 2)); g.add(box(L, 0.08, 0.08, metal, 0, H, W / 2));
+      g.add(box(L, 0.1, W, metal, 0, 0.05, 0));
+      return true;
+    }
+    if (t.includes('TOTE')) {
+      g.add(box(L, H * 0.85, W, color || '#3F7D8C', 0, H * 0.425, 0));
+      g.add(box(L + 0.06, H * 0.12, W + 0.06, '#2F6F8F', 0, H * 0.9, 0));
+      return true;
+    }
+    if (t.includes('CYLINDER')) {
+      g.add(cylinder(L * 0.4, H * 0.85, color || '#5B8C5A', 0, H * 0.425, 0));
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(L * 0.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(color || '#5B8C5A'));
+      cap.position.y = H * 0.85; cap.castShadow = true; g.add(cap);
+      g.add(cylinder(L * 0.12, H * 0.14, metal, 0, H * 0.95, 0));
+      return true;
+    }
+    if (t.includes('PIPE') || t.includes('LONG')) {
+      const n = Math.max(3, Math.round(W / 0.3));
+      for (let i = 0; i < n; i++) {
+        const c = cylinder(0.14, L, color || '#7A8791', 0, 0.14 + Math.floor(i / 3) * 0.28, -W / 2 + (i % 3 + 0.5) * (W / 3));
+        c.rotation.z = Math.PI / 2; g.add(c);
+      }
+      return true;
+    }
+    if (t.includes('REACH') || t.includes('STACKER') || t.includes('ORDER_PICKER')) {
+      g.add(box(L * 0.6, 0.5, W, color || '#E8A317', -L * 0.1, 0.5, 0));
+      g.add(box(0.2, H, 0.2, metal, L * 0.3, H / 2, -W * 0.3));
+      g.add(box(0.2, H, 0.2, metal, L * 0.3, H / 2, W * 0.3));
+      g.add(box(0.15, 0.15, W, metal, L * 0.3, H * 0.9, 0));
+      for (const z of [-W * 0.3, W * 0.3]) g.add(box(L * 0.5, 0.1, 0.14, dark, L * 0.45, 0.2, z));
+      for (const x of [-L * 0.3, L * 0.2]) for (const z of [-W * 0.4, W * 0.4]) g.add(cylinder(0.24, 0.18, dark, x, 0.24, z).rotateZ(Math.PI / 2));
+      if (t.includes('ORDER_PICKER')) g.add(box(L * 0.5, 0.12, W, metal, 0, H * 0.5, 0));
+      return true;
+    }
+    if (t.includes('WRAP')) {
+      g.add(cylinder(L * 0.5, 0.18, metal, 0, 0.09, 0));
+      g.add(cylinder(L * 0.42, 0.1, '#5B8C5A', 0, 0.22, 0));
+      g.add(box(0.28, H, 0.28, color || '#6C7A86', -L * 0.55, H / 2, 0));
+      g.add(box(L * 0.5, 0.16, 0.16, metal, -L * 0.3, H * 0.8, 0));
+      return true;
+    }
+    if (t.includes('SCALE')) {
+      g.add(box(L, 0.16, W, color || metal, 0, 0.08, 0));
+      g.add(box(L * 0.9, 0.05, W * 0.9, '#5B6C74', 0, 0.18, 0));
+      g.add(cylinder(0.06, H * 0.7, metal, L * 0.4, H * 0.35, -W * 0.4));
+      g.add(box(L * 0.3, H * 0.22, 0.12, dark, L * 0.4, H * 0.75, -W * 0.4));
+      return true;
+    }
+    if (t.includes('CHARG')) {
+      g.add(box(L, H, W, color || '#4E7E9B', 0, H / 2, 0));
+      g.add(box(L * 0.6, H * 0.3, 0.06, '#BFE0E8', 0, H * 0.7, W / 2 + 0.03));
+      g.add(cylinder(0.05, H * 0.5, dark, L * 0.4, H * 0.3, W * 0.4));
+      return true;
+    }
+    if (t.includes('FAN')) {
+      g.add(cylinder(0.08, H * 0.7, metal, 0, H * 0.35, 0));
+      const head = cylinder(L * 0.45, 0.2, color || '#6C7A86', 0, H * 0.8, 0);
+      head.rotation.x = Math.PI / 2; g.add(head);
+      for (let i = 0; i < 3; i++) { const b = box(L * 0.7, 0.05, 0.16, metal, 0, H * 0.8, 0.12); b.rotation.z = (i * Math.PI * 2) / 3; g.add(b); }
+      return true;
+    }
+    if (t.includes('CONDITIONER') || t.includes('AC_UNIT')) {
+      g.add(box(L, H, W, color || '#E8E4DA', 0, H / 2, 0));
+      for (let i = 0; i < 4; i++) g.add(box(L * 0.85, 0.04, 0.05, metal, 0, H * 0.3 + i * H * 0.12, W / 2 + 0.03));
+      g.add(cylinder(L * 0.2, 0.06, '#5B6C74', L * 0.25, H * 0.75, W / 2 + 0.04).rotateX(Math.PI / 2));
+      return true;
+    }
+    if (t.includes('CCTV')) {
+      g.add(cylinder(0.06, H, metal, 0, H / 2, 0));
+      const cam = box(L * 0.6, L * 0.3, L * 0.3, color || dark, 0, H * 0.9, 0);
+      cam.rotation.z = -0.4; g.add(cam);
+      g.add(cylinder(L * 0.12, 0.06, '#BFE0E8', L * 0.3, H * 0.82, 0).rotateZ(Math.PI / 2));
+      return true;
+    }
+    if (t.includes('PANEL') || t.includes('CABINET') || t.includes('LOCKER')) {
+      g.add(box(L, H, W, color || '#7A8791', 0, H / 2, 0));
+      const doors = Math.max(1, Math.round(L / 0.6));
+      for (let i = 0; i < doors; i++) g.add(box(L / doors - 0.06, H * 0.85, 0.04, '#9AA6AC', -L / 2 + (i + 0.5) * (L / doors), H / 2, W / 2 + 0.02));
+      if (t.includes('PANEL')) g.add(box(L * 0.3, H * 0.2, 0.05, yellow, 0, H * 0.75, W / 2 + 0.05));
+      return true;
+    }
+    if (t.includes('GENERATOR') || t.includes('COMPRESSOR')) {
+      g.add(box(L, H * 0.7, W, color || '#5B8C5A', 0, H * 0.35, 0));
+      const tank = cylinder(H * 0.3, L * 0.8, metal, 0, H * 0.75, 0); tank.rotation.z = Math.PI / 2; g.add(tank);
+      g.add(cylinder(0.08, H * 0.4, dark, -L * 0.35, H * 0.9, 0));
+      for (let i = 0; i < 3; i++) g.add(box(0.05, H * 0.4, W * 0.8, dark, L * 0.3 - i * 0.12, H * 0.35, 0));
+      return true;
+    }
+    if (t.includes('SCRUBBER')) {
+      g.add(box(L * 0.7, H * 0.6, W, color || '#3F8F7A', 0, H * 0.3, 0));
+      g.add(cylinder(L * 0.35, 0.2, dark, L * 0.3, 0.1, 0));
+      g.add(box(0.1, H * 0.5, 0.1, metal, -L * 0.35, H * 0.7, 0));
+      g.add(box(0.5, 0.1, 0.1, dark, -L * 0.35, H * 0.95, 0));
+      return true;
+    }
+    if (t.includes('TRASH')) {
+      g.add(cylinder(L * 0.45, H * 0.85, color || '#5B8C5A', 0, H * 0.425, 0));
+      g.add(cylinder(L * 0.48, H * 0.1, dark, 0, H * 0.9, 0));
+      return true;
+    }
+    if (t.includes('EXTINGUISH')) {
+      g.add(cylinder(L * 0.35, H * 0.75, color || safety, 0, H * 0.4, 0));
+      g.add(cylinder(L * 0.1, H * 0.15, dark, 0, H * 0.85, 0));
+      g.add(box(L * 0.5, 0.06, 0.06, dark, 0, H * 0.95, 0));
+      g.add(box(L * 0.7, H * 0.1, 0.05, metal, 0, H * 0.5, -L * 0.3));
+      return true;
+    }
+    if (t.includes('HOSE')) {
+      g.add(box(L, H, W, color || safety, 0, H / 2, 0));
+      g.add(box(L * 0.7, H * 0.6, 0.05, '#BFE0E8', 0, H * 0.55, W / 2 + 0.03, { transparent: true, opacity: 0.6 }));
+      g.add(cylinder(L * 0.25, 0.1, '#E8E4DA', 0, H * 0.5, W / 2 + 0.06).rotateX(Math.PI / 2));
+      return true;
+    }
+    if (t.includes('FIRST_AID')) {
+      g.add(box(L, H, W, color || '#E8E4DA', 0, H / 2, 0));
+      g.add(box(L * 0.5, H * 0.16, 0.05, '#3F8F7A', 0, H * 0.55, W / 2 + 0.03));
+      g.add(box(L * 0.16, H * 0.5, 0.05, '#3F8F7A', 0, H * 0.55, W / 2 + 0.03));
+      return true;
+    }
+    if (t.includes('CONE')) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(L * 0.4, H * 0.85, 14), mat(color || '#E8702A'));
+      cone.position.y = H * 0.425 + 0.05; cone.castShadow = true; g.add(cone);
+      g.add(box(L, 0.08, L, '#E8702A', 0, 0.04, 0));
+      g.add(cylinder(L * 0.28, H * 0.1, '#E8E4DA', 0, H * 0.5, 0));
+      return true;
+    }
+    if (t.includes('EMERGENCY')) {
+      g.add(box(L, H * 0.5, 0.1, color || '#3F8F7A', 0, H * 0.75, 0));
+      const tag = labelSprite('EXIT →', '#ffffff', 'rgba(30,110,70,0.95)');
+      tag.position.set(0, H * 0.75, 0.08); tag.scale.set(L * 0.9, H * 0.4, 1); g.add(tag);
+      return true;
+    }
+    if (t.includes('SPILL')) {
+      g.add(box(L, H, W, color || yellow, 0, H / 2, 0));
+      g.add(box(L * 0.7, H * 0.3, 0.05, dark, 0, H * 0.6, W / 2 + 0.03));
+      return true;
+    }
+    if (t.includes('EYE')) {
+      g.add(cylinder(0.07, H * 0.7, metal, 0, H * 0.35, 0));
+      g.add(cylinder(L * 0.4, 0.15, color || '#3F8F7A', 0, H * 0.75, 0));
+      g.add(box(L * 0.5, 0.08, 0.08, metal, 0, H * 0.9, 0));
+      return true;
+    }
+    if (t.includes('MEETING')) {
+      g.add(box(L, 0.14, W, color || '#7A6A55', 0, H * 0.55, 0));
+      for (const x of [-L / 2 + 0.3, L / 2 - 0.3]) for (const z of [-W / 2 + 0.3, W / 2 - 0.3]) g.add(box(0.14, H * 0.55, 0.14, dark, x, H * 0.275, z));
+      const chairs = Math.max(2, Math.round(L / 1.2));
+      for (let i = 0; i < chairs; i++) for (const z of [-W / 2 - 0.5, W / 2 + 0.5]) g.add(box(0.5, 0.5, 0.5, '#4E7E9B', -L / 2 + (i + 0.5) * (L / chairs), 0.25, z));
+      return true;
+    }
+    if (t.includes('DESK')) {
+      g.add(box(L, 0.12, W, color || '#7A6A55', 0, H * 0.55, 0));
+      for (const x of [-L / 2 + 0.15, L / 2 - 0.15]) g.add(box(0.12, H * 0.55, W * 0.8, dark, x, H * 0.275, 0));
+      g.add(box(L * 0.35, H * 0.28, 0.06, dark, 0, H * 0.55 + H * 0.18, -W * 0.2));
+      g.add(box(L * 0.3, 0.04, W * 0.2, '#5B6C74', 0, H * 0.55 + 0.03, W * 0.1));
+      return true;
+    }
+    if (t.includes('CHAIR')) {
+      g.add(box(L, 0.1, W, color || '#4E7E9B', 0, H * 0.45, 0));
+      g.add(box(L, H * 0.5, 0.1, color || '#4E7E9B', 0, H * 0.7, -W / 2));
+      g.add(cylinder(0.06, H * 0.4, metal, 0, H * 0.2, 0));
+      for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; g.add(box(0.3, 0.05, 0.06, dark, Math.sin(a) * 0.2, 0.05, Math.cos(a) * 0.2)); }
+      return true;
+    }
+    if (t.includes('WHITEBOARD')) {
+      g.add(box(L, H * 0.6, 0.08, color || '#E8E4DA', 0, H * 0.6, 0));
+      g.add(box(L + 0.1, 0.08, 0.12, metal, 0, H * 0.3, 0));
+      for (const x of [-L / 2, L / 2]) g.add(box(0.08, H * 0.3, 0.08, metal, x, H * 0.15, 0));
+      return true;
+    }
+    if (t.includes('DISPENSER')) {
+      g.add(box(L, H * 0.6, W, color || '#E8E4DA', 0, H * 0.3, 0));
+      const bottle = cylinder(L * 0.35, H * 0.35, '#9CC9D4', 0, H * 0.78, 0);
+      (bottle.material as any).transparent = true; (bottle.material as any).opacity = 0.7; g.add(bottle);
+      g.add(box(L * 0.3, 0.06, 0.06, dark, 0, H * 0.5, W / 2 + 0.03));
+      return true;
+    }
+    if (t.includes('VENDING')) {
+      g.add(box(L, H, W, color || '#C0392B', 0, H / 2, 0));
+      g.add(box(L * 0.6, H * 0.7, 0.05, '#BFE0E8', -L * 0.1, H * 0.55, W / 2 + 0.03, { transparent: true, opacity: 0.55 }));
+      for (let i = 0; i < 3; i++) g.add(box(L * 0.5, 0.04, 0.06, metal, -L * 0.1, H * 0.35 + i * H * 0.2, W / 2 + 0.06));
+      g.add(box(L * 0.2, H * 0.3, 0.05, dark, L * 0.3, H * 0.5, W / 2 + 0.03));
+      return true;
+    }
+    if (t.includes('RECEPTION')) {
+      g.add(box(L, H * 0.7, W * 0.6, color || '#7A6A55', 0, H * 0.35, 0));
+      g.add(box(L + 0.2, 0.12, W, '#8C7A63', 0, H * 0.72, 0));
+      g.add(box(L, H * 0.25, 0.1, '#BFE0E8', 0, H * 0.9, -W * 0.3, { transparent: true, opacity: 0.5 }));
+      return true;
+    }
+    return false;
   }
 
   private buildRack(g: THREE.Group, L: number, W: number, H: number, color: string, config?: any): THREE.Group {

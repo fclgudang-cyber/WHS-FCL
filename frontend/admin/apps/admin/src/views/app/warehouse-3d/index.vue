@@ -134,6 +134,62 @@ const catalog: CatalogItem[] = [
   { type: 'TROLLEY', name: 'Trolley', category: 'EQUIPMENT', l: 1.4, w: 0.8, h: 1.2, color: '#3F8F7A', icon: '🛞' },
   { type: 'PACKING_TABLE', name: 'Meja Packing', category: 'EQUIPMENT', l: 2.4, w: 1.2, h: 1.1, color: '#3F8F7A', icon: '🪑' },
   { type: 'WORKSTATION', name: 'Workstation', category: 'EQUIPMENT', l: 2, w: 1.2, h: 1.2, color: '#3F8F7A', icon: '💻' },
+  // --- BUILDING tambahan ---
+  { type: 'STAIRS', name: 'Tangga', category: 'BUILDING', l: 3, w: 1.2, h: 3, color: '#B9B1A2', icon: '🪜' },
+  { type: 'MEZZANINE', name: 'Mezzanine', category: 'BUILDING', l: 8, w: 6, h: 3, color: '#8C9AA3', icon: '🏢' },
+  { type: 'RAILING', name: 'Pagar Pengaman', category: 'BUILDING', l: 6, w: 0.1, h: 1.1, color: '#E5B23C', icon: '🚧' },
+  { type: 'GUARD_RAIL', name: 'Guard Rail', category: 'BUILDING', l: 6, w: 0.2, h: 0.9, color: '#E5B23C', icon: '🚧' },
+  { type: 'RAMP', name: 'Ramp', category: 'BUILDING', l: 4, w: 3, h: 1, color: '#8C9AA3', icon: '⛰️' },
+  { type: 'CANOPY', name: 'Kanopi', category: 'BUILDING', l: 6, w: 4, h: 3.5, color: '#3F7D8C', icon: '⛱️' },
+  { type: 'OFFICE_ROOM', name: 'Ruang Kantor', category: 'BUILDING', l: 6, w: 4, h: 3, color: '#BFE0E8', icon: '🏬' },
+  { type: 'COLD_STORAGE', name: 'Cold Storage', category: 'BUILDING', l: 5, w: 4, h: 3, color: '#D8DEE2', icon: '❄️' },
+  { type: 'GUARD_POST', name: 'Pos Jaga', category: 'BUILDING', l: 2.5, w: 2.5, h: 2.8, color: '#E8E4DA', icon: '🛖' },
+  { type: 'BOLLARD', name: 'Bollard', category: 'BUILDING', l: 0.3, w: 0.3, h: 0.9, color: '#E5B23C', icon: '🟡' },
+  { type: 'FLOOR_MARKING', name: 'Marka Lantai', category: 'BUILDING', l: 6, w: 2, h: 0.05, color: '#E5B23C', icon: '🟨' },
+  { type: 'SIGNAGE', name: 'Papan Petunjuk', category: 'BUILDING', l: 2, w: 0.3, h: 2.5, color: '#2F6F8F', icon: '🪧' },
+  { type: 'ROLLING_DOOR', name: 'Rolling Door', category: 'BUILDING', l: 5, w: 0.3, h: 5, color: '#7A8791', icon: '🚪' },
+  // --- STORAGE tambahan ---
+  { type: 'CANTILEVER_RACK', name: 'Rak Cantilever', category: 'STORAGE', l: 4, w: 1.5, h: 4, color: '#2F6F8F', icon: '▤' },
+  { type: 'PALLET_STACK', name: 'Tumpukan Pallet', category: 'STORAGE', l: 1.2, w: 1, h: 1.2, color: '#A9763F', icon: '▣' },
+  { type: 'DRUM', name: 'Drum', category: 'STORAGE', l: 0.6, w: 0.6, h: 0.9, color: '#3F7D8C', icon: '🛢️' },
+  { type: 'IBC_TANK', name: 'Tangki IBC', category: 'STORAGE', l: 1.2, w: 1, h: 1.2, color: '#D8DEE2', icon: '🧊' },
+  { type: 'CAGE', name: 'Keranjang Besi', category: 'STORAGE', l: 1.2, w: 1, h: 1.2, color: '#9AA6AC', icon: '🗄️' },
+  { type: 'TOTE_BIN', name: 'Kontainer Plastik', category: 'STORAGE', l: 0.8, w: 0.6, h: 0.5, color: '#3F7D8C', icon: '🧰' },
+  { type: 'GAS_CYLINDER', name: 'Tabung Gas', category: 'STORAGE', l: 0.3, w: 0.3, h: 1.4, color: '#5B8C5A', icon: '🫙' },
+  { type: 'PIPE_STACK', name: 'Pipa / Barang Panjang', category: 'STORAGE', l: 6, w: 1, h: 0.6, color: '#7A8791', icon: '🪵' },
+  // --- EQUIPMENT tambahan ---
+  { type: 'REACH_TRUCK', name: 'Reach Truck', category: 'EQUIPMENT', l: 2.6, w: 1.3, h: 3, color: '#E8A317', icon: '🚜' },
+  { type: 'PALLET_STACKER', name: 'Stacker', category: 'EQUIPMENT', l: 1.8, w: 0.9, h: 2.2, color: '#E8A317', icon: '🏗️' },
+  { type: 'ORDER_PICKER', name: 'Order Picker', category: 'EQUIPMENT', l: 2, w: 1.2, h: 3, color: '#E8A317', icon: '🛗' },
+  { type: 'SHRINK_WRAPPER', name: 'Mesin Wrapping', category: 'EQUIPMENT', l: 2.5, w: 2, h: 2.4, color: '#6C7A86', icon: '🌀' },
+  { type: 'WEIGHING_SCALE', name: 'Timbangan', category: 'EQUIPMENT', l: 1.5, w: 1.2, h: 1.2, color: '#9AA6AC', icon: '⚖️' },
+  { type: 'CHARGING_STATION', name: 'Stasiun Charger', category: 'EQUIPMENT', l: 1, w: 0.6, h: 1.5, color: '#4E7E9B', icon: '🔌' },
+  { type: 'INDUSTRIAL_FAN', name: 'Kipas Industri', category: 'EQUIPMENT', l: 1, w: 1, h: 2.2, color: '#6C7A86', icon: '🌀' },
+  { type: 'AIR_CONDITIONER', name: 'AC', category: 'EQUIPMENT', l: 1.5, w: 0.5, h: 0.8, color: '#E8E4DA', icon: '❄️' },
+  { type: 'CCTV_CAMERA', name: 'CCTV', category: 'EQUIPMENT', l: 0.3, w: 0.3, h: 3, color: '#37474F', icon: '📹' },
+  { type: 'ELECTRICAL_PANEL', name: 'Panel Listrik', category: 'EQUIPMENT', l: 1.2, w: 0.4, h: 1.8, color: '#7A8791', icon: '⚡' },
+  { type: 'GENERATOR', name: 'Genset', category: 'EQUIPMENT', l: 2.5, w: 1.2, h: 1.5, color: '#5B8C5A', icon: '🔋' },
+  { type: 'COMPRESSOR', name: 'Kompresor', category: 'EQUIPMENT', l: 1.8, w: 0.8, h: 1.2, color: '#5B8C5A', icon: '💨' },
+  { type: 'FLOOR_SCRUBBER', name: 'Mesin Pel', category: 'EQUIPMENT', l: 1.6, w: 0.8, h: 1.2, color: '#3F8F7A', icon: '🧹' },
+  { type: 'TRASH_BIN', name: 'Tempat Sampah', category: 'EQUIPMENT', l: 0.6, w: 0.6, h: 0.9, color: '#5B8C5A', icon: '🗑️' },
+  // --- SAFETY ---
+  { type: 'FIRE_EXTINGUISHER', name: 'APAR', category: 'SAFETY', l: 0.3, w: 0.3, h: 0.6, color: '#D64541', icon: '🧯' },
+  { type: 'FIRE_HOSE', name: 'Box Hydrant', category: 'SAFETY', l: 0.8, w: 0.3, h: 1.2, color: '#D64541', icon: '🚒' },
+  { type: 'FIRST_AID', name: 'Kotak P3K', category: 'SAFETY', l: 0.5, w: 0.3, h: 0.5, color: '#E8E4DA', icon: '⛑️' },
+  { type: 'SAFETY_CONE', name: 'Kerucut Pengaman', category: 'SAFETY', l: 0.4, w: 0.4, h: 0.7, color: '#E8702A', icon: '🔺' },
+  { type: 'EMERGENCY_EXIT', name: 'Tanda Keluar', category: 'SAFETY', l: 1, w: 0.2, h: 2.2, color: '#3F8F7A', icon: '🏃' },
+  { type: 'SPILL_KIT', name: 'Spill Kit', category: 'SAFETY', l: 0.8, w: 0.6, h: 1, color: '#E5B23C', icon: '🧪' },
+  { type: 'EYE_WASH', name: 'Eye Wash', category: 'SAFETY', l: 0.6, w: 0.6, h: 1.2, color: '#3F8F7A', icon: '🚿' },
+  // --- OFFICE ---
+  { type: 'DESK', name: 'Meja Kantor', category: 'OFFICE', l: 1.6, w: 0.8, h: 0.75, color: '#7A6A55', icon: '🪑' },
+  { type: 'CHAIR', name: 'Kursi', category: 'OFFICE', l: 0.6, w: 0.6, h: 1, color: '#4E7E9B', icon: '💺' },
+  { type: 'MEETING_TABLE', name: 'Meja Rapat', category: 'OFFICE', l: 3, w: 1.4, h: 0.75, color: '#7A6A55', icon: '🪑' },
+  { type: 'LOCKER', name: 'Loker', category: 'OFFICE', l: 1.8, w: 0.5, h: 1.8, color: '#7A8791', icon: '🗄️' },
+  { type: 'WHITEBOARD', name: 'Papan Tulis', category: 'OFFICE', l: 2, w: 0.1, h: 1.8, color: '#E8E4DA', icon: '📋' },
+  { type: 'WATER_DISPENSER', name: 'Dispenser', category: 'OFFICE', l: 0.4, w: 0.4, h: 1.2, color: '#E8E4DA', icon: '🚰' },
+  { type: 'VENDING_MACHINE', name: 'Vending Machine', category: 'OFFICE', l: 1, w: 0.8, h: 1.9, color: '#C0392B', icon: '🥤' },
+  { type: 'RECEPTION_COUNTER', name: 'Resepsionis', category: 'OFFICE', l: 2.5, w: 1, h: 1.1, color: '#7A6A55', icon: '🛎️' },
+  { type: 'FILING_CABINET', name: 'Lemari Arsip', category: 'OFFICE', l: 1, w: 0.5, h: 1.5, color: '#7A8791', icon: '🗄️' },
 ];
 const catalogGroups = computed(() => {
   const g: Record<string, CatalogItem[]> = {};
@@ -913,7 +969,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-for="(items, group) in catalogGroups" :key="group" class="lib-section">
-          <div class="lib-title"><span>{{ group === 'BUILDING' ? '🏗️' : group === 'STORAGE' ? '📦' : '⚙️' }}</span> {{ group }}</div>
+          <div class="lib-title"><span>{{ group === 'BUILDING' ? '🏗️' : group === 'STORAGE' ? '📦' : group === 'SAFETY' ? '⛑️' : group === 'OFFICE' ? '🏢' : '⚙️' }}</span> {{ group }}</div>
           <div class="lib-grid">
             <div
               v-for="c in items" :key="c.type" class="lib-item" draggable="true"
@@ -945,6 +1001,10 @@ onBeforeUnmount(() => {
         <div class="scene-badge">
           <span class="pulse" /> LIVE · {{ employees.filter(e => e.activity !== 'IDLE').length }} pekerja aktif
           <span v-if="dirty" class="dirty">● belum disimpan</span>
+        </div>
+
+        <div v-if="mode === '3d'" class="scene-help">
+          🖱️ Drag objek = <b>pindah</b> · Drag cincin hijau = <b>putar</b> · Drag area kosong = orbit kamera
         </div>
 
         <div v-if="issues.length" class="issue-strip">
@@ -1153,6 +1213,7 @@ onBeforeUnmount(() => {
 .scene-badge { position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);border:1px solid #d8e0e4;border-radius:20px;padding:5px 12px;font-size:10px;font-weight:700;display:flex;gap:6px;align-items:center;color:#345; }
 .pulse { width:7px;height:7px;border-radius:50%;background:#27a06b;box-shadow:0 0 0 3px rgba(39,160,107,.18); }
 .dirty { color:#c26a10; }
+.scene-help { position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.9);border:1px solid #d8e0e4;border-radius:8px;padding:5px 10px;font-size:10px;color:#456;max-width:60%;pointer-events:none; }
 .issue-strip { position:absolute;top:44px;left:10px;background:#fff5e8;border:1px solid #f0c48a;color:#8a5a12;border-radius:8px;padding:5px 10px;font-size:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap; }
 .issue-strip button { border:0;background:#f5d9ad;border-radius:4px;font-size:9px;padding:1px 5px;cursor:pointer; }
 .minimap-wrap { position:absolute;right:10px;bottom:10px;width:184px;background:rgba(255,255,255,.94);border:1px solid #d8e0e4;border-radius:10px;padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.08); }
