@@ -11,24 +11,24 @@ interface AccountBindItem {
   key: string; // 唯一标识（建议用平台标识符）
   title: string;
   description: string; // 动态生成建议：根据 status + boundTime + isPrimary
-  extra: string; // 按钮文案（绑定/解绑/管理）
+  extra: string; // 按钮文案（Bind/Unbind/Manage）
   avatar: string; // Iconify 格式图标
   color: string; // 品牌主色（用于图标/边框）
   status: 'bound' | 'pending' | 'unbound'; // 核心状态
   boundTime?: string; // ISO 8601 格式，如 '2024-01-15T08:30:00Z'
   isPrimary?: boolean; // 是否主账号（仅 status='bound' 时有效）
-  disabled?: boolean; // 按钮是否禁用（如主账号不可解绑）
+  disabled?: boolean; // 按钮是否禁用（如主账号不可Unbind）
   platform?: string; // 平台英文标识（便于后端识别）
-  required?: boolean; // 是否必填项（如手机号/邮箱）
+  required?: boolean; // 是否必填项（如Phone Number/邮箱）
 }
 
 const accountBindList: AccountBindItem[] = [
-  // ========== 核心绑定项（必填）==========
+  // ========== 核心Bind项（必填）==========
   {
     key: 'email',
-    title: '邮箱账号',
-    description: '已绑定 · 用于接收通知和找回密码',
-    extra: '修改',
+    title: 'Email Account',
+    description: 'Bound · used for notifications and password recovery',
+    extra: 'Change',
     avatar: 'ri:mail-fill',
     color: '#5470c6',
     status: 'bound',
@@ -39,9 +39,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'phone',
-    title: '手机号',
-    description: '已绑定 · 138****5678（用于安全验证）',
-    extra: '修改',
+    title: 'Phone Number',
+    description: 'Bound · 138****5678 (for security verification)',
+    extra: 'Change',
     avatar: 'ri:smartphone-fill',
     color: '#722ed1',
     status: 'bound',
@@ -51,12 +51,12 @@ const accountBindList: AccountBindItem[] = [
     platform: 'phone',
   },
 
-  // ========== 第三方账号绑定 ==========
+  // ========== 第三方账号Bind ==========
   {
     key: 'github',
-    title: 'GitHub 账号',
-    description: '已绑定（主账号）· 绑定时间：2023-10-15',
-    extra: '管理',
+    title: 'GitHub Account',
+    description: 'Bound (primary) · bound on: 2023-10-15',
+    extra: 'Manage',
     avatar: 'fa-brands:github',
     color: '#333',
     status: 'bound',
@@ -67,9 +67,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'wechat',
-    title: '微信账号',
-    description: '已绑定 · 绑定时间：2024-01-20',
-    extra: '解绑',
+    title: 'WeChat Account',
+    description: 'Bound · bound on: 2024-01-20',
+    extra: 'Unbind',
     avatar: 'ri:wechat-fill',
     color: '#2dc26b',
     status: 'bound',
@@ -79,9 +79,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'weibo',
-    title: '新浪微博',
-    description: '未绑定账号，绑定后可快速登录',
-    extra: '立即绑定',
+    title: 'Weibo',
+    description: 'Not bound · bind for quick login',
+    extra: 'Bind Now',
     avatar: 'ri:weibo-fill',
     color: '#e6162d',
     status: 'unbound',
@@ -89,9 +89,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'dingtalk',
-    title: '钉钉',
-    description: '未绑定账号，企业协作更便捷',
-    extra: '绑定',
+    title: 'DingTalk',
+    description: 'Not bound · easier enterprise collaboration',
+    extra: 'Bind',
     avatar: 'ri:dingding-fill',
     color: '#2eabff',
     status: 'unbound',
@@ -101,9 +101,9 @@ const accountBindList: AccountBindItem[] = [
   // ========== 其他平台 ==========
   {
     key: 'qq',
-    title: 'QQ 账号',
-    description: '未绑定账号，支持 QQ 快捷登录',
-    extra: '绑定',
+    title: 'QQ Account',
+    description: 'Not bound · supports QQ quick login',
+    extra: 'Bind',
     avatar: 'ri:qq-fill',
     color: '#12b7f5',
     status: 'unbound',
@@ -111,9 +111,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'alipay',
-    title: '支付宝',
-    description: '未绑定账号，支付验证更安全',
-    extra: '绑定',
+    title: 'Alipay',
+    description: 'Not bound · more secure payment verification',
+    extra: 'Bind',
     avatar: 'ri:alipay-fill',
     color: '#1677ff',
     status: 'unbound',
@@ -121,9 +121,9 @@ const accountBindList: AccountBindItem[] = [
   },
   {
     key: 'google',
-    title: 'Google 账号',
-    description: '未绑定账号，国际服务支持',
-    extra: '绑定',
+    title: 'Google Account',
+    description: 'Not bound · international service support',
+    extra: 'Bind',
     avatar: 'ri:google-fill',
     color: '#4285f4',
     status: 'unbound',
@@ -132,8 +132,8 @@ const accountBindList: AccountBindItem[] = [
   {
     key: 'apple',
     title: 'Apple ID',
-    description: '未绑定账号，iOS/macOS 设备同步',
-    extra: '绑定',
+    description: 'Not bound · iOS/macOS device sync',
+    extra: 'Bind',
     avatar: 'ri:apple-fill',
     color: '#000',
     status: 'unbound',
@@ -144,8 +144,8 @@ const accountBindList: AccountBindItem[] = [
   {
     key: 'twitter',
     title: 'Twitter',
-    description: '绑定申请审核中...',
-    extra: '审核中',
+    description: 'Binding request under review...',
+    extra: 'Under Review',
     avatar: 'ri:twitter-fill',
     color: '#1da1f2',
     status: 'pending',

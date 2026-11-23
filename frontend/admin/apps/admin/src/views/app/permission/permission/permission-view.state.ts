@@ -53,7 +53,7 @@ export const usePermissionViewStore = defineStore('permission-view', {
         );
         return this.groupList;
       } catch (error) {
-        console.error('获取权限分组失败:', error);
+        console.error('failed to fetch permission groups:', error);
         this.resetGroupList();
       } finally {
         this.loading = false;
@@ -92,7 +92,7 @@ export const usePermissionViewStore = defineStore('permission-view', {
           }),
         );
       } catch (error) {
-        console.error(`获取分组[${groupId}]的权限点失败:`, error);
+        console.error(`failed to fetch permissions of group [${groupId}]:`, error);
         this.resetPermissionList();
       } finally {
         this.loading = false;

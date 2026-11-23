@@ -126,10 +126,10 @@ function transformData(data: OptionsItem[]): OptionsItem[] {
     const value = get(item, valueField);
     // 校验value是否存在，不存在则警告并生成临时唯一key
     if (value === undefined || value === null) {
-      console.warn('节点缺少valueField对应的值', { item, valueField });
+      console.warn('node missing value for valueField', { item, valueField });
       // 生成临时唯一key（避免重复）
       const tempKey = `temp-key-${index}-${Date.now()}`;
-      console.warn(`自动生成临时key: ${tempKey}`);
+      console.warn(`auto-generated temporary key: ${tempKey}`);
     }
     return {
       ...objectOmit(item, [labelField, valueField, childrenField]),

@@ -392,21 +392,21 @@ async function submitImport() {
   }
 }
 
-/* 创建 */
+/* create */
 function handleCreate() {
-  console.log('创建');
+  console.log('create');
   openDrawer(true);
 }
 
-/* 编辑 */
+/* edit */
 function handleEdit(row: any) {
-  console.log('编辑', row);
+  console.log('edit', row);
   openDrawer(false, row);
 }
 
-/* 删除 */
+/* delete */
 async function handleDelete(row: any) {
-  console.log('删除', row);
+  console.log('delete', row);
 
   try {
     await apiClient.userService.Delete({ id: row.id });

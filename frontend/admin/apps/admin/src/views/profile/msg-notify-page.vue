@@ -9,18 +9,18 @@ const ListItemMeta = List.Item.Meta;
 const msgNotifyList = [
   {
     key: '1',
-    title: '账户密码',
-    description: '其他用户的消息将以站内信的形式通知',
+    title: 'Account Password',
+    description: 'Messages from other users are notified via internal message',
   },
   {
     key: '2',
-    title: '系统消息',
-    description: '系统消息将以站内信的形式通知',
+    title: 'System Messages',
+    description: 'System messages are notified via internal message',
   },
   {
     key: '3',
-    title: '待办任务',
-    description: '待办任务将以站内信的形式通知',
+    title: 'To-do Tasks',
+    description: 'To-do tasks are notified via internal message',
   },
 ];
 </script>
@@ -35,8 +35,8 @@ const msgNotifyList = [
               {{ item.title }}
               <Switch
                 class="extra"
-                checked-children="开"
-                un-checked-children="关"
+                checked-children="On"
+                un-checked-children="Off"
                 default-checked
               />
             </template>

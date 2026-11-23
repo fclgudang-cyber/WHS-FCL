@@ -102,7 +102,7 @@ export function formatBytes(bytes: number, decimals: number = 2): string {
  */
 export function filterNumbers(arr: unknown[]): number[] {
   if (!Array.isArray(arr)) {
-    throw new TypeError('输入必须是 Array 类型');
+    throw new TypeError('input must be an Array');
   }
 
   const is_valid_number = (value: unknown): value is number => {
@@ -120,7 +120,7 @@ export function filterNumbers(arr: unknown[]): number[] {
 /**
  * URL 安全工具（修复 AUD9-M2）
  *
- * 判断 url 是否可安全地用于编辑器产出的 href/src。
+ * 判断 url 是否可安全地用于edit器产出的 href/src。
  * 仅允许 http(s)、协议相对（//）和站点内相对路径/锚点，
  * 拒绝 javascript:/data:/vbscript:/file: 等危险协议，防止富文本存储型 XSS。
  */

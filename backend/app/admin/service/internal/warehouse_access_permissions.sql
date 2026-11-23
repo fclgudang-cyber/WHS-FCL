@@ -20,12 +20,12 @@ begin
 
   if gid is null then
     insert into sys_permission_groups (name, description, module, sort_order, status)
-    values ('系统管理', '系统权限', 'system', 1, 'ON')
+    values ('System Management', 'System Permissions', 'system', 1, 'ON')
     returning id into gid;
   end if;
 
   insert into sys_permissions (name, code, group_id, status, description)
-  select '访问后台', 'sys:access_backend', gid, 'ON', '允许用户访问系统后台管理界面'
+  select 'Access Backend', 'sys:access_backend', gid, 'ON', 'Allow users to access the system backend management interface'
    where not exists (select 1 from sys_permissions where code = 'sys:access_backend');
 
   select id into pid from sys_permissions where code = 'sys:access_backend' limit 1;
@@ -51,14 +51,14 @@ begin
   select id into gid from sys_permission_groups where deleted_at is null order by id limit 1;
   if gid is null then
     insert into sys_permission_groups (name, description, module, sort_order, status)
-    values ('系统管理', '系统权限', 'system', 1, 'ON') returning id into gid;
+    values ('System Management', 'System Permissions', 'system', 1, 'ON') returning id into gid;
   end if;
 
   insert into sys_permissions (name, code, group_id, status, description)
   select v.name, v.code, gid, 'ON', v.name
   from (values
-    ('平台管理员', 'sys:platform_admin'),
-    ('租户管理员', 'sys:tenant_manager')
+    ('Platform Administrator', 'sys:platform_admin'),
+    ('Tenant Administrator', 'sys:tenant_manager')
   ) as v(name, code)
   where not exists (select 1 from sys_permissions p where p.code = v.code);
 
@@ -300,3 +300,20 @@ begin
     and not exists (select 1 from sys_menus m where m.parent_id = v.parent and m.path = v.path);
 exception when others then null;
 end $$;
+
+-- 6. Standarkan nama permission/grup sistem ke English (idempotent, berbasis kode).
+--    Membersihkan nama China lama yang mungkin sudah ter-seed di database.
+do $$ begin
+  update sys_permission_groups
+     set name = 'System Management', description = 'System Permissions'
+   where module = 'system';
+  update sys_permissions
+     set name = 'Access Backend', description = 'Allow users to access the system backend management interface'
+   where code = 'sys:access_backend';
+  update sys_permissions
+     set name = 'Platform Administrator', description = 'Platform Administrator'
+   where code = 'sys:platform_admin';
+  update sys_permissions
+     set name = 'Tenant Administrator', description = 'Tenant Administrator'
+   where code = 'sys:tenant_manager';
+exception when others then null; end $$;

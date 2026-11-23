@@ -166,22 +166,22 @@ function openDrawer(create: boolean, row?: any) {
   drawerApi.open();
 }
 
-/* 创建 */
+/* create */
 function handleCreate() {
-  console.log('创建');
+  console.log('create');
 
   openDrawer(true);
 }
 
-/* 编辑 */
+/* edit */
 function handleEdit(row: any) {
-  console.log('编辑', row);
+  console.log('edit', row);
   openDrawer(false, row);
 }
 
-/* 删除 */
+/* delete */
 async function handleDelete(row: any) {
-  console.log('删除', row);
+  console.log('delete', row);
 
   try {
     await apiClient.permissionService.Delete({ id: row.id });
@@ -198,9 +198,9 @@ async function handleDelete(row: any) {
   }
 }
 
-/* 同步权限 */
+/* sync权限 */
 async function handleSyncPermissions() {
-  console.log('同步');
+  console.log('sync');
 
   try {
     await apiClient.permissionService.SyncPermissions({});
@@ -227,7 +227,7 @@ watch(
   },
 );
 
-/* 操作列描述符：编辑行内、删除 Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
 function buildRowActions(): TableAction[] {
   return [
     {

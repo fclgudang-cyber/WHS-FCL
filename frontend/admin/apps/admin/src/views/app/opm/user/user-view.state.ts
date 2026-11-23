@@ -38,7 +38,7 @@ export const useUserViewStore = defineStore('user-view', {
         );
         return this.tenantList;
       } catch (error) {
-        console.error('获取租户列表失败:', error);
+        console.error('failed to fetch tenant list:', error);
         this.resetTenantList();
       } finally {
         this.loading = false;
@@ -65,7 +65,7 @@ export const useUserViewStore = defineStore('user-view', {
           }),
         );
       } catch (error) {
-        console.error(`获取租户[${this.currentTenantId}]的用户失败:`, error);
+        console.error(`failed to fetch users of tenant [${this.currentTenantId}]:`, error);
         this.resetUserList();
       } finally {
         this.loading = false;

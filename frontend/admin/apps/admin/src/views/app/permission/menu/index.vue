@@ -34,7 +34,7 @@ import MenuDrawer from './menu-drawer.vue';
 /**
  * 菜单标题关键词的前端过滤。
  * 标题没法在服务端搜：库里 meta.title 存的是 i18n key 或源语言文本，用户看到的
- * 译文只有前端知道；且后端 go-crud 对 meta.* JSONB 路径的过滤条件值绑定有缺陷
+ * 译文只有前端知道；且后端 go-crud 对 meta.* JSONB 路径的过滤条件值Bind有缺陷
  * （值被丢成空串，CONTAINS 恒真/EQ 恒假）。因此按「所见即所搜」在前端匹配：
  * 译文 + 库里原文 + 路由名三路 contains；命中行连同祖先链一起保留，
  * vxe 的 treeConfig.transform 才能还原树形。
@@ -206,22 +206,22 @@ function openDrawer(create: boolean, row?: any) {
   drawerApi.open();
 }
 
-/* 创建 */
+/* create */
 function handleCreate() {
-  console.log('创建');
+  console.log('create');
 
   openDrawer(true);
 }
 
-/* 编辑 */
+/* edit */
 function handleEdit(row: any) {
-  console.log('编辑', row);
+  console.log('edit', row);
   openDrawer(false, row);
 }
 
-/* 删除 */
+/* delete */
 async function handleDelete(row: any) {
-  console.log('删除', row);
+  console.log('delete', row);
 
   try {
     await apiClient.menuService.Delete({ id: row.id });
@@ -257,7 +257,7 @@ function normalizeAuthority(authority: unknown): string[] {
   return [];
 }
 
-/* 操作列描述符：编辑行内、删除 Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
 function buildRowActions(): TableAction[] {
   return [
     {

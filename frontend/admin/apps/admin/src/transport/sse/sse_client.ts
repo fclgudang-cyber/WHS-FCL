@@ -71,7 +71,7 @@ export class SSEClient {
         try {
           handler(data, event as MessageEvent);
         } catch (error) {
-          console.error(`SSE 事件 ${eventName} 处理失败:`, error);
+          console.error(`SSE event ${eventName} handling failed:`, error);
         }
       });
     }
@@ -145,7 +145,7 @@ export class SSEClient {
           this.status = 'connected';
           this.triggerHandler('open', undefined, new Event('open'));
         } else {
-          throw new Error(`SSE 连接失败 ${response.status}`);
+          throw new Error(`SSE connection failed ${response.status}`);
         }
       },
 
@@ -172,13 +172,13 @@ export class SSEClient {
           throw err;
         }
 
-        console.log(`[SSE] ${this.config.reconnectDelay}ms 后重试...`);
+        console.log(`[SSE] ${this.config.reconnectDelay}ms, retrying...`);
       },
 
       // 关闭
       onclose: () => {
         this.status = 'disconnected';
-        throw new Error('SSE 连接关闭，准备重连');
+        throw new Error('SSE connection closed, preparing to reconnect');
       },
     });
   }
@@ -209,8 +209,8 @@ export class SSEClient {
    */
   connect(url?: string): Error | null {
     if (this.status === 'connected' || this.status === 'connecting') {
-      console.warn('SSE 连接已存在或正在建立中');
-      return new Error('SSE 连接已存在或正在建立中');
+      console.warn('SSE connection already exists or is being established');
+      return new Error('SSE connection already exists or is being established');
     }
 
     // 显式连接时取消任何挂起的自动重连定时器，避免随后被旧定时器重复唤醒

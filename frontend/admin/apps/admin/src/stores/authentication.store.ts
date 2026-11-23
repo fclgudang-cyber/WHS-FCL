@@ -34,7 +34,7 @@ let refreshCallback: null | RefreshTokenFunc = null;
 let isReauthenticating = false;
 
 /**
- * 认证状态管理
+ * 认证状态Manage
  */
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -278,7 +278,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       return newAccessToken ?? '';
     } catch (error) {
-      console.error('刷新 access token 失败', error);
+      console.error('failed to refresh access token', error);
       await reauthenticate();
       return '';
     }
@@ -410,7 +410,7 @@ export const useAuthStore = defineStore('auth', () => {
         // 尝试刷新 access token
         await refreshCallback?.();
       } catch (error) {
-        console.error('refreshToken 定时刷新失败', error);
+        console.error('scheduled refreshToken refresh failed', error);
         // refresh 失败后，refreshToken() 内通常会调用 reauthenticate()
       } finally {
         if (refreshCallback) {

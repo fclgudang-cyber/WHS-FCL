@@ -63,7 +63,7 @@ export const useDictViewStore = defineStore('dict-view', {
 
         return this.languageList;
       } catch (error) {
-        console.error('获取语言列表失败:', error);
+        console.error('failed to fetch language list:', error);
         this.resetTypeList();
       } finally {
         this.loading = false;
@@ -93,7 +93,7 @@ export const useDictViewStore = defineStore('dict-view', {
 
         return this.typeList;
       } catch (error) {
-        console.error('获取字典类型列表失败:', error);
+        console.error('failed to fetch dict type list:', error);
         this.resetTypeList();
       } finally {
         this.loading = false;
@@ -132,7 +132,7 @@ export const useDictViewStore = defineStore('dict-view', {
           }),
         );
       } catch (error) {
-        console.error(`获取字典类型[${typeId}]的字典项列表失败:`, error);
+        console.error(`failed to fetch dict entries of type [${typeId}]:`, error);
         this.resetEntryList();
       } finally {
         this.loading = false;

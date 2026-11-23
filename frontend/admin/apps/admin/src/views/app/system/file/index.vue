@@ -165,7 +165,7 @@ async function handleUploadFile(options: any) {
       message: $t('ui.notification.upload_success'),
     });
   } catch (error) {
-    console.error('上传文件失败', error);
+    console.error('file upload failed', error);
 
     try {
       onError?.(error, file);
@@ -178,13 +178,13 @@ async function handleUploadFile(options: any) {
 }
 
 function handleDownloadFile(row: any) {
-  console.log('下载文件', row);
+  console.log('download file', row);
   downloadFile(row.id, true);
 }
 
-/* 删除 */
+/* delete */
 async function handleDelete(row: any) {
-  console.log('删除', row);
+  console.log('delete', row);
 
   try {
     await apiClient.fileService.Delete({ id: row.id });
@@ -201,7 +201,7 @@ async function handleDelete(row: any) {
   }
 }
 
-/* 操作列描述符：编辑行内、删除 Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
 function buildRowActions(): TableAction[] {
   return [
     {

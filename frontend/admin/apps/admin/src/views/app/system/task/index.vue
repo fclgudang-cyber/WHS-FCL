@@ -176,15 +176,15 @@ function openModal(create: boolean, row?: any) {
   drawerApi.open();
 }
 
-/* 创建 */
+/* create */
 function handleCreate() {
-  console.log('创建');
+  console.log('create');
 
   openModal(true);
 }
 
 async function handleRestartAllTask() {
-  console.log('重启所有任务');
+  console.log('restart all tasks');
 
   try {
     await apiClient.taskService.RestartAllTask({});
@@ -202,7 +202,7 @@ async function handleRestartAllTask() {
 }
 
 async function handleStartAllTask() {
-  console.log('启动所有任务');
+  console.log('start all tasks');
 
   try {
     await apiClient.taskService.StartAllTask({});
@@ -220,7 +220,7 @@ async function handleStartAllTask() {
 }
 
 async function handleStopAllTask() {
-  console.log('停止所有任务');
+  console.log('stop all tasks');
 
   try {
     await apiClient.taskService.StopAllTask({});
@@ -276,7 +276,7 @@ async function handleRestartTask(row: any) {
   await controlTask(row.typeName, 'Restart');
 }
 
-/* 「更多」下拉里的重启/删除走 Modal 确认（下拉里放不下 Popconfirm） */
+/* 「更多」下拉里的重启/delete走 Modal 确认（下拉里放不下 Popconfirm） */
 function confirmRestartTask(row: any) {
   Modal.confirm({
     title: $t('page.task.text.do_you_want_restart_task', {
@@ -300,13 +300,13 @@ function confirmDeleteTask(row: any) {
   });
 }
 
-/* 编辑 */
+/* edit */
 function handleEdit(row: any) {
-  console.log('编辑', row);
+  console.log('edit', row);
   openModal(false, row);
 }
 
-/* 操作列描述符：行内只留前 3 个（编辑/启动/停止），重启/删除溢出进「更多」，
+/* 操作列描述符：行内只留前 3 个（edit/启动/停止），重启/delete溢出进「更多」，
    下拉里放不下 Popconfirm 由组件自动降级 Modal.confirm（confirmRestart/confirmDelete）。
    行参数在点击时由组件回传（onClick(row)），这里只需静态描述。 */
 function buildRowActions(): TableAction[] {
@@ -367,9 +367,9 @@ function buildRowActions(): TableAction[] {
   ];
 }
 
-/* 删除 */
+/* delete */
 async function handleDelete(row: any) {
-  console.log('删除', row);
+  console.log('delete', row);
 
   try {
     await apiClient.taskService.Delete({ id: row.id });
@@ -386,7 +386,7 @@ async function handleDelete(row: any) {
   }
 }
 
-/* 修改状态 */
+/* Change状态 */
 async function handleEnableChanged(row: any, checked: boolean) {
   console.log('handleStatusChanged', row.enable, checked);
 
