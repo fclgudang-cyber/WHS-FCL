@@ -143,9 +143,7 @@
     "groupId": "分组",
     "groupName": "分组名称",
     "menuIds": "关联菜单",
-    "apiIds": "关联API",
     "menuIdsPlaceholder": "请选择关联菜单",
-    "apiIdsPlaceholder": "请选择关联API",
     "treeExpandAll": "展开",
     "treeCollapseAll": "折叠",
     "selectAll": "全选",
@@ -470,18 +468,6 @@
     "targetName": "目标名称",
     "action": "动作",
     "reason": "变更原因"
-  },
-  "api": {
-    "moduleName": "API资源",
-    "path": "路径",
-    "method": "方法",
-    "module": "模块",
-    "moduleDescription": "模块描述",
-    "operation": "操作",
-    "button": {
-      "create": "创建API",
-      "sync": "同步API"
-    }
   },
   "loginPolicy": {
     "moduleName": "登录策略",

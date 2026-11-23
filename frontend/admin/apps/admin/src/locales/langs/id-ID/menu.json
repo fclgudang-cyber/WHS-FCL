@@ -19,8 +19,7 @@
     "moduleName": "Manajemen Hak Akses",
     "role": "Kelola Peran",
     "permission": "Kelola Hak Akses",
-    "menu": "Kelola Menu",
-    "api": "Kelola API"
+    "menu": "Kelola Menu"
   },
   "opm": {
     "moduleName": "Organisasi & SDM",

@@ -143,9 +143,7 @@
     "groupId": "Grup",
     "groupName": "Nama Grup",
     "menuIds": "Menu Terkait",
-    "apiIds": "API Terkait",
     "menuIdsPlaceholder": "Pilih menu terkait",
-    "apiIdsPlaceholder": "Pilih API terkait",
     "treeExpandAll": "Perluas",
     "treeCollapseAll": "Ciutkan",
     "selectAll": "Pilih Semua",
@@ -470,18 +468,6 @@
     "targetName": "Nama Target",
     "action": "Aksi",
     "reason": "Alasan Perubahan"
-  },
-  "api": {
-    "moduleName": "Sumber Daya API",
-    "path": "Path",
-    "method": "Metode",
-    "module": "Modul",
-    "moduleDescription": "Deskripsi Modul",
-    "operation": "Operasi",
-    "button": {
-      "create": "Buat API",
-      "sync": "Sinkronkan API"
-    }
   },
   "loginPolicy": {
     "moduleName": "Kebijakan Login",

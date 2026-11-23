@@ -19,8 +19,7 @@
     "moduleName": "Access Control",
     "role": "Roles",
     "permission": "Permissions",
-    "menu": "Menu Management",
-    "api": "API Management"
+    "menu": "Menu Management"
   },
   "opm": {
     "moduleName": "Org & People",

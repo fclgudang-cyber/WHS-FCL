@@ -12,7 +12,6 @@ import {
   apiClient,
   buildMenuTree,
   buildPermissionGroupTree,
-  fetchListApis,
   fetchListMenus,
   fetchListPermissionGroups,
   makeUpdateMask,
@@ -25,12 +24,10 @@ import PermissionCheckTree from './permission-check-tree.vue';
 
 const data = ref();
 
-// 菜单/API 勾选树数据：抽屉打开时拉取，提交时用 treeData 做叶子交集/数字过滤，
-// 剥离父节点（菜单目录/API 模块分组）的 key，避免父子联动下父 ID 混入提交。
+// 菜单勾选树数据：抽屉打开时拉取，提交时用 treeData 做叶子交集/数字过滤，
+// 剥离父节点（菜单目录）的 key，避免父子联动下父 ID 混入提交。
 const menuTreeData = ref<any[]>([]);
 const menuTreeLoading = ref(false);
-const apiTreeData = ref<any[]>([]);
-const apiTreeLoading = ref(false);
 
 const getTitle = computed(() =>
   data.value?.create
@@ -49,28 +46,6 @@ function toMenuCheckTree(menus: any[]): any[] {
   }));
 }
 
-/** API 列表 → 按模块分组的勾选树（父节点 key=`module_${mod}` 非数字，提交时被过滤） */
-function toApiCheckTree(apis: any[]): any[] {
-  const moduleMap = new Map<string, any[]>();
-  for (const item of apis ?? []) {
-    if (!item) continue;
-    const mod = item.module || $t('page.permissionGroup.moduleOther');
-    if (!moduleMap.has(mod)) {
-      moduleMap.set(mod, []);
-    }
-    const title = [item.method, item.path].filter(Boolean).join(' ');
-    moduleMap.get(mod)!.push({
-      key: Number(item.id),
-      title: item.description ? `${title} - ${item.description}` : title,
-    });
-  }
-  return [...moduleMap.entries()].map(([mod, children]) => ({
-    key: `module_${mod}`,
-    title: mod,
-    children,
-  }));
-}
-
 async function loadMenuTree() {
   menuTreeLoading.value = true;
   try {
@@ -83,19 +58,6 @@ async function loadMenuTree() {
     menuTreeData.value = [];
   } finally {
     menuTreeLoading.value = false;
-  }
-}
-
-async function loadApiTree() {
-  apiTreeLoading.value = true;
-  try {
-    const res = await fetchListApis(new PaginationQuery({}));
-    apiTreeData.value = toApiCheckTree(res.items ?? []);
-  } catch (error) {
-    console.error('load api tree failed', error);
-    apiTreeData.value = [];
-  } finally {
-    apiTreeLoading.value = false;
   }
 }
 
@@ -192,16 +154,6 @@ const [BaseForm, baseFormApi] = useVbenForm({
         loading: menuTreeLoading.value,
       }),
     },
-    {
-      component: PermissionCheckTree,
-      fieldName: 'apiIds',
-      componentProps: () => ({
-        title: $t('page.permission.apiIds'),
-        emptyText: $t('page.permission.apiIdsPlaceholder'),
-        treeData: apiTreeData.value,
-        loading: apiTreeLoading.value,
-      }),
-    },
   ],
 });
 
@@ -231,14 +183,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
     const finalValues = deepClone(values);
 
     if (
-      finalValues.apiIds !== null &&
-      Array.isArray(finalValues.apiIds) &&
-      finalValues.apiIds.length > 0
-    ) {
-      finalValues.apiIds = extractLeafIds(values.apiIds, apiTreeData.value);
-    }
-
-    if (
       finalValues.menuIds !== null &&
       Array.isArray(finalValues.menuIds) &&
       finalValues.menuIds.length > 0
@@ -257,7 +201,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
             data: { ...finalValues } as any,
             updateMask: makeUpdateMask(
               Object.keys(finalValues).filter((k) =>
-                !['code', 'menuIds', 'apiIds'].includes(k),
+                !['code', 'menuIds'].includes(k),
               ),
             ),
           }));
@@ -289,9 +233,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       await baseFormApi.setValues(data.value?.row);
       await closeGuard.syncBaseline();
 
-      // 加载两棵勾选树（对齐 react 基准：打开抽屉时拉取）
+      // 加载菜单勾选树（打开抽屉时拉取）
       loadMenuTree();
-      loadApiTree();
 
       setLoading(false);
     }

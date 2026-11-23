@@ -143,9 +143,7 @@
     "groupId": "Group",
     "groupName": "Group Name",
     "menuIds": "Associated Menus",
-    "apiIds": "Associated APIs",
     "menuIdsPlaceholder": "Select associated menus",
-    "apiIdsPlaceholder": "Select associated APIs",
     "treeExpandAll": "Expand",
     "treeCollapseAll": "Collapse",
     "selectAll": "Select All",
@@ -490,18 +488,6 @@
     "targetName": "Target Name",
     "action": "Action",
     "reason": "Reason"
-  },
-  "api": {
-    "moduleName": "API Resources",
-    "path": "Path",
-    "method": "Method",
-    "module": "Module",
-    "moduleDescription": "Module Description",
-    "operation": "Operation",
-    "button": {
-      "create": "Create API",
-      "sync": "Sync APIs"
-    }
   },
   "loginPolicy": {
     "moduleName": "Login Policy",

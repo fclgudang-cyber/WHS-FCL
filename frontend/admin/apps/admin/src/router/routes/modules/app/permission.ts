@@ -54,17 +54,6 @@ const permission: RouteRecordRaw[] = [
       },
 
       {
-        path: 'apis',
-        name: 'APIManagement',
-        meta: {
-          order: 4,
-          icon: 'lucide:route',
-          title: $t('menu.permission.api'),
-          authority: ['sys:platform_admin'],
-        },
-        component: () => import('#/views/app/permission/api/index.vue'),
-      },
-      {
         path: 'fingerprint-webhook',
         name: 'FingerprintWebhookManagement',
         meta: {

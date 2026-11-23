@@ -5,8 +5,6 @@
 
 export * from './admin-portal';
 
-export * from './api';
-
 export * from './purchase';
 
 export * from './wave';
