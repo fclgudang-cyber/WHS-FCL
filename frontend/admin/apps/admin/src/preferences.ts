@@ -10,5 +10,6 @@ export const overridesPreferences = defineOverridesPreferences({
   app: {
     name: import.meta.env.VITE_APP_TITLE,
     accessMode: import.meta.env.VITE_ROUTER_ACCESS_MODE,
+    locale: 'en-US',
   },
 });

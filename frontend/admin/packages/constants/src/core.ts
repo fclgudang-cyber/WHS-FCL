@@ -24,17 +24,13 @@ export const DEFAULT_HOME_PATH = '/warehouse/dashboard';
  */
 export interface LanguageOption {
   label: string;
-  value: 'en-US' | 'zh-CN' | 'id-ID';
+  value: 'en-US' | 'id-ID';
 }
 
 /**
  * Supported languages
  */
 export const SUPPORT_LANGUAGES: LanguageOption[] = [
-  {
-    label: '简体中文',
-    value: 'zh-CN',
-  },
   {
     label: 'English',
     value: 'en-US',

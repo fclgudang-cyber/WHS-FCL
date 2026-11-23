@@ -176,6 +176,11 @@ class PreferenceManager {
       this.initialPreferences,
     );
 
+    // Bahasa China dihapus — normalisasi preferensi locale lama ke English.
+    if ((mergedPreference.app as any)?.locale === 'zh-CN') {
+      (mergedPreference.app as any).locale = 'en-US';
+    }
+
     // 更新偏好设置
     this.updatePreferences(mergedPreference);
 

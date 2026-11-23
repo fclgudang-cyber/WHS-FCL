@@ -13,10 +13,9 @@ import { preferences } from '@vben/preferences';
 
 import antdEnLocale from 'ant-design-vue/es/locale/en_US';
 import antdIdLocale from 'ant-design-vue/es/locale/id_ID';
-import antdDefaultLocale from 'ant-design-vue/es/locale/zh_CN';
 import dayjs from 'dayjs';
 
-const antdLocale = ref<Locale>(antdDefaultLocale);
+const antdLocale = ref<Locale>(antdEnLocale);
 
 const modules = import.meta.glob('./langs/**/*.json');
 
@@ -56,10 +55,6 @@ async function loadDayjsLocale(lang: SupportedLanguagesType) {
       locale = await import('dayjs/locale/en');
       break;
     }
-    case 'zh-CN': {
-      locale = await import('dayjs/locale/zh-cn');
-      break;
-    }
     case 'id-ID': {
       locale = await import('dayjs/locale/id');
       break;
@@ -86,10 +81,6 @@ async function loadAntdLocale(lang: SupportedLanguagesType) {
       antdLocale.value = antdEnLocale;
       break;
     }
-    case 'zh-CN': {
-      antdLocale.value = antdDefaultLocale;
-      break;
-    }
     case 'id-ID': {
       antdLocale.value = antdIdLocale;
       break;
@@ -98,8 +89,11 @@ async function loadAntdLocale(lang: SupportedLanguagesType) {
 }
 
 async function setupI18n(app: App, options: LocaleSetupOptions = {}) {
+  // Bahasa China dihapus; paksa English bila preferensi lama masih zh-CN.
+  const prefLocale = preferences.app.locale as string;
+  const defaultLocale = prefLocale === 'zh-CN' ? 'en-US' : preferences.app.locale;
   await coreSetup(app, {
-    defaultLocale: preferences.app.locale,
+    defaultLocale,
     loadMessages,
     missingWarn: !import.meta.env.PROD,
     ...options,

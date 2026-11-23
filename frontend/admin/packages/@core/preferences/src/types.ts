@@ -15,7 +15,7 @@ import type {
   ThemeModeType,
 } from '@vben-core/typings';
 
-type SupportedLanguagesType = 'en-US' | 'zh-CN' | 'id-ID';
+type SupportedLanguagesType = 'en-US' | 'id-ID';
 
 interface AppPreferences {
   /** 权限模式 */

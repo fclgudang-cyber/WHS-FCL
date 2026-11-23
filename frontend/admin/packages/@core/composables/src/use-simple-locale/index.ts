@@ -5,7 +5,7 @@ import { createSharedComposable } from '@vueuse/core';
 import { getMessages, type Locale } from './messages';
 
 export const useSimpleLocale = createSharedComposable(() => {
-  const currentLocale = ref<Locale>('zh-CN');
+  const currentLocale = ref<Locale>('en-US');
 
   const setSimpleLocale = (locale: Locale) => {
     currentLocale.value = locale;
