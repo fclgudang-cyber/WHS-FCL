@@ -48,7 +48,7 @@ func (s *ProductService) Create(ctx context.Context, req *productV1.CreateProduc
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -65,7 +65,7 @@ func (s *ProductService) Update(ctx context.Context, req *productV1.UpdateProduc
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

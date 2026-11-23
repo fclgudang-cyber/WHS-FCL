@@ -18,7 +18,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 波次（Wave，M2b 出库合并执行）
+// Wave (M2b merged outbound execution)
 // ==============================
 
 export function useListWaves(

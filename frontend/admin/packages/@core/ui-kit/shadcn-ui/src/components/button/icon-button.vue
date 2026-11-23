@@ -12,7 +12,7 @@ import VbenButton from './button.vue';
 interface Props extends VbenButtonProps {
   class?: any;
   disabled?: boolean;
-  // radix asChild（TooltipTrigger 等）会把自身 handler 与外部 @click 合并成数组下发
+  // radix asChild (TooltipTrigger, etc.) merges its own handler with the external @click into an array
   onClick?: ((...args: any[]) => void) | ((...args: any[]) => void)[];
   tooltip?: string;
   tooltipDelayDuration?: number;
@@ -32,7 +32,7 @@ const slots = useSlots();
 
 const showTooltip = computed(() => !!slots.tooltip || !!props.tooltip);
 
-// radix asChild 合并的 handler 数组逐个调用，语义同原生元素上的数组 onClick
+// Call each handler in the array merged by radix asChild, same semantics as an array onClick on a native element
 function handleClick(e: MouseEvent) {
   if (Array.isArray(props.onClick)) {
     props.onClick.forEach((fn) => fn(e));

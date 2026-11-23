@@ -11,7 +11,7 @@ import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
 
 // ==============================
-// API 审计日志
+// API audit log
 // ==============================
 
 export function useListApiAuditLogs(

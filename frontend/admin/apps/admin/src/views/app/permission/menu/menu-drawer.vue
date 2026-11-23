@@ -41,7 +41,7 @@ const getTitle = computed(() =>
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  // Shared by all form items; can be overridden per item within the form
   commonConfig: {
     formItemClass: 'col-span-2 md:col-span-1',
   },
@@ -67,7 +67,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       label: $t('page.menu.title'),
       rules: 'required',
       componentProps() {
-        // 不需要处理多语言时就无需这么做
+        // Not needed if i18n handling is not required
         return {
           placeholder: $t('ui.placeholder.input'),
           allowClear: true,
@@ -186,7 +186,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       componentProps: {
         optionType: 'button',
         buttonStyle: 'solid',
-        class: 'flex flex-wrap', // 如果选项过多，可以添加class来自动折叠
+        class: 'flex flex-wrap', // Add a class to wrap options automatically when there are too many
         options: statusList,
       },
     },
@@ -301,7 +301,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
-// 关闭守卫：遮罩/ESC/X/取消统一，脏数据先确认（docs/form_drawer_close_guard.md）
+// Close guard: unified handling for overlay/ESC/X/cancel; confirm dirty data first (docs/form_drawer_close_guard.md)
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -312,7 +312,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onConfirm() {
 
-    // 校验输入的数据
+    // Validate the input data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
@@ -320,7 +320,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     setLoading(true);
 
-    // 获取表单数据
+    // Get form data
     const values = await baseFormApi.getValues();
 
 
@@ -355,14 +355,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onOpenChange(isOpen) {
     if (isOpen) {
-      // 获取传入的数据
+      // Get the data passed in
       data.value = drawerApi.getData<Record<string, any>>();
 
       titleSuffix.title = data.value?.row?.meta?.title
         ? $t(data.value?.row?.meta?.title)
         : '';
 
-      // 为表单赋值
+      // Set form values
       await baseFormApi.setValues(data.value?.row);
       await closeGuard.syncBaseline();
 

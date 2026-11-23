@@ -1,30 +1,30 @@
--- Description: 初始化测试数据（租户/用户/组织架构/字典/站内信分类 + ERP 演示数据）- MySQL版
--- 要求 MySQL 8.0+（utf8mb4 / JSON）。
+-- Description: Initialize test data (tenants/users/org structure/dictionaries/internal message categories + ERP demo data) - MySQL version
+-- Requires MySQL 8.0+ (utf8mb4 / JSON).
 --
--- 本文件与 postgresql-demo-data.sql 内容逐段镜像（同结构、同数据，仅方言不同），
--- 修改任一文件时必须同步另一个文件。
+-- This file mirrors postgresql-demo-data.sql section by section (same structure, same data, only dialect differs);
+-- when modifying either file, the other must be updated too.
 --
--- 执行语义（与 PG 版一致）：面向全新库一次性执行。sys_tenants / sys_users /
--- sys_user_credentials 为无守卫的显式主键 INSERT，重复执行会主键冲突；
--- 清单内其余表会被本文件自动 TRUNCATE 后重灌。
+-- Execution semantics (same as PG version): run once against a fresh database. sys_tenants / sys_users /
+-- sys_user_credentials use unguarded explicit primary-key INSERTs; re-running causes key conflicts;
+-- other tables in the list are automatically TRUNCATEd and reloaded by this file.
 --
--- 与 PG 版的方言差异：
--- 1. PG 的 SELECT setval(...) 重置序列：MySQL 中显式指定 id 的 INSERT 会自动推进
---    AUTO_INCREMENT 计数器，无需等价操作（MySQL 也不支持带子查询的
---    ALTER TABLE ... AUTO_INCREMENT 语句）。
--- 2. PG 的 TRUNCATE ... CASCADE 会连带清空子表（sys_dict_entry_i18n）；
---    MySQL 关闭外键检查后 TRUNCATE 不会级联，必须显式清空子表。
--- 3. MySQL 的 TRUNCATE 是 DDL，隐式提交且不可回滚，故先于事务执行；
---    INSERT 部分仍在事务内。
--- 4. 时间运算：now() - interval '9 days' → DATE_SUB(NOW(), INTERVAL 9 DAY)；
---    usage 为 MySQL 保留字，列名需反引号。
+-- Dialect differences from the PG version:
+-- 1. PG resets sequences with SELECT setval(...): in MySQL, INSERTs with explicit ids auto-advance
+--    the AUTO_INCREMENT counter, so no equivalent is needed (MySQL also does not support ALTER TABLE ... AUTO_INCREMENT with a subquery).
+--
+-- 2. PG TRUNCATE ... CASCADE also clears child tables (sys_dict_entry_i18n);
+--    MySQL does not cascade TRUNCATE when FK checks are off; child tables must be cleared explicitly.
+-- 3. MySQL TRUNCATE is DDL, implicitly committed and not rollbackable, so it runs before the transaction;
+--    the INSERT part remains inside the transaction.
+-- 4. Time math: now() - interval '9 days' -> DATE_SUB(NOW(), INTERVAL 9 DAY);
+--    usage is a MySQL reserved word, so the column name needs backticks.
 
 SET FOREIGN_KEY_CHECKS = 0;
 
--- 一次性清理相关表并重置自增（与 PG 版同一张表清单，外加 i18n 子表，见头部说明）。
--- 注意：与 PG 版一致，不清空 sys_tenants / sys_users / sys_user_credentials /
--- sys_roles 等应用初始化数据（角色/权限绑定用 WHERE NOT EXISTS 幂等保护，
--- 依赖服务启动时系统初始化创建的模板角色与权限码）。
+-- One-time cleanup of related tables and reset of auto-increment (same table list as PG version, plus i18n child tables; see header).
+-- Note: as in the PG version, do not clear sys_tenants / sys_users / sys_user_credentials /
+-- sys_roles and other app-init data (role/permission bindings are protected by WHERE NOT EXISTS idempotency guards,
+-- which depend on template roles and permission codes created by system initialization at startup).
 TRUNCATE TABLE sys_org_units;
 TRUNCATE TABLE sys_positions;
 TRUNCATE TABLE sys_tasks;
@@ -47,41 +47,41 @@ TRUNCATE TABLE apr_approval_requests;
 START TRANSACTION;
 
 -- ----------------------------
--- 插入 sys_tenants 租户
+-- Insert sys_tenants (tenants)
 -- ----------------------------
 INSERT INTO sys_tenants(id, name, code, type, audit_status, status, admin_user_id, created_at)
-VALUES (1, '测试租户', 'super', 'PAID', 'APPROVED', 'ON', 2, NOW());
+VALUES (1, 'Test Tenant', 'super', 'PAID', 'APPROVED', 'ON', 2, NOW());
 
 -- ----------------------------
--- 插入 sys_users 租户管理员用户
+-- Insert sys_users (tenant administrator user)
 -- ----------------------------
 INSERT INTO sys_users (id, tenant_id, username, nickname, realname, email, gender, created_at)
 VALUES
-    -- 2. 租户管理员（TENANT_ADMIN）
-    (2, 1, 'tenant_admin', '租户管理', '张管理员', 'tenant@company.com', 'MALE', NOW());
+    -- 2. Tenant Administrator (TENANT_ADMIN)
+    (2, 1, 'tenant_admin', 'Tenant Management', 'Admin Zhang', 'tenant@company.com', 'MALE', NOW());
 
 -- ----------------------------
--- 插入 sys_user_credentials 用户凭证（密码统一为admin，哈希值与原admin一致，方便测试）
+-- Insert sys_user_credentials (password is admin; hash matches original admin for testing)
 -- ----------------------------
 INSERT INTO sys_user_credentials (tenant_id, user_id, identity_type, identifier, credential_type, credential, status,
                                   is_primary, created_at)
 VALUES
-    -- 租户管理员（对应users表id=2，tenant_id=1）
+    -- Tenant administrator (users.id=2, tenant_id=1)
     (1, 2, 'USERNAME', 'tenant_admin', 'PASSWORD_HASH', '$2a$10$yajZDX20Y40FkG0Bu4N19eXNqRizez/S9fK63.JxGkfLq.RoNKR/a', 'ENABLED', true, NOW()),
     (1, 2, 'EMAIL', 'tenant@company.com', 'PASSWORD_HASH', '$2a$10$yajZDX20Y40FkG0Bu4N19eXNqRizez/S9fK63.JxGkfLq.RoNKR/a', 'ENABLED', false, NOW());
 
 -- ----------------------------
--- 插入租户管理员角色（从模板克隆到租户，对齐 CreateTenantWithAdminUser 流程）
+-- Insert tenant administrator role (cloned from template to tenant, aligned with CreateTenantWithAdminUser flow)
 --
--- 模板角色（code='template:tenant:manager'，tenant_id=0）由服务启动时的系统初始化创建。
--- ent privacy 租户过滤要求权限记录必须带租户维度：租户管理员必须持有克隆出的
--- 租户角色（tenant_id=1）及其权限记录，直接绑定模板角色会因 tenant_id 不匹配
--- 查不到任何权限码（accessCodes 为空 → 前端路由全部被过滤 → 无菜单）。
--- 角色按 code 查找引用，权限按 code 关联，不依赖系统初始化的自增 ID。
+-- Template role (code='template:tenant:manager', tenant_id=0) is created by system initialization at startup.
+-- ent privacy tenant filtering requires permission records to carry the tenant dimension: the tenant admin must hold the cloned
+-- tenant role (tenant_id=1) and its permission records; binding the template role directly would fail
+-- to find any permission codes (empty accessCodes -> all frontend routes filtered -> no menus).
+-- Roles and permissions are referenced by code, independent of auto-increment IDs from system initialization.
 -- ----------------------------
 INSERT INTO sys_roles (tenant_id, name, code, type, is_protected, sort_order, status, description, created_at)
-SELECT 1, '租户管理员', 'tenant:manager', 'TENANT', true, 2, 'ON',
-       '租户管理员角色，拥有租户内所有功能的操作权限', NOW()
+SELECT 1, 'Tenant Administrator', 'tenant:manager', 'TENANT', true, 2, 'ON',
+       'Tenant administrator role with access to all features within the tenant', NOW()
 WHERE NOT EXISTS (SELECT 1 FROM sys_roles WHERE tenant_id = 1 AND code = 'tenant:manager');
 
 INSERT INTO sys_role_metadata (tenant_id, role_id, is_template, template_version, sync_policy, scope, custom_overrides, created_at)
@@ -110,130 +110,130 @@ WHERE r.tenant_id = 1 AND r.code = 'tenant:manager'
   );
 
 -- ----------------------------
--- 插入 sys_org_units 组织架构单元
+-- Insert sys_org_units (organization units)
 -- ----------------------------
 INSERT INTO sys_org_units (id, tenant_id, parent_id, type, name, code, description, path, sort_order, leader_id, status, created_at)
 VALUES
-    (1, 1, NULL, 'COMPANY', 'XX集团总部', 'HEADQUARTERS', '集团核心管理机构，统筹全集团战略规划、业务管控及资源调配', '/1', 1, 1, 'ON', NOW()),
-    (2, 1, 1, 'DIVISION', '技术部', 'TECH', '负责集团整体技术架构规划、研发管理、系统运维及技术创新', '/1/2', 2, 5, 'ON', NOW()),
-    (3, 1, 1, 'DIVISION', '财务部', 'FIN', '负责集团财务核算、资金管理、税务筹划、预算编制及财务风控', '/1/3', 3, 8, 'ON', NOW()),
-    (4, 1, 1, 'DIVISION', '人事部', 'HR', '负责人力资源规划、招聘配置、薪酬绩效、员工培训及组织发展', '/1/4', 4, 9, 'ON', NOW()),
-    (5, 1, 2, 'DEPARTMENT', '研发一部', 'DEV-1', '聚焦新能源领域产品研发、技术迭代及核心模块开发', '/1/2/5', 1, 6, 'ON', NOW()),
-    (6, 1, 1, 'REGION', '华北大区', 'NORTH', '负责华北区域市场运营、客户维护、销售管理及本地化服务落地', '/1/6', 3, 12, 'ON', NOW()),
-    (7, 1, 1, 'SUBSIDIARY', '广州分公司', 'GZ', '负责华南区域（广州及周边）业务拓展、客户服务及本地化运营', '/1/7', 5, 2, 'ON', NOW()),
-    (8, 1, 1, 'SUBSIDIARY', '深圳子公司', 'SZ', '负责深圳区域市场开拓、科技创新业务落地及高端客户对接', '/1/8', 6, 4, 'ON', NOW()),
-    (9, 1, 1, 'DIVISION', '仓储运营部', 'WMS-OPS', '统筹仓储作业运营：收货、上架、库存、盘点与出库协同', '/1/9', 7, 16, 'ON', NOW()),
-    (10, 1, 9, 'DEPARTMENT', '库内作业部', 'WMS-INHOUSE', '负责库内作业管理：上架、移库、盘点与库存维护', '/1/9/10', 1, 17, 'ON', NOW()),
-    (11, 1, 10, 'TEAM', '库存盘点组', 'WMS-COUNT-1', '执行循环盘点与库存核对，处理差异复盘与调整', '/1/9/10/11', 1, 18, 'ON', NOW()),
-    (12, 1, 5, 'PROJECT', '新能源项目组', 'NEO-PROJ', '专项负责新能源项目的研发、落地、运营及成果转化', '/1/2/5/12', 1, 6, 'ON', NOW()),
-    (13, 1, 1, 'COMMITTEE', '审计委员会', 'AUDIT', '独立开展集团内部审计、风控检查、合规监督及问题整改跟进', '/1/13', 8, 12, 'ON', NOW()),
-    (14, 1, 1, 'DEPARTMENT', '客服部', 'CS', '负责全集团客户咨询、投诉处理、售后服务及客户满意度提升', '/1/14', 9, 11, 'ON', NOW()),
-    (15, 1, 14, 'TEAM', '客服一组', 'CS-1', '承接华南区域客户服务、售后问题处理及客户关系维护', '/1/14/15', 1, 20, 'ON', NOW());
+    (1, 1, NULL, 'COMPANY', 'XX Group HQ', 'HEADQUARTERS', 'Core group management body overseeing strategy, business control and resource allocation', '/1', 1, 1, 'ON', NOW()),
+    (2, 1, 1, 'DIVISION', 'Technical Department', 'TECH', 'Group-wide tech architecture planning, R&D management, system operations and innovation', '/1/2', 2, 5, 'ON', NOW()),
+    (3, 1, 1, 'DIVISION', 'Finance Department', 'FIN', 'Group financial accounting, treasury, tax planning, budgeting and financial risk control', '/1/3', 3, 8, 'ON', NOW()),
+    (4, 1, 1, 'DIVISION', 'HR Department', 'HR', 'HR planning, recruitment, compensation, employee training and organizational development', '/1/4', 4, 9, 'ON', NOW()),
+    (5, 1, 2, 'DEPARTMENT', 'R&D Department 1', 'DEV-1', 'New energy product R&D, technology iteration and core module development', '/1/2/5', 1, 6, 'ON', NOW()),
+    (6, 1, 1, 'REGION', 'North China Region', 'NORTH', 'North China market operations, customer maintenance, sales management and local service delivery', '/1/6', 3, 12, 'ON', NOW()),
+    (7, 1, 1, 'SUBSIDIARY', 'Guangzhou Branch', 'GZ', 'South China (Guangzhou and surrounding) business development, customer service and local operations', '/1/7', 5, 2, 'ON', NOW()),
+    (8, 1, 1, 'SUBSIDIARY', 'Shenzhen Subsidiary', 'SZ', 'Shenzhen market development, tech innovation and high-end client relations', '/1/8', 6, 4, 'ON', NOW()),
+    (9, 1, 1, 'DIVISION', 'Warehouse Operations', 'WMS-OPS', 'Warehouse operations: receiving, putaway, inventory, counting and outbound coordination', '/1/9', 7, 16, 'ON', NOW()),
+    (10, 1, 9, 'DEPARTMENT', 'In-house Operations', 'WMS-INHOUSE', 'In-house operations: putaway, transfers, counting and inventory maintenance', '/1/9/10', 1, 17, 'ON', NOW()),
+    (11, 1, 10, 'TEAM', 'Inventory Counting Team', 'WMS-COUNT-1', 'Cycle counting and stock verification, discrepancy review and adjustments', '/1/9/10/11', 1, 18, 'ON', NOW()),
+    (12, 1, 5, 'PROJECT', 'New Energy Project Team', 'NEO-PROJ', 'New energy project R&D, delivery, operations and commercialization', '/1/2/5/12', 1, 6, 'ON', NOW()),
+    (13, 1, 1, 'COMMITTEE', 'Audit Committee', 'AUDIT', 'Independent group internal audit, risk checks, compliance oversight and issue remediation', '/1/13', 8, 12, 'ON', NOW()),
+    (14, 1, 1, 'DEPARTMENT', 'Customer Service', 'CS', 'Group-wide customer inquiries, complaints, after-sales service and satisfaction improvement', '/1/14', 9, 11, 'ON', NOW()),
+    (15, 1, 14, 'TEAM', 'Customer Service Team 1', 'CS-1', 'South China customer service, after-sales issue handling and client relations', '/1/14/15', 1, 20, 'ON', NOW());
 
 -- ----------------------------
--- 插入 sys_positions 岗位数据
+-- Insert sys_positions (positions)
 -- ----------------------------
 INSERT INTO sys_positions (id, tenant_id, type, name, code, org_unit_id, reports_to_position_id, description, job_family, job_grade, level, headcount, is_key_position, status, sort_order, created_at)
 VALUES
-    (1, 1, 'LEADER', '技术总监', 'TECH-DIRECTOR-001', 2, NULL, '负责公司整体技术战略规划、团队管理及核心技术决策', 'TECH', 1, 1, 1, true, 'ON', 1, NOW()),
-    (2, 1, 'MANAGER', '技术部经理', 'TECH-MANAGER-001', 2, 1, '负责技术部日常管理、项目排期及团队协作', 'TECH', 2, 2, 1, true, 'ON', 2, NOW()),
-    (3, 1, 'MANAGER', '前端主管', 'TECH-FE-LEADER-001', 2, 2, '负责前端团队开发管理、技术方案评审及需求落地', 'TECH', 3, 3, 3, false, 'ON', 3, NOW()),
-    (4, 1, 'MANAGER', '后端主管', 'TECH-BE-LEADER-001', 2, 2, '负责后端服务架构设计、数据库优化及接口开发管理', 'TECH', 4, 3, 3, false, 'ON', 4, NOW()),
-    (5, 1, 'REGULAR', '前端开发专员', 'TECH-FE-DEV-001', 2, 3, '负责Web/移动端前端页面开发、交互实现及兼容性优化', 'TECH', 5, 4, 5, false, 'ON', 5, NOW()),
-    (6, 1, 'REGULAR', '后端开发专员', 'TECH-BE-DEV-001', 2, 4, '负责后端接口开发、业务逻辑实现及系统稳定性维护', 'TECH', 6, 4, 5, false, 'ON', 6, NOW()),
-    (7, 1, 'REGULAR', '测试工程师', 'TECH-TEST-001', 2, 2, '负责项目功能测试、性能测试及自动化测试脚本开发', 'TECH', 3, 4, 3, false, 'ON', 7, NOW()),
-    (8, 1, 'LEADER', '人力总监', 'HR-DIRECTOR-001', 2, NULL, '负责人力资源战略规划、组织架构设计及人才梯队建设', 'HR', 1, 1, 1, true, 'ON', 1, NOW()),
-    (9, 1, 'MANAGER', '招聘主管', 'HR-RECRUIT-LEADER-001', 2, 8, '负责公司各部门招聘需求对接、简历筛选及面试安排', 'HR', 2, 2, 1, false, 'ON', 2, NOW()),
-    (10, 1, 'REGULAR', '薪酬绩效专员', 'HR-C&P-001', 2, 8, '负责员工薪酬核算、绩效考核制度落地及社保公积金管理', 'HR', 3, 2, 1, false, 'ON', 3, NOW()),
-    (11, 1, 'REGULAR', 'HRBP', 'HR-BP-001', 2, 8, '对接业务部门，提供人力资源支持（入离职、员工关系等）', 'HR', 4, 2, 1, false, 'ON', 4, NOW()),
-    (12, 1, 'LEADER', '仓储总监', 'WH-DIRECTOR-001', 2, NULL, '负责仓储运营战略、产能规划及运营风险控制', 'WH', 1, 1, 1, true, 'ON', 1, NOW()),
-    (13, 1, 'MANAGER', '仓库主管', 'WH-SUPERVISOR-001', 2, 12, '负责仓库日常作业调度、现场管理与 KPI 落地', 'WH', 2, 2, 1, false, 'ON', 2, NOW()),
-    (14, 1, 'REGULAR', '收货组长', 'WH-RECV-LEADER-001', 2, 13, '负责到货预约、卸货收货与质检协调', 'WH', 3, 3, 1, false, 'ON', 3, NOW()),
-    (15, 1, 'REGULAR', '库存专员', 'WH-STOCK-CLERK-001', 2, 13, '负责库存核对、批次效期管理与差异处理', 'WH', 4, 3, 1, false, 'ON', 4, NOW()),
-    (16, 1, 'LEADER', '市场总监', 'MKT-DIRECTOR-001', 4, NULL, '负责市场战略规划、品牌建设及营销活动策划', 'MKT', 1, 1, 1, true, 'ON', 1, NOW()),
-    (17, 1, 'MANAGER', '新媒体运营主管', 'MKT-NEWS-LEADER-001', 4, 16, '负责新媒体平台内容运营及用户增长', 'MKT', 2, 2, 1, false, 'ON', 2, NOW()),
-    (18, 1, 'REGULAR', '活动策划专员', 'MKT-EVENT-001', 4, 16, '负责线下活动策划、执行及效果复盘', 'MKT', 3, 3, 1, false, 'ON', 3, NOW()),
-    (19, 1, 'REGULAR', '市场调研专员', 'MKT-RESEARCH-001', 4, 16, '负责行业动态调研、竞品分析及市场趋势报告撰写', 'MKT', 4, 3, 1, false, 'ON', 4, NOW()),
-    (20, 1, 'REGULAR', '行政助理', 'ADMIN-ASSIST-001', 2, 8, '负责办公用品采购、会议安排等行政工作（已合并至HRBP）', 'ADMIN', 5, 5, 1, false, 'OFF', 5, NOW());
+    (1, 1, 'LEADER', 'Technical Director', 'TECH-DIRECTOR-001', 2, NULL, 'Overall tech strategy, team management and core technology decisions', 'TECH', 1, 1, 1, true, 'ON', 1, NOW()),
+    (2, 1, 'MANAGER', 'Technical Department Manager', 'TECH-MANAGER-001', 2, 1, 'Daily tech department management, project scheduling and team collaboration', 'TECH', 2, 2, 1, true, 'ON', 2, NOW()),
+    (3, 1, 'MANAGER', 'Frontend Lead', 'TECH-FE-LEADER-001', 2, 2, 'Frontend team dev management, technical solution review and requirement delivery', 'TECH', 3, 3, 3, false, 'ON', 3, NOW()),
+    (4, 1, 'MANAGER', 'Backend Lead', 'TECH-BE-LEADER-001', 2, 2, 'Backend service architecture, database optimization and API development', 'TECH', 4, 3, 3, false, 'ON', 4, NOW()),
+    (5, 1, 'REGULAR', 'Frontend Developer', 'TECH-FE-DEV-001', 2, 3, 'Web/mobile frontend development, interaction implementation and compatibility', 'TECH', 5, 4, 5, false, 'ON', 5, NOW()),
+    (6, 1, 'REGULAR', 'Backend Developer', 'TECH-BE-DEV-001', 2, 4, 'Backend API development, business logic and system stability', 'TECH', 6, 4, 5, false, 'ON', 6, NOW()),
+    (7, 1, 'REGULAR', 'Test Engineer', 'TECH-TEST-001', 2, 2, 'Functional testing, performance testing and automation script development', 'TECH', 3, 4, 3, false, 'ON', 7, NOW()),
+    (8, 1, 'LEADER', 'HR Director', 'HR-DIRECTOR-001', 2, NULL, 'HR strategy, organizational design and talent pipeline development', 'HR', 1, 1, 1, true, 'ON', 1, NOW()),
+    (9, 1, 'MANAGER', 'Recruitment Lead', 'HR-RECRUIT-LEADER-001', 2, 8, 'Recruitment needs coordination, resume screening and interview scheduling', 'HR', 2, 2, 1, false, 'ON', 2, NOW()),
+    (10, 1, 'REGULAR', 'Compensation Specialist', 'HR-C&P-001', 2, 8, 'Payroll, performance appraisal and social insurance/housing fund management', 'HR', 3, 2, 1, false, 'ON', 3, NOW()),
+    (11, 1, 'REGULAR', 'HRBP', 'HR-BP-001', 2, 8, 'HR support for business units (onboarding/offboarding, employee relations, etc.)', 'HR', 4, 2, 1, false, 'ON', 4, NOW()),
+    (12, 1, 'LEADER', 'Warehouse Director', 'WH-DIRECTOR-001', 2, NULL, 'Warehouse strategy, capacity planning and operational risk control', 'WH', 1, 1, 1, true, 'ON', 1, NOW()),
+    (13, 1, 'MANAGER', 'Warehouse Supervisor', 'WH-SUPERVISOR-001', 2, 12, 'Daily warehouse task scheduling, site management and KPI delivery', 'WH', 2, 2, 1, false, 'ON', 2, NOW()),
+    (14, 1, 'REGULAR', 'Receiving Lead', 'WH-RECV-LEADER-001', 2, 13, 'Inbound appointment, unloading/receiving and QC coordination', 'WH', 3, 3, 1, false, 'ON', 3, NOW()),
+    (15, 1, 'REGULAR', 'Inventory Clerk', 'WH-STOCK-CLERK-001', 2, 13, 'Stock verification, batch expiry management and discrepancy handling', 'WH', 4, 3, 1, false, 'ON', 4, NOW()),
+    (16, 1, 'LEADER', 'Marketing Director', 'MKT-DIRECTOR-001', 4, NULL, 'Marketing strategy, brand building and campaign planning', 'MKT', 1, 1, 1, true, 'ON', 1, NOW()),
+    (17, 1, 'MANAGER', 'New Media Lead', 'MKT-NEWS-LEADER-001', 4, 16, 'New media content operations and user growth', 'MKT', 2, 2, 1, false, 'ON', 2, NOW()),
+    (18, 1, 'REGULAR', 'Event Planning Specialist', 'MKT-EVENT-001', 4, 16, 'Offline event planning, execution and review', 'MKT', 3, 3, 1, false, 'ON', 3, NOW()),
+    (19, 1, 'REGULAR', 'Market Research Specialist', 'MKT-RESEARCH-001', 4, 16, 'Industry research, competitor analysis and market trend reporting', 'MKT', 4, 3, 1, false, 'ON', 4, NOW()),
+    (20, 1, 'REGULAR', 'Administrative Assistant', 'ADMIN-ASSIST-001', 2, 8, 'Office supplies procurement, meeting arrangements and admin work (merged into HRBP)', 'ADMIN', 5, 5, 1, false, 'OFF', 5, NOW());
 
 -- ----------------------------
--- 插入 sys_tasks 调度任务
+-- Insert sys_tasks (scheduled tasks)
 -- ----------------------------
 INSERT INTO sys_tasks(type, type_name, task_payload, cron_spec, enable, created_at)
 VALUES
     ('PERIODIC', 'backup', '{ "name": "test"}', '0 * * * *', true, NOW());
 
 -- ----------------------------
--- 插入 sys_login_policies 登录策略
+-- Insert sys_login_policies (login policies)
 -- ----------------------------
 INSERT INTO sys_login_policies(id, target_id, type, method, value, reason, created_at)
 VALUES
-    (1, 1, 'BLACKLIST', 'IP', '127.0.0.1', '无理由', NOW()),
-    (2, 1, 'WHITELIST', 'MAC', '00:1B:44:11:3A:B7 ', '无理由', NOW());
+    (1, 1, 'BLACKLIST', 'IP', '127.0.0.1', 'No reason', NOW()),
+    (2, 1, 'WHITELIST', 'MAC', '00:1B:44:11:3A:B7 ', 'No reason', NOW());
 
 -- ----------------------------
--- 插入 sys_dict_types 字典类型
+-- Insert sys_dict_types (dictionary types)
 -- ----------------------------
 INSERT INTO sys_dict_types (
     id, type_code, type_name, sort_order, is_enabled, created_at, updated_at
 ) VALUES
-      (1, 'USER_STATUS', '用户状态', 10, true, NOW(), NOW()),
-      (2, 'DEVICE_TYPE', '设备类型', 20, true, NOW(), NOW()),
-      (3, 'ORDER_STATUS', '订单状态', 30, true, NOW(), NOW()),
-      (4, 'GENDER', '性别', 40, true, NOW(), NOW()),,
-      (6, 'APPROVAL_BIZ_TYPE', '审批业务类型', 60, true, NOW(), NOW());
+      (1, 'USER_STATUS', 'User Status', 10, true, NOW(), NOW()),
+      (2, 'DEVICE_TYPE', 'Device Type', 20, true, NOW(), NOW()),
+      (3, 'ORDER_STATUS', 'Order Status', 30, true, NOW(), NOW()),
+      (4, 'GENDER', 'Gender', 40, true, NOW(), NOW()),,
+      (6, 'APPROVAL_BIZ_TYPE', 'Approval Business Type', 60, true, NOW(), NOW());
 
 -- ----------------------------
--- 插入 sys_dict_entries 字典条目（显示标签在 sys_dict_entry_i18n 子表）
+-- Insert sys_dict_entries (display labels are in sys_dict_entry_i18n)
 -- ----------------------------
 INSERT INTO sys_dict_entries (
     id, type_id, entry_value, numeric_value, sort_order, is_enabled, created_at, updated_at, tenant_id
 ) VALUES
-      -- 用户状态
+      -- User Status
       (1, 1, 'NORMAL', 1, 1, true, NOW(), NOW(), 0),
       (2, 1, 'FROZEN', 2, 2, true, NOW(), NOW(), 0),
       (3, 1, 'CANCELED', 3, 3, true, NOW(), NOW(), 0),
-      -- 设备类型
+      -- Device Type
       (4, 2, 'TEMP_SENSOR', 101, 1, true, NOW(), NOW(), 0),
       (5, 2, 'CURRENT_METER', 102, 2, true, NOW(), NOW(), 0),
       (6, 2, 'GAS_DETECTOR', 103, 3, false, NOW(), NOW(), 0),
-      -- 订单状态
+      -- Order Status
       (7, 3, 'PENDING', 1, 1, true, NOW(), NOW(), 0),
       (8, 3, 'PAID', 2, 2, true, NOW(), NOW(), 0),
       (9, 3, 'SHIPPED', 3, 3, true, NOW(), NOW(), 0),
       (10, 3, 'COMPLETED', 4, 4, true, NOW(), NOW(), 0),
       (11, 3, 'CANCELED', 5, 5, true, NOW(), NOW(), 0),
-      -- 性别
+      -- Gender
       (12, 4, 'MALE', 1, 1, true, NOW(), NOW(), 0),
       (13, 4, 'FEMALE', 2, 2, true, NOW(), NOW(), 0),
       (14, 4, 'UNKNOWN', 0, 3, true, NOW(), NOW(), 0),
 
 
 -- ----------------------------
--- 插入 sys_dict_entry_i18n 字典条目国际化
+-- Insert sys_dict_entry_i18n (dictionary entry i18n)
 -- ----------------------------
 INSERT INTO sys_dict_entry_i18n (
     entry_id, language_code, entry_label, description, sort_order, tenant_id, created_at, updated_at
 ) VALUES
-      -- 用户状态
-      (1, 'zh-CN', '正常', '用户可正常登录和操作', 1, 0, NOW(), NOW()),
-      (2, 'zh-CN', '冻结', '因违规被临时冻结，需管理员解冻', 2, 0, NOW(), NOW()),
-      (3, 'zh-CN', '注销', '用户主动注销，数据保留但不可登录', 3, 0, NOW(), NOW()),
-      -- 设备类型
-      (4, 'zh-CN', '温湿度传感器', '支持温度（-20~80℃）和湿度（0~100%RH）采集', 1, 0, NOW(), NOW()),
-      (5, 'zh-CN', '电流仪表', '交流/直流电流测量，精度0.5级', 2, 0, NOW(), NOW()),
-      (6, 'zh-CN', '气体探测器', '暂不支持，待硬件适配（2025Q4计划启用）', 3, 0, NOW(), NOW()),
-      -- 订单状态
-      (7, 'zh-CN', '待支付', '下单后未支付，超时自动取消', 1, 0, NOW(), NOW()),
-      (8, 'zh-CN', '已支付', '支付成功，等待发货', 2, 0, NOW(), NOW()),
-      (9, 'zh-CN', '已发货', '商品已出库，物流配送中', 3, 0, NOW(), NOW()),
-      (10, 'zh-CN', '已完成', '用户确认收货，订单结束', 4, 0, NOW(), NOW()),
-      (11, 'zh-CN', '已取消', '用户或系统取消订单', 5, 0, NOW(), NOW()),
-      -- 性别
-      (12, 'zh-CN', '男', '', 1, 0, NOW(), NOW()),
-      (13, 'zh-CN', '女', '', 2, 0, NOW(), NOW()),
-      (14, 'zh-CN', '未知', '用户未填写时默认值', 3, 0, NOW(), NOW()),
-      -- 支付方式 NOW()), NOW()), NOW()), NOW()),
+      -- User Status
+      (1, 'en-US', 'Normal', 'User can log in and operate normally', 1, 0, NOW(), NOW()),
+      (2, 'en-US', 'Frozen', 'Temporarily frozen due to violation; requires admin unfreeze', 2, 0, NOW(), NOW()),
+      (3, 'en-US', 'Deactivated', 'Voluntarily deactivated; data retained but login disabled', 3, 0, NOW(), NOW()),
+      -- Device Type
+      (4, 'en-US', 'Temperature/Humidity Sensor', 'Supports temperature (-20~80 C) and humidity (0~100%RH) collection', 1, 0, NOW(), NOW()),
+      (5, 'en-US', 'Current Meter', 'AC/DC current measurement, 0.5 accuracy class', 2, 0, NOW(), NOW()),
+      (6, 'en-US', 'Gas Detector', 'Not yet supported; pending hardware adaptation (planned Q4 2025)', 3, 0, NOW(), NOW()),
+      -- Order Status
+      (7, 'en-US', 'Pending Payment', 'Unpaid after ordering; auto-cancelled on timeout', 1, 0, NOW(), NOW()),
+      (8, 'en-US', 'Paid', 'Payment successful, awaiting shipment', 2, 0, NOW(), NOW()),
+      (9, 'en-US', 'Shipped', 'Goods dispatched, in transit', 3, 0, NOW(), NOW()),
+      (10, 'en-US', 'Completed', 'User confirmed receipt; order closed', 4, 0, NOW(), NOW()),
+      (11, 'en-US', 'Cancelled', 'Order cancelled by user or system', 5, 0, NOW(), NOW()),
+      -- Gender
+      (12, 'en-US', 'Male', '', 1, 0, NOW(), NOW()),
+      (13, 'en-US', 'Female', '', 2, 0, NOW(), NOW()),
+      (14, 'en-US', 'Unknown', 'Default when user left it blank', 3, 0, NOW(), NOW()),
+      -- Payment Method NOW()), NOW()), NOW()), NOW()),
 
       -- User Status
       (1, 'en-US', 'Normal', 'User can log in and operate normally', 1, 0, NOW(), NOW()),
@@ -262,61 +262,61 @@ INSERT INTO sys_dict_entry_i18n (
       -- Approval Business Type
 
 -- ----------------------------
--- 插入 internal_message_categories 站内信分类
+-- Insert internal_message_categories (internal message categories)
 -- ----------------------------
 INSERT INTO internal_message_categories (id, code, name, remark, sort_order, is_enabled, created_at)
 VALUES
-    -- 订单相关分类（原主分类+子分类平级展示）
-    (1, 'order', '订单通知', '包含订单支付、发货、退款等全流程通知', 1, true, NOW()),
-    (101, 'order_paid', '支付成功', '订单支付完成时触发的通知', 2, true, NOW()),
-    (102, 'order_unpaid', '支付超时', '订单未在规定时间内支付的提醒', 3, true, NOW()),
-    (103, 'order_shipped', '已发货', '商家发货后通知用户', 4, true, NOW()),
-    (104, 'order_refunded', '已退款', '订单退款流程完成的通知', 5, true, NOW()),
+    -- Order-related categories (main and subcategories shown at the same level)
+    (1, 'order', 'Order Notifications', 'Notifications for payment, shipment, refunds and full order lifecycle', 1, true, NOW()),
+    (101, 'order_paid', 'Payment Successful', 'Triggered when order payment completes', 2, true, NOW()),
+    (102, 'order_unpaid', 'Payment Timeout', 'Reminder when order is not paid in time', 3, true, NOW()),
+    (103, 'order_shipped', 'Shipped', 'Notifies user after merchant ships the order', 4, true, NOW()),
+    (104, 'order_refunded', 'Refunded', 'Notification when the refund process completes', 5, true, NOW()),
 
-    -- 系统相关分类
-    (2, 'system', '系统通知', '系统公告、维护提醒、版本更新等平台级通知', 6, true, NOW()),
-    (201, 'system_announcement', '系统公告', '平台规则更新、重要通知等', 7, true, NOW()),
-    (202, 'system_maintenance', '维护通知', '系统计划内维护的时间提醒', 8, true, NOW()),
-    (203, 'system_upgrade', '版本更新', '客户端或功能升级的提示', 9, true, NOW()),
+    -- System-related categories
+    (2, 'system', 'System Notifications', 'Platform-level notices: announcements, maintenance, version updates', 6, true, NOW()),
+    (201, 'system_announcement', 'System Announcement', 'Platform rule updates and important notices', 7, true, NOW()),
+    (202, 'system_maintenance', 'Maintenance Notice', 'Planned maintenance time reminder', 8, true, NOW()),
+    (203, 'system_upgrade', 'Version Update', 'Client or feature upgrade notice', 9, true, NOW()),
 
-    -- 活动相关分类
-    (3, 'activity', '活动通知', '营销活动报名、开始、结束等提醒', 10, true, NOW()),
-    (301, 'activity_signup', '报名成功', '用户报名活动后确认通知', 11, true, NOW()),
-    (302, 'activity_start', '活动开始', '活动即将开始的倒计时提醒', 12, true, NOW()),
-    (303, 'activity_end', '活动结束', '活动结束及结果公示通知', 13, true, NOW()),
+    -- Activity-related categories
+    (3, 'activity', 'Activity Notifications', 'Marketing event signup, start and end reminders', 10, true, NOW()),
+    (301, 'activity_signup', 'Signup Successful', 'Confirmation after user signs up for an event', 11, true, NOW()),
+    (302, 'activity_start', 'Event Started', 'Countdown reminder before an event starts', 12, true, NOW()),
+    (303, 'activity_end', 'Event Ended', 'Event end and results announcement', 13, true, NOW()),
 
-    -- 用户相关分类
-    (4, 'user', '用户通知', '账号安全、信息变更、权限调整等个人相关通知', 14, true, NOW()),
-    (401, 'user_login_abnormal', '异地登录', '账号在陌生设备登录的安全提醒', 15, true, NOW()),
-    (402, 'user_profile_updated', '资料变更', '用户手机号、邮箱等信息修改后通知', 16, true, NOW()),
-    (403, 'user_permission_changed', '权限变更', '账号角色或功能权限调整通知', 17, true, NOW());
+    -- User-related categories
+    (4, 'user', 'User Notifications', 'Personal notices: account security, info changes, permission changes', 14, true, NOW()),
+    (401, 'user_login_abnormal', 'Unusual Login', 'Security alert for login from an unrecognized device', 15, true, NOW()),
+    (402, 'user_profile_updated', 'Profile Changed', 'Notice after phone/email and other info changes', 16, true, NOW()),
+    (403, 'user_permission_changed', 'Permission Changed', 'Notice after account role or feature permission changes', 17, true, NOW());
 
 
 -- ============================================================
--- ERP 演示数据（仓库/库位/库存/拣货/移动 + 采购/应付/付款/审批）
+-- ERP demo data (warehouses/locations/stock/pickings/moves + purchases/payables/payments/approvals)
 -- ============================================================
 -- ----------------------------
--- inv_warehouses — 仓库（含收货库位软引用）
+-- inv_warehouses - warehouses (including receiving location soft reference)
 -- ----------------------------
 INSERT INTO inv_warehouses (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, code, name, location, enable, receiving_location_id) VALUES
-    (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'WH-BJ', '北京中心仓', '北京市朝阳区', true, 1),
-    (2, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'WH-SH', '上海区域仓', '上海市浦东新区', true, 2)
+    (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'WH-BJ', 'Beijing Central Warehouse', 'Chaoyang District, Beijing', true, 1),
+    (2, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'WH-SH', 'Shanghai Regional Warehouse', 'Pudong New Area, Shanghai', true, 2)
 ;
 -- ----------------------------
--- inv_stock_locations — 库位（INTERNAL 仓库内 / SUPPLIER|CUSTOMER 租户级虚拟位置）
--- 注意：服务层 GetLocationID/GetSupplierLocationID/GetCustomerLocationID 均以
--- Only() 取唯一行（Odoo 式双轨库存边界）：每仓库仅一条 INTERNAL 接收位置
--- （仓库创建时自动生成），SUPPLIER/CUSTOMER 每租户各仅一条，不能多建。
+-- inv_stock_locations - locations (INTERNAL inside warehouse / SUPPLIER|CUSTOMER tenant-level virtual locations)
+-- Note: service-layer GetLocationID/GetSupplierLocationID/GetCustomerLocationID all use
+-- Only() to fetch a single row (Odoo-style dual-track inventory boundary): one INTERNAL receiving location per warehouse
+-- (created automatically with the warehouse); one SUPPLIER/CUSTOMER per tenant, no duplicates allowed.
 -- ----------------------------
 INSERT INTO inv_stock_locations (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, name, parent_id, path, `usage`, warehouse_code) VALUES
-    (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, '北京中心仓-收货暂存区', NULL, '/1/', 'INTERNAL', 'WH-BJ'),
-    (2, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, '上海区域仓-收货暂存区', NULL, '/2/', 'INTERNAL', 'WH-SH'),
+    (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'Beijing Central Warehouse - Receiving Staging', NULL, '/1/', 'INTERNAL', 'WH-BJ'),
+    (2, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'Shanghai Regional Warehouse - Receiving Staging', NULL, '/2/', 'INTERNAL', 'WH-SH'),
     (3, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'supplier location', NULL, '/3/', 'SUPPLIER', NULL),
     (4, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'customer location', NULL, '/4/', 'CUSTOMER', NULL),
     (5, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'inventory loss location', NULL, '/5/', 'INVENTORY_LOSS', NULL)
 ;
 -- ----------------------------
--- inv_stock_quants — 库存量（按 库位×产品 唯一）
+-- inv_stock_quants - stock quantities (unique per location x product)
 -- ----------------------------
 INSERT INTO inv_stock_quants (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, location_id, product_code, quantity) VALUES
     (1, DATE_SUB(NOW(), INTERVAL 9 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, 'SKU-A001', 1000),
@@ -324,42 +324,42 @@ INSERT INTO inv_stock_quants (id, created_at, updated_at, deleted_at, created_by
     (3, DATE_SUB(NOW(), INTERVAL 30 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, 'SKU-A002', 200)
 ;
 -- ----------------------------
--- inv_stock_pickings — 拣货单（INCOMING 入库 / INTERNAL 调拨）
+-- inv_stock_pickings - pickings (INCOMING receipt / INTERNAL transfer)
 -- ----------------------------
 INSERT INTO inv_stock_pickings (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, picking_number, picking_type, source_location_id, destination_location_id, partner_code) VALUES
     (1, DATE_SUB(NOW(), INTERVAL 9 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'PK-IN-2026-0001', 'INCOMING', 3, 1, 'SUP-001'),
     (2, DATE_SUB(NOW(), INTERVAL 6 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'PK-TR-2026-0002', 'INTERNAL', 1, 2, NULL)
 ;
 -- ----------------------------
--- inv_stock_moves — 库存移动计划（DONE/DRAFT 等多状态）
+-- inv_stock_moves - stock move plans (DONE/DRAFT and other states)
 -- ----------------------------
 INSERT INTO inv_stock_moves (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, picking_id, product_code, source_location_id, destination_location_id, planned_quantity, state) VALUES
     (1, DATE_SUB(NOW(), INTERVAL 9 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, 'SKU-A001', 3, 1, 1000, 'DONE'),
     (2, DATE_SUB(NOW(), INTERVAL 6 DAY), NULL, NULL, NULL, NULL, NULL, NULL, 1, 2, 'SKU-A001', 1, 2, 1000, 'DRAFT')
 ;
 -- ----------------------------
--- inv_stock_move_lines — 库存移动执行记录（仅 DONE 移动有）
+-- inv_stock_move_lines - stock move execution records (only for DONE moves)
 -- ----------------------------
 INSERT INTO inv_stock_move_lines (id, created_at, created_by, updated_by, deleted_by, remark, tenant_id, move_id, picking_id, product_code, source_location_id, destination_location_id, executed_quantity) VALUES
     (1, DATE_SUB(NOW(), INTERVAL 9 DAY), NULL, NULL, NULL, NULL, 1, 1, 1, 'SKU-A001', 3, 1, 1000)
 ;
 -- ----------------------------
--- prd_products — 产品（SKU）
+-- prd_products - products (SKU)
 -- ----------------------------
 INSERT INTO prd_products (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, code, name, spec, unit, enable) VALUES
-    (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'SKU-A001', 'M8不锈钢内六角螺栓', 'M8×30mm', '个', true),
-    (2, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'SKU-A002', '贴片电阻 10kΩ', '0805 1%精度', '个', true),
-    (3, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'SKU-A003', 'PVC绝缘穿线管', 'DN20', '米', true)
+    (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'SKU-A001', 'M8 Stainless Steel Hex Socket Bolt', 'M8×30mm', 'pcs', true),
+    (2, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'SKU-A002', 'SMD Resistor 10kΩ', '0805 1% tolerance', 'pcs', true),
+    (3, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'SKU-A003', 'PVC Insulated Conduit', 'DN20', 'm', true)
 ;
 
 -- ----------------------------
--- wms_purchases — 到货通知单（ANNOUNCED 预约中，可收货）
+-- wms_purchases - purchase orders (ANNOUNCED, can be received)
 -- ----------------------------
 INSERT INTO wms_purchases (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, purchase_number, warehouse_code, partner_code, status, expected_date) VALUES
     (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 'Purchase2026000001', 'WH-BJ', 'SUP-001', 'ANNOUNCED', NOW() + INTERVAL 1 DAY)
 ;
 -- ----------------------------
--- wms_purchase_lines — 到货明细（预期/已收/已上架三口径 + 质检状态）
+-- wms_purchase_lines - purchase lines (expected/received/putaway + QC status)
 -- ----------------------------
 INSERT INTO wms_purchase_lines (id, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, remark, tenant_id, purchase_id, sku_code, expected_qty, received_qty, putaway_qty, qc_status, lot_name) VALUES
     (1, NOW(), NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, 'SKU-A001', 500, 0, 0, 'QC_PENDING', NULL),

@@ -9,20 +9,20 @@ import {
 } from '#/api';
 
 /**
- * 权限视图状态接口
+ * Permission view state interface
  */
 interface PermissionViewState {
-  loading: boolean; // 加载状态
-  needReloadGroupList: boolean; // 是否需要重新加载分组列表
-  needReloadPermissionList: boolean; // 是否需要重新加载权限列表
+  loading: boolean; // Loading state
+  needReloadGroupList: boolean; // Whether the group list needs to be reloaded
+  needReloadPermissionList: boolean; // Whether the permission list needs to be reloaded
 
-  currentGroupId: null | number; // 当前选中的分组ID
-  groupList: ListPermissionGroupResponse; // 权限分组列表
-  permList: ListPermissionResponse; // 权限列表
+  currentGroupId: null | number; // Currently selected group ID
+  groupList: ListPermissionGroupResponse; // Permission group list
+  permList: ListPermissionResponse; // Permission list
 }
 
 /**
- * 权限视图状态
+ * Permission view state
  */
 export const usePermissionViewStore = defineStore('permission-view', {
   state: (): PermissionViewState => ({
@@ -36,7 +36,7 @@ export const usePermissionViewStore = defineStore('permission-view', {
 
   actions: {
     /**
-     * 获取分组列表
+     * Fetch the group list
      */
     async fetchGroupList(
       currentPage: number,
@@ -63,8 +63,8 @@ export const usePermissionViewStore = defineStore('permission-view', {
     },
 
     /**
-     * 根据分组ID获取权限列表
-     * @param groupId 分组ID
+     * Fetch the permission list by group ID
+     * @param groupId Group ID
      * @param currentPage
      * @param pageSize
      * @param formValues
@@ -102,11 +102,11 @@ export const usePermissionViewStore = defineStore('permission-view', {
     },
 
     /**
-     * 设置当前选中的分组ID，并联动刷新权限列表
-     * @param groupId 分组ID
+     * Set the currently selected group ID and refresh the permission list accordingly
+     * @param groupId Group ID
      */
     async setCurrentGroupId(groupId: number) {
-      this.currentGroupId = groupId; // 更新当前选中的分组ID
+      this.currentGroupId = groupId; // Update the currently selected group ID
       this.needReloadPermissionList = true;
     },
 

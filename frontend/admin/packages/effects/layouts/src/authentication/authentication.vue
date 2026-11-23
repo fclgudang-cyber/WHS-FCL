@@ -44,7 +44,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
         <Toolbar :toolbar-list="toolbarList" />
       </slot>
     </template>
-    <!-- 左侧认证面板 -->
+    <!-- Left authentication panel -->
     <AuthenticationFormView
       v-if="authPanelLeft"
       class="min-h-full w-2/5 flex-1"
@@ -60,7 +60,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </template>
     </AuthenticationFormView>
 
-    <!-- 头部 Logo 和应用名称 -->
+    <!-- Header logo and application name -->
     <div v-if="logo || appName" class="absolute left-0 top-0 z-10 flex flex-1">
       <div
         class="text-foreground lg:text-foreground ml-4 mt-4 flex flex-1 items-center sm:left-6 sm:top-6"
@@ -72,7 +72,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </div>
     </div>
 
-    <!-- 系统介绍 -->
+    <!-- System introduction -->
     <div v-if="!authPanelCenter" class="relative hidden w-0 flex-1 lg:block">
       <div
         class="bg-background-deep absolute inset-0 h-full w-full dark:bg-[#070709]"
@@ -97,7 +97,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </div>
     </div>
 
-    <!-- 中心认证面板 -->
+    <!-- Center authentication panel -->
     <div v-if="authPanelCenter" class="flex-center relative w-full">
       <div class="login-background absolute left-0 top-0 size-full"></div>
       <AuthenticationFormView
@@ -114,7 +114,7 @@ const { authPanelCenter, authPanelLeft, authPanelRight, isDark } =
       </AuthenticationFormView>
     </div>
 
-    <!-- 右侧认证面板 -->
+    <!-- Right authentication panel -->
     <AuthenticationFormView
       v-if="authPanelRight"
       class="min-h-full w-[34%] flex-1"

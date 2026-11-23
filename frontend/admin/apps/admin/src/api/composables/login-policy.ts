@@ -25,7 +25,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 登录策略管理
+// Login policy management
 // ==============================
 
 export function useListLoginPolicies(
@@ -110,7 +110,7 @@ export function useDeleteLoginPolicy(
 }
 
 // ==============================
-// 登录策略枚举与工具函数
+// Login policy enums and utility functions
 // ==============================
 
 export const loginPolicyTypeList = computed(() => [

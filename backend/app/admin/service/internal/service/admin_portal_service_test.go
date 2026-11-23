@@ -50,7 +50,7 @@ func TestMenuListToQueryString(t *testing.T) {
 }
 
 func TestOpenAPI(t *testing.T) {
-	// 加载 OpenAPI V3 文档
+	// Load the OpenAPI V3 document
 	loader := openapi3.NewLoader()
 	doc, err := loader.LoadFromData(assets.OpenApiData)
 	if err != nil {
@@ -64,7 +64,7 @@ func TestOpenAPI(t *testing.T) {
 		t.Fatal("OpenAPI 文档的路径为空")
 	}
 
-	// 遍历所有路径和操作
+	// Iterate over all paths and operations
 	for path, pathItem := range doc.Paths.Map() {
 		fmt.Printf("路径: %s\n", path)
 		for method, operation := range pathItem.Operations() {

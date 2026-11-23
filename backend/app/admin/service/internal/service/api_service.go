@@ -73,7 +73,7 @@ func (s *ApiService) Create(ctx context.Context, req *permissionV1.CreateApiRequ
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (s *ApiService) Update(ctx context.Context, req *permissionV1.UpdateApiRequ
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func (s *ApiService) SyncApis(ctx context.Context, _ *emptypb.Empty) (*emptypb.E
 	return &emptypb.Empty{}, nil
 }
 
-// syncWithOpenAPI 使用 OpenAPI 文档同步 API 资源
+// syncWithOpenAPI syncs API resources using the OpenAPI document
 func (s *ApiService) syncWithOpenAPI(ctx context.Context) error {
 	loader := openapi3.NewLoader()
 	doc, err := loader.LoadFromData(assets.OpenApiData)
@@ -150,7 +150,7 @@ func (s *ApiService) syncWithOpenAPI(ctx context.Context) error {
 	var count uint32 = 0
 	var apiList []*permissionV1.Api
 
-	// 遍历所有路径和操作
+	// Iterate over all paths and operations
 	for path, pathItem := range doc.Paths.Map() {
 		for method, operation := range pathItem.Operations() {
 
@@ -185,7 +185,7 @@ func (s *ApiService) syncWithOpenAPI(ctx context.Context) error {
 	return nil
 }
 
-// syncWithWalkRoute 使用 WalkRoute 同步 API 资源
+// syncWithWalkRoute syncs API resources using WalkRoute
 func (s *ApiService) syncWithWalkRoute(ctx context.Context) error {
 	if s.routeWalker == nil {
 		return adminV1.ErrorInternalServerError("router walker is nil")
@@ -225,7 +225,7 @@ func (s *ApiService) syncWithWalkRoute(ctx context.Context) error {
 	return nil
 }
 
-// GetWalkRouteData 获取通过 WalkRoute 获取的路由数据，用于调试
+// GetWalkRouteData retrieves route data obtained via WalkRoute, for debugging
 func (s *ApiService) GetWalkRouteData(_ context.Context, _ *emptypb.Empty) (*permissionV1.ListApiResponse, error) {
 	if s.routeWalker == nil {
 		return nil, adminV1.ErrorInternalServerError("router walker is nil")

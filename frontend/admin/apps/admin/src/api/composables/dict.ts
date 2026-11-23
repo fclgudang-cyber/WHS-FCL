@@ -24,7 +24,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask, PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 字典类型管理
+// Dictionary type management
 // ==============================
 
 export function useListDictTypes(
@@ -104,7 +104,7 @@ export function useDeleteDictType(
 }
 
 // ==============================
-// 字典条目管理
+// Dictionary entry management
 // ==============================
 
 export function useListDictEntries(
@@ -169,11 +169,11 @@ export function useDeleteDictEntry(
 }
 
 // ==============================
-// 字典工具函数
+// Dictionary utility functions
 // ==============================
 
 /**
- * 获取字典项标签
+ * Get the dictionary item label
  */
 export function getDictEntryLabel(row: dictservicev1_DictEntry) {
   const currentI18n = row.i18n?.[i18n.global.locale.value];
@@ -184,7 +184,7 @@ export function getDictEntryLabel(row: dictservicev1_DictEntry) {
 }
 
 /**
- * 通过字典项值获取字典项标签
+ * Get the dictionary item label by its value
  */
 export function getDictEntryLabelByValue(
   value?: string,
@@ -204,7 +204,7 @@ export function getDictEntryLabelByValue(
 }
 
 // ==============================
-// 字典缓存逻辑（全局单例）
+// Dictionary cache logic (global singleton)
 // ==============================
 
 const dictEntryCache = ref<Record<string, dictservicev1_DictEntry[]>>({});

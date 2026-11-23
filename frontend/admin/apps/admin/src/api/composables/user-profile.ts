@@ -17,7 +17,7 @@ import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask } from '#/transport/rest';
 
-// 供非 Vue 上下文使用的纯函数
+// Pure functions for use outside Vue contexts
 export async function getMe(): Promise<identityservicev1_User | null> {
   return apiClient.userProfileService.GetUser({});
 }
@@ -57,7 +57,7 @@ export function useGetUserProfile(
 }
 
 // ==============================================
-// 获取用户资料 【给 Store / 外部调用】不用 Hook 的方式
+// Get user profile [for Store / external calls] without using a hook
 // ==============================================
 export async function fetchUserProfile() {
   return queryClient.fetchQuery({

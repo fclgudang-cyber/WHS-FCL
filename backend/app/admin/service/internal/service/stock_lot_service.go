@@ -12,7 +12,7 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockLotService 批次库存（admin BFF facade，纯委派 core）。
+// StockLotService lot inventory (admin BFF facade, purely delegates to core).
 type StockLotService struct {
 	adminV1.StockLotServiceHTTPServer
 

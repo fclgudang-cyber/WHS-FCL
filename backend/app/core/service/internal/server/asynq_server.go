@@ -32,12 +32,12 @@ func NewAsynqServer(ctx *bootstrap.Context, taskService *service.TaskService) *a
 
 	var err error
 
-	// 注册任务
+	// Register tasks
 	if err = asynq.RegisterSubscriber(srv, task.BackupTaskType, taskService.AsyncBackup); err != nil {
 		log.Error(err)
 	}
 
-	// 启动所有的任务
+	// Start all tasks
 	_, _ = taskService.StartAllTask(appViewer.NewSystemViewerContext(ctx.Context()), nil)
 
 	return srv

@@ -37,7 +37,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 内部消息管理
+// Internal message management
 // ==============================
 export function useListInternalMessages(
   query: PaginationQuery,
@@ -144,7 +144,7 @@ export function useRevokeMessage(
 }
 
 // ==============================
-// 消息分类管理
+// Message category management
 // ==============================
 export function useListMessageCategories(
   query: PaginationQuery,
@@ -230,11 +230,11 @@ export function useDeleteMessageCategory(
 }
 
 // ==============================
-// 消息接收者管理（用户收件箱）
+// Message recipient management (user inbox)
 // ==============================
 export function useListUserInbox(
   query: PaginationQuery,
-  // queryKey/queryFn 由本 hook 固定构造，调用方只传行为选项（如 enabled）
+  // queryKey/queryFn are fixed by this hook; callers only pass behavior options (e.g. enabled)
   options?: Omit<
     UseQueryOptions<internal_messageservicev1_ListUserInboxResponse, Error>,
     'queryKey' | 'queryFn'
@@ -293,7 +293,7 @@ export function useMarkNotificationAsRead(
 }
 
 // ==============================
-// 内部消息枚举与工具函数
+// Internal message enums and utility functions
 // ==============================
 
 export const internalMessageStatusList = computed(() => [

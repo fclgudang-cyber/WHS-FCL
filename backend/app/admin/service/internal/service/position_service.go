@@ -63,7 +63,7 @@ func (s *PositionService) Create(ctx context.Context, req *identityV1.CreatePosi
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -79,7 +79,7 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

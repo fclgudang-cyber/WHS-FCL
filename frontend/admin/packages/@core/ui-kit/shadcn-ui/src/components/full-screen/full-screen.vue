@@ -11,7 +11,7 @@ defineOptions({ name: 'FullScreen' });
 
 const { isFullscreen, toggle } = useFullscreen();
 
-// 重新检查全屏状态
+// Re-check the fullscreen state
 isFullscreen.value = !!(
   document.fullscreenElement ||
   // @ts-ignore
@@ -26,8 +26,9 @@ isFullscreen.value = !!(
   <VbenTooltip side="bottom">
     <template #trigger>
       <VbenIconButton @click="toggle">
-        <!-- 退出全屏：与 react 顶栏 MinimizeBracketsIcon 同款路径（手抄混合版，
-             下半两角外肘贴边）；不用 lucide Minimize——其下半两角是内肘，与 react 顶栏不一致 -->
+        <!-- Exit fullscreen: same paths as MinimizeBracketsIcon in the react top bar (hand-copied hybrid version,
+             bottom two corners have outer elbows flush to the edge); not lucide Minimize — its bottom two corners
+             have inner elbows, inconsistent with the react top bar -->
         <svg
           v-if="isFullscreen"
           class="text-foreground size-4"

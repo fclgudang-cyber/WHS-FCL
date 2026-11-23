@@ -1,8 +1,8 @@
 <template>
-  <!-- 品牌标识「旋涡 Vortex」v2（docs/brand/ 选定方案）：
-       旋涡主标 + 双层对旋虚线环流 + 轨道光点 + 四向漂移风痕 + GHOST 几何字标签名，
-       色板同源 docs/design-language.md 主色 hsl(212 100% 45%)。
-       动效尊重 prefers-reduced-motion；外层 .slogan-icon 的 float 浮动由父级提供。 -->
+  <!-- Brand mark "Vortex" v2 (selected design in docs/brand/):
+       vortex main mark + two counter-rotating dashed ring flows + orbital light dots + four-direction drifting wind trails + GHOST geometric wordmark,
+       palette derived from the primary color hsl(212 100% 45%) in docs/design-language.md.
+       Animations respect prefers-reduced-motion; the float animation on the outer .slogan-icon is provided by the parent. -->
   <svg
     class="gw-slogan"
     viewBox="0 0 560 560"
@@ -106,7 +106,7 @@
       stroke="url(#gw-slogan-grad)"
       stroke-linecap="round"
     >
-      <!-- 旋涡本体缓旋：24s/圈、与环流同向；SMIL 以字形局部坐标 (256,256) 为轴，避免嵌套变换下的 origin 歧义 -->
+      <!-- Slow rotation of the vortex body: 24s per revolution, same direction as the ring flows; SMIL rotates around the glyph's local coordinates (256,256) to avoid transform-origin ambiguity under nested transforms -->
       <g>
         <animateTransform
           attributeName="transform"

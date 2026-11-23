@@ -22,57 +22,57 @@ func (v SystemViewer) ShouldAudit() bool {
 	return false
 }
 
-// UserID 返回当前用户ID
+// UserID returns the current user ID.
 func (v SystemViewer) UserID() uint64 {
 	return 0
 }
 
-// TenantID 返回租户ID
+// TenantID returns the tenant ID.
 func (v SystemViewer) TenantID() uint64 {
 	return 0
 }
 
-// OrgUnitID 返回当前身份挂载的组织单元 ID
+// OrgUnitID returns the organization unit ID the current identity is attached to.
 func (v SystemViewer) OrgUnitID() uint64 {
 	return 0
 }
 
-// Permissions 返回当前 Viewer 的权限列表（可用于细粒度判断）
+// Permissions returns the permission list of the current Viewer (usable for fine-grained checks).
 func (v SystemViewer) Permissions() []string {
 	return []string{}
 }
 
-// Roles 返回当前 Viewer 的角色列表（可选，用于审计或策略）
+// Roles returns the role list of the current Viewer (optional, used for auditing or policies).
 func (v SystemViewer) Roles() []string {
 	return []string{}
 }
 
-// DataScope 返回当前身份的数据权限范围（用于 SQL 拼接）
+// DataScope returns the data permission scope of the current identity (used for SQL assembly).
 func (v SystemViewer) DataScope() []viewer.DataScope {
 	return []viewer.DataScope{}
 }
 
-// TraceID 返回当前请求的 Trace ID（用于日志跟踪）
+// TraceID returns the Trace ID of the current request (used for log tracing).
 func (v SystemViewer) TraceID() string {
 	return ""
 }
 
-// HasPermission 判断是否具有某个动作/资源的权限（如 "update:user"）
+// HasPermission checks whether the identity has permission for a given action/resource (e.g. "update:user").
 func (v SystemViewer) HasPermission(action, resource string) bool {
 	return true
 }
 
-// IsPlatformContext 当前是否处于平台管理视图（tenant_id == 0）
+// IsPlatformContext reports whether the current view is the platform admin view (tenant_id == 0).
 func (v SystemViewer) IsPlatformContext() bool {
 	return true
 }
 
-// IsTenantContext 当前是否处于租户业务视图（tenant_id > 0）
+// IsTenantContext reports whether the current view is a tenant business view (tenant_id > 0).
 func (v SystemViewer) IsTenantContext() bool {
 	return false
 }
 
-// IsSystemContext 判断是否为系统后台任务
+// IsSystemContext reports whether this is a system background task.
 func (v SystemViewer) IsSystemContext() bool {
 	return true
 }

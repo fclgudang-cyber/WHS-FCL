@@ -33,7 +33,7 @@ func NewStockQuantService(
 	}
 }
 
-// Freeze 冻结库存行（转发）。
+// Freeze freezes a stock quant line (forwarded).
 func (s *StockQuantService) Freeze(ctx context.Context, req *inventoryV1.FreezeQuantRequest) (*emptypb.Empty, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
@@ -41,7 +41,7 @@ func (s *StockQuantService) Freeze(ctx context.Context, req *inventoryV1.FreezeQ
 	return s.stockQuantServiceClient.Freeze(ctx, req)
 }
 
-// Unfreeze 解冻库存行（转发）。
+// Unfreeze unfreezes a stock quant line (forwarded).
 func (s *StockQuantService) Unfreeze(ctx context.Context, req *inventoryV1.UnfreezeQuantRequest) (*emptypb.Empty, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
@@ -49,7 +49,7 @@ func (s *StockQuantService) Unfreeze(ctx context.Context, req *inventoryV1.Unfre
 	return s.stockQuantServiceClient.Unfreeze(ctx, req)
 }
 
-// GetStockAging 库龄报表（转发）。
+// GetStockAging stock aging report (forwarded).
 func (s *StockQuantService) GetStockAging(ctx context.Context, req *inventoryV1.GetStockAgingRequest) (*inventoryV1.StockAgingResponse, error) {
 	return s.stockQuantServiceClient.GetStockAging(ctx, req)
 }

@@ -15,19 +15,19 @@ import { useToggle } from '@vueuse/core';
 
 interface Props {
   /**
-   * 显示圆点
+   * Show dot
    */
   dot?: boolean;
   /**
-   * 消息列表（最近 5 条，已读+未读混合）
+   * Message list (latest 5 items, mix of read and unread)
    */
   notifications?: NotificationItem[];
   /**
-   * 未读数（红底数字角标；>0 时显示，封顶 99+）
+   * Unread count (red numeric badge; shown when >0, capped at 99+)
    */
   count?: number;
   /**
-   * 「全部已读」请求进行中
+   * "Mark all as read" request in progress
    */
   makeAllLoading?: boolean;
 }
@@ -56,7 +56,7 @@ function handleMakeAll() {
   emit('makeAll');
 }
 
-// 点击条目与底部链接同义：进入收件箱页（对齐 react 端行为）
+// Clicking an item is equivalent to the bottom link: go to the inbox page (matches react-side behavior)
 function handleClick() {
   emit('viewAll');
   close();
@@ -90,9 +90,9 @@ function handleClick() {
       </div>
     </template>
 
-    <!-- 面板对齐 react 端 notification-popover：336 宽 + 10/10/6 内边距 -->
+    <!-- Panel aligned with the react-side notification-popover: 336 wide + 10/10/6 padding -->
     <div class="relative p-2.5 pb-1.5">
-      <!-- 头部：标题 + 未读数 + 全部已读 -->
+      <!-- Header: title + unread count + mark all as read -->
       <div
         class="border-border mb-1 flex items-center justify-between border-b pb-2.5 pt-0.5"
       >
@@ -118,7 +118,7 @@ function handleClick() {
         </VbenButton>
       </div>
 
-      <!-- 消息列表：未读带圆点加粗 -->
+      <!-- Message list: unread items have a dot and bold text -->
       <VbenScrollbar v-if="notifications.length > 0">
         <div class="flex w-full flex-col">
           <div
@@ -163,7 +163,7 @@ function handleClick() {
         {{ $t('ui.widgets.noMessages') }}
       </div>
 
-      <!-- 底部：进入收件箱 -->
+      <!-- Footer: go to inbox -->
       <div class="border-border mt-1 border-t pt-2 text-center">
         <VbenButton
           class="text-primary"

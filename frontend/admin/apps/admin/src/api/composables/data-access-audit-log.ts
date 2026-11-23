@@ -18,7 +18,7 @@ import { queryClient } from '#/plugins/vue-query';
 const t = i18n.global.t;
 
 // ==============================
-// 数据访问审计日志
+// Data access audit log
 // ==============================
 
 export function useListDataAccessAuditLogs(
@@ -58,7 +58,7 @@ export function useGetDataAccessAuditLog(
 }
 
 // ==============================
-// 数据访问审计日志枚举与工具函数
+// Data access audit log enums and utility functions
 // ==============================
 
 export const dataAccessAuditLogAccessTypeList = computed(() => [

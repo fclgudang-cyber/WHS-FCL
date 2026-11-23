@@ -14,10 +14,10 @@ import (
 )
 
 func NewDtmDriver(rr registry.Discovery) {
-	// 注册Kratos的gRPC解析器的用于动态解析服务地址，用于与Dtm服务通信
+	// Register the Kratos gRPC resolver to dynamically resolve service addresses for communication with the DTM service
 	resolver.Register(discovery.NewBuilder(rr, discovery.WithInsecure(true)))
 
-	// 激活 Kratos DTM Driver
+	// Activate the Kratos DTM Driver
 	_ = dtmdriver.Use(dtmdriverKratos.Name)
 
 	log.Infof("DTM Driver '%s' is registered and activated.", dtmdriver.GetDriver().GetName())

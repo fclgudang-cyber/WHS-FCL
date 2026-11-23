@@ -43,7 +43,7 @@ func NewClientType() authenticationV1.ClientType {
 	return authenticationV1.ClientType_admin
 }
 
-// NewRedisClient 创建Redis客户端
+// NewRedisClient creates a Redis client
 func NewRedisClient(ctx *bootstrap.Context) (*redis.Client, func(), error) {
 	cfg := ctx.GetConfig()
 	if cfg == nil {
@@ -72,7 +72,7 @@ func NewCaptcha(rdb *redis.Client) *captcha.Captcha {
 	return captchaInstance
 }
 
-// NewDiscovery 创建服务发现客户端
+// NewDiscovery creates a service discovery client
 func NewDiscovery(ctx *bootstrap.Context) registry.Discovery {
 	cfg := ctx.GetConfig()
 	if cfg == nil {
@@ -93,7 +93,7 @@ func NewMinIoClient(ctx *bootstrap.Context) *oss.MinIOClient {
 	return oss.NewMinIoClient(ctx.GetConfig(), ctx.GetLogger())
 }
 
-// NewAuthorizer 创建权鉴器
+// NewAuthorizer creates an authorizer
 func NewAuthorizer() authzEngine.Engine {
 	return noop.State{}
 }

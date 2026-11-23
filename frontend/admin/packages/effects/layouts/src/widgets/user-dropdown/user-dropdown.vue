@@ -29,28 +29,28 @@ import { LockScreenModal } from '../lock-screen';
 
 interface Props {
   /**
-   * 头像
+   * Avatar
    */
   avatar?: string;
   /**
-   * @zh_CN 描述
+   * Description
    */
   description?: string;
   /**
-   * 是否启用快捷键
+   * Whether to enable shortcut keys
    */
   enableShortcutKey?: boolean;
   /**
-   * 菜单数组
+   * Menu array
    */
   menus?: Array<{ handler: AnyFunction; icon?: Component; text: string }>;
 
   /**
-   * 标签文本
+   * Tag text
    */
   tagText?: string;
   /**
-   * 文本
+   * Text
    */
   text?: string;
 }

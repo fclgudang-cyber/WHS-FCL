@@ -24,7 +24,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 文件管理
+// File management
 // ==============================
 
 export function useListFiles(
@@ -102,7 +102,7 @@ export function useDeleteFile(
 }
 
 // ==============================
-// 文件存储枚举与工具函数
+// File storage enums and utility functions
 // ==============================
 
 export const ossProviderList = computed(() => [

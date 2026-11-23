@@ -7,14 +7,14 @@ import (
 	"github.com/tx7do/go-crud/entgo/interceptor"
 )
 
-// SoftDeleteQuery 为实体注册软删除查询拦截器（注入 deleted_at IS NULL）。
+// SoftDeleteQuery registers a soft-delete query interceptor for the entity (injects deleted_at IS NULL).
 //
-// 仅注册拦截器、不定义字段——deleted_at 已由 TimeAt mixin 提供，避免重复列。
-// 查询级拦截（不含变更钩子）：本项目的删除均为硬删除，软删除行只可能来自
-// 手工 SQL 或历史数据，查询级过滤即可保证它们不再出现在业务读取中。
+// Only registers the interceptor; defines no fields — deleted_at is already provided by the TimeAt mixin, avoiding duplicate columns.
+// Query-level interception only (no mutation hooks): all deletes in this project are hard deletes; soft-deleted rows can only come
+// from manual SQL or legacy data, so query-level filtering is enough to keep them out of business reads.
 //
-// 仅可添加到含 TimeAt（即含 deleted_at 列）的实体；无该列的表（审计日志、
-// 订单明细、move_line）不得使用，否则注入的谓词会导致 SQL 报错。
+// May only be added to entities that include TimeAt (i.e. have a deleted_at column); tables without that column (audit logs,
+// order lines, move_line) must not use it, otherwise the injected predicate will cause SQL errors.
 type SoftDeleteQuery struct {
 	mixin.Schema
 }
