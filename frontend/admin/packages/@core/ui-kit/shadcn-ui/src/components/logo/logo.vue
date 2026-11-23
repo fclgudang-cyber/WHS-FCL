@@ -3,27 +3,27 @@ import { VbenAvatar } from '../avatar';
 
 interface Props {
   /**
-   * @zh_CN 是否收起文本
+   * @zh_CN Whether to collapse the text
    */
   collapsed?: boolean;
   /**
-   * @zh_CN Logo 跳转地址
+   * @zh_CN Logo link URL
    */
   href?: string;
   /**
-   * @zh_CN Logo 图片大小
+   * @zh_CN Logo image size
    */
   logoSize?: number;
   /**
-   * @zh_CN Logo 图标
+   * @zh_CN Logo icon
    */
   src?: string;
   /**
-   * @zh_CN Logo 文本
+   * @zh_CN Logo text
    */
   text: string;
   /**
-   * @zh_CN Logo 主题
+   * @zh_CN Logo theme
    */
   theme?: string;
 }

@@ -20,7 +20,7 @@ import { queryClient } from '#/plugins/vue-query';
 const t = i18n.global.t;
 
 // ==============================
-// 登录审计日志
+// Login audit log
 // ==============================
 
 export function useListLoginAuditLogs(
@@ -58,7 +58,7 @@ export function useGetLoginAuditLog(
 }
 
 // ==============================
-// 登录审计日志枚举与工具函数
+// Login audit log enums and utility functions
 // ==============================
 
 const COLORS = {

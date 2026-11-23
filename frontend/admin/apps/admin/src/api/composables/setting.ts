@@ -17,10 +17,10 @@ import { queryClient } from '#/plugins/vue-query';
 import { type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 设置（波次设置 + keranjang master）
+// Settings (wave settings + keranjang master)
 // ==============================
 
-// 波次设置（SINGLE / MULTI）
+// Wave settings (SINGLE / MULTI)
 
 export function useGetWaveSetting(
   waveType: 'SINGLE' | 'MULTI',

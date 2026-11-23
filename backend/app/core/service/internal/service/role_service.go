@@ -180,7 +180,7 @@ func (s *RoleService) Update(ctx context.Context, req *permissionV1.UpdateRoleRe
 		return nil, err
 	}
 
-	// 保护角色字段不可修改
+	// protect role fields from modification
 	if r.GetIsProtected() {
 		if len(req.GetUpdateMask().Paths) > 0 {
 			req.GetUpdateMask().Paths = utils.FilterBlacklist(req.GetUpdateMask().Paths, []string{
@@ -258,7 +258,7 @@ func (s *RoleService) ListPermissionIds(ctx context.Context, req *permissionV1.L
 		}
 
 	case *permissionV1.ListPermissionIdsRequest_UserId:
-		// 校验目标用户归属当前调用者租户，避免跨租户枚举他人权限 ID
+		// verify the target user belongs to the caller's tenant, to prevent cross-tenant enumeration of others' permission IDs
 		if err := s.validateTargetUserTenant(ctx, req.GetUserId()); err != nil {
 			return nil, err
 		}
@@ -289,7 +289,7 @@ func (s *RoleService) ListPermissionIds(ctx context.Context, req *permissionV1.L
 }
 
 func (s *RoleService) ListUserRoleIDs(ctx context.Context, req *permissionV1.ListUserRoleIDsRequest) (*permissionV1.ListUserRoleIDsResponse, error) {
-	// 校验目标用户归属当前调用者租户，避免跨租户枚举他人角色 ID
+	// verify the target user belongs to the caller's tenant, to prevent cross-tenant enumeration of others' role IDs
 	if err := s.validateTargetUserTenant(ctx, req.GetUserId()); err != nil {
 		return nil, err
 	}
@@ -303,14 +303,14 @@ func (s *RoleService) ListUserRoleIDs(ctx context.Context, req *permissionV1.Lis
 	}, nil
 }
 
-// AssignRolesToUser 为用户分配角色（替换旧关联）
+// AssignRolesToUser assign roles to a user (replaces old associations)
 func (s *RoleService) AssignRolesToUser(ctx context.Context, req *permissionV1.AssignRolesToUserRequest) (*emptypb.Empty, error) {
 	if req == nil || req.GetUserId() == 0 || len(req.GetRoleIds()) == 0 {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 操作人身份与租户必须从 viewer context 推导，忽略客户端传入的 operator_id/tenant_id，
-	// 防止越权将角色绑定写入他租户或伪造审计归属
+	// operator identity and tenant must be derived from the viewer context; ignore client-supplied operator_id/tenant_id,
+	// prevent unauthorized writing of role bindings into other tenants or forged audit attribution
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return nil, permissionV1.ErrorBadRequest("operator identity is required")
@@ -322,8 +322,8 @@ func (s *RoleService) AssignRolesToUser(ctx context.Context, req *permissionV1.A
 		isPlatform = vc.IsPlatformContext() || vc.IsSystemContext()
 	}
 
-	// 校验目标用户归属当前调用者租户：平台上下文放行；租户用户仅可向本租户用户授权。
-	// (userRepo.Get 经 EvalQuery 注入 tenant 谓词，租户用户取不到他租户用户即自动拒绝)
+	// verify the target user belongs to the caller's tenant: platform contexts are allowed; tenant users may only grant to their own tenant's users.
+	// (userRepo.Get injects a tenant predicate via EvalQuery, so a tenant user automatically fails to fetch users from other tenants)
 	targetUser, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{Id: req.GetUserId()},
 	})
@@ -334,8 +334,8 @@ func (s *RoleService) AssignRolesToUser(ctx context.Context, req *permissionV1.A
 		return nil, permissionV1.ErrorForbidden("cannot assign roles to a user in another tenant")
 	}
 
-	// 逐个校验角色可分配性（启用/非模板/非阻断/非平台管理员模板），CanAssignRole 内部 Get 经
-	// EvalQuery 注入 tenant 谓词，租户用户取不到他租户角色即自动拒绝
+	// validate each role's assignability (enabled/non-template/non-blocking/non-platform-admin-template) one by one; CanAssignRole's internal Get goes through
+	// EvalQuery injects a tenant predicate, so a tenant user automatically fails to fetch other tenants' roles
 	for _, roleID := range req.GetRoleIds() {
 		ok, err := s.roleRepo.CanAssignRole(ctx, roleID)
 		if err != nil {
@@ -370,13 +370,13 @@ func (s *RoleService) AssignRolesToUser(ctx context.Context, req *permissionV1.A
 	return &emptypb.Empty{}, nil
 }
 
-// GetUserRoles 获取用户的角色绑定列表
+// GetUserRoles get a user's role binding list
 func (s *RoleService) GetUserRoles(ctx context.Context, req *permissionV1.GetUserRolesRequest) (*permissionV1.GetUserRolesResponse, error) {
 	if req == nil || req.GetUserId() == 0 {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 校验目标用户归属当前调用者租户，避免跨租户枚举他人角色绑定
+	// verify the target user belongs to the caller's tenant, to prevent cross-tenant enumeration of others' role bindings
 	if err := s.validateTargetUserTenant(ctx, req.GetUserId()); err != nil {
 		return nil, err
 	}
@@ -391,7 +391,7 @@ func (s *RoleService) GetUserRoles(ctx context.Context, req *permissionV1.GetUse
 	}, nil
 }
 
-// UnassignRolesFromUser 从用户移除指定角色
+// UnassignRolesFromUser remove specified roles from a user
 func (s *RoleService) UnassignRolesFromUser(ctx context.Context, req *permissionV1.UnassignRolesFromUserRequest) (*permissionV1.UnassignRolesFromUserResponse, error) {
 	if req == nil || req.GetUserId() == 0 || len(req.GetRoleIds()) == 0 {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -407,10 +407,10 @@ func (s *RoleService) UnassignRolesFromUser(ctx context.Context, req *permission
 	}, nil
 }
 
-// validateTargetUserTenant 校验目标用户归属当前调用者租户：
-// 平台/系统上下文放行；租户用户仅可查询本租户用户的数据。
-// userRepo.Get 经 EvalQuery 注入 tenant 谓词，租户用户取不到他租户用户即自动拒绝。
-// 返回 nil 表示放行，非 nil 表示拒绝（调用方应直接返回该错误）。
+// validateTargetUserTenant verify that the target user belongs to the caller's tenant:
+// platform/system contexts are allowed; tenant users may only query data of their own tenant's users.
+// userRepo.Get injects a tenant predicate via EvalQuery, so a tenant user automatically fails to fetch other tenants' users.
+// returning nil means allow, non-nil means reject (the caller should return that error directly).
 func (s *RoleService) validateTargetUserTenant(ctx context.Context, targetUserID uint32) error {
 	var callerTenantID uint32
 	isPlatform := false
@@ -430,7 +430,7 @@ func (s *RoleService) validateTargetUserTenant(ctx context.Context, targetUserID
 	return nil
 }
 
-// createDefaultRoles 创建默认角色(包括超级管理员)
+// createDefaultRoles create default roles (including the super admin)
 func (s *RoleService) createDefaultRoles(ctx context.Context) error {
 	var err error
 

@@ -19,7 +19,7 @@ import (
 	"github.com/Mikdad-Force/Ghost/pkg/task"
 )
 
-// TaskScheduler 任务调度接口
+// TaskScheduler task scheduling interface
 type TaskScheduler interface {
 	TaskTypeExists(taskType string) bool
 	GetRegisteredTaskTypes() []string
@@ -32,7 +32,7 @@ type TaskScheduler interface {
 	RemoveAllPeriodicTask()
 }
 
-// TaskService 任务服务
+// TaskService task service
 type TaskService struct {
 	taskV1.UnimplementedTaskServiceServer
 
@@ -71,7 +71,7 @@ func (s *TaskService) Get(ctx context.Context, req *taskV1.GetTaskRequest) (*tas
 }
 
 func (s *TaskService) ListTaskTypeName(_ context.Context, _ *emptypb.Empty) (*taskV1.ListTaskTypeNameResponse, error) {
-	// taskScheduler 未注入时返回不可用，避免 nil 解引用 panic
+	// return unavailable when taskScheduler is not injected, to avoid a nil dereference panic
 	if s.taskScheduler == nil {
 		return nil, taskV1.ErrorServiceUnavailable("task scheduler is not available")
 	}
@@ -86,8 +86,8 @@ func (s *TaskService) Create(ctx context.Context, req *taskV1.CreateTaskRequest)
 		return nil, taskV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 任务类型与命名必须由服务端校验，避免空 type_name/cron_spec 进入调度器导致
-	// 注册失败或以空名注册互相覆盖
+	// Task type and name must be validated server-side to prevent empty type_name/cron_spec from entering the scheduler and causing
+	// registration failure or registration with an empty name overwriting each other
 	if err := validateTaskFields(req.Data); err != nil {
 		return nil, err
 	}
@@ -110,13 +110,13 @@ func (s *TaskService) Update(ctx context.Context, req *taskV1.UpdateTaskRequest)
 		return nil, taskV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 任务类型与命名必须由服务端校验，避免空 type_name/cron_spec 进入调度器导致
-	// 注册失败或以空名注册互相覆盖
+	// Task type and name must be validated server-side to prevent empty type_name/cron_spec from entering the scheduler and causing
+	// registration failure or registration with an empty name overwriting each other
 	if err := validateTaskFields(req.Data); err != nil {
 		return nil, err
 	}
 
-	// 获取更新前的任务，用于判断调度器中是否有正在运行的注册项
+	// get the task before update, to determine whether the scheduler has a running registration
 	oldTask, _ := s.taskRepo.Get(ctx, &taskV1.GetTaskRequest{QueryBy: &taskV1.GetTaskRequest_Id{Id: req.GetId()}})
 
 	var t *taskV1.Task
@@ -126,21 +126,21 @@ func (s *TaskService) Update(ctx context.Context, req *taskV1.UpdateTaskRequest)
 		return nil, err
 	}
 
-	// 更新结果为空时不可继续访问其字段，避免 nil 解引用
+	// if the update result is empty, do not access its fields further, to avoid a nil dereference
 	if t == nil {
 		return &emptypb.Empty{}, nil
 	}
 
-	// 先移除调度器中旧的注册项（若存在），避免停用后仍运行、或启用时重复注册。
-	// 直接调用 RemovePeriodicTask 绕过 stopTask 内部的 enable 保护，
-	// 因为 oldTask 可能已是禁用状态，但其注册项可能仍残留在调度器中。
+	// first remove the old registration from the scheduler (if any), to avoid it still running when disabled or duplicate registration when enabled.
+	// call RemovePeriodicTask directly to bypass the enable guard inside stopTask,
+	// because oldTask may already be disabled but its registration may still remain in the scheduler.
 	if oldTask != nil && oldTask.GetType() == taskV1.Task_PERIODIC && oldTask.GetTypeName() != "" {
 		if removeErr := s.taskScheduler.RemovePeriodicTask(oldTask.GetTypeName()); removeErr != nil {
-			s.log.Warnf("移除旧定时任务注册项失败[%s]: %v", oldTask.GetTypeName(), removeErr)
+			s.log.Warnf("Failed to remove old scheduled-task registration[%s]: %v", oldTask.GetTypeName(), removeErr)
 		}
 	}
 
-	// 根据更新后的 enable 状态决定是否重新启动
+	// decide whether to restart based on the updated enable state
 	if err = s.startTask(t); err != nil {
 		s.log.Error(err)
 	}
@@ -148,8 +148,8 @@ func (s *TaskService) Update(ctx context.Context, req *taskV1.UpdateTaskRequest)
 	return &emptypb.Empty{}, nil
 }
 
-// validateTaskFields 校验任务必填字段：type_name 始终必填；定时任务另需 cron_spec。
-// 避免空值进入调度器导致注册失败或以空名互相覆盖。
+// validateTaskFields validate required task fields: type_name is always required; scheduled tasks also need cron_spec.
+// prevent empty values from entering the scheduler, causing registration failure or empty-name overwrites.
 func validateTaskFields(t *taskV1.Task) error {
 	if t == nil {
 		return taskV1.ErrorBadRequest("invalid parameter")
@@ -184,11 +184,11 @@ func (s *TaskService) Delete(ctx context.Context, req *taskV1.DeleteTaskRequest)
 	return &emptypb.Empty{}, nil
 }
 
-// ControlTask 控制调度任务
+// ControlTask control scheduled tasks
 func (s *TaskService) ControlTask(ctx context.Context, req *taskV1.ControlTaskRequest) (*emptypb.Empty, error) {
 	t, err := s.taskRepo.Get(ctx, &taskV1.GetTaskRequest{QueryBy: &taskV1.GetTaskRequest_TypeName{TypeName: req.GetTypeName()}})
 	if err != nil {
-		s.log.Errorf("获取任务失败[%s]", err.Error())
+		s.log.Errorf("Failed to get task[%s]", err.Error())
 		return nil, err
 	}
 
@@ -217,7 +217,7 @@ func (s *TaskService) ControlTask(ctx context.Context, req *taskV1.ControlTaskRe
 	return &emptypb.Empty{}, nil
 }
 
-// StopAllTask 停止所有的调度任务
+// StopAllTask stop all scheduled tasks
 func (s *TaskService) StopAllTask(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
 	if s.taskScheduler == nil {
 		return nil, taskV1.ErrorServiceUnavailable("task scheduler is not available")
@@ -226,7 +226,7 @@ func (s *TaskService) StopAllTask(ctx context.Context, _ *emptypb.Empty) (*empty
 	return &emptypb.Empty{}, nil
 }
 
-// StartAllTask 启动所有的调度任务
+// StartAllTask start all scheduled tasks
 func (s *TaskService) StartAllTask(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
 	_, err := s.startAllTask(ctx)
 	if err != nil {
@@ -236,15 +236,15 @@ func (s *TaskService) StartAllTask(ctx context.Context, _ *emptypb.Empty) (*empt
 	return &emptypb.Empty{}, nil
 }
 
-// RestartAllTask 重启所有的调度任务
+// RestartAllTask restart all scheduled tasks
 func (s *TaskService) RestartAllTask(ctx context.Context, _ *emptypb.Empty) (*taskV1.RestartAllTaskResponse, error) {
 	if s.taskScheduler == nil {
 		return nil, taskV1.ErrorServiceUnavailable("task scheduler is not available")
 	}
-	// 停止当前上下文（租户）范围内的任务
+	// stop tasks within the current context (tenant) scope
 	s.stopAllTask(ctx)
 
-	// 重新启动当前上下文（租户）范围内的任务
+	// restart tasks within the current context (tenant) scope
 	count, err := s.startAllTask(ctx)
 
 	return &taskV1.RestartAllTaskResponse{
@@ -252,7 +252,7 @@ func (s *TaskService) RestartAllTask(ctx context.Context, _ *emptypb.Empty) (*ta
 	}, err
 }
 
-// StartAllTask 启动所有的任务
+// StartAllTask start all tasks
 func (s *TaskService) startAllTask(ctx context.Context) (int32, error) {
 	//_, _ = s.asynqServer.NewPeriodicTask("*/1 * * * ?", task.BackupTaskType, task.BackupTaskData{Name: "test"})
 
@@ -260,13 +260,13 @@ func (s *TaskService) startAllTask(ctx context.Context) (int32, error) {
 		NoPaging: trans.Ptr(true),
 	})
 	if err != nil {
-		s.log.Errorf("获取任务列表失败[%s]", err.Error())
+		s.log.Errorf("Failed to get task list[%s]", err.Error())
 		return 0, err
 	}
 
-	s.log.Infof("开始开启定时任务，总计[%d]个", resp.GetTotal())
+	s.log.Infof("Starting scheduled tasks, total[%d]pcs", resp.GetTotal())
 
-	// 重新启动任务
+	// restart tasks
 	var count int32
 	for _, t := range resp.GetItems() {
 		if s.startTask(t) != nil {
@@ -276,16 +276,16 @@ func (s *TaskService) startAllTask(ctx context.Context) (int32, error) {
 		}
 	}
 
-	s.log.Infof("总共成功开启定时任务[%d]个", count)
+	s.log.Infof("Successfully started scheduled tasks, total[%d]pcs", count)
 
 	return count, nil
 }
 
-// stopAllTask 停止当前上下文（租户）范围内的任务。
-// 仅遍历经 List（EvalQuery 已按调用者租户过滤）返回的任务，按 type_name 逐个停止，
-// 避免调用 RemoveAllPeriodicTask() 清空其它租户的任务。
+// stopAllTask stop tasks within the current context (tenant) scope.
+// Only iterate tasks returned by List (EvalQuery already filtered by the caller's tenant) and stop them one by one by type_name,
+// avoid calling RemoveAllPeriodicTask() which would clear other tenants' tasks.
 func (s *TaskService) stopAllTask(ctx context.Context) {
-	// taskScheduler 未注入时跳过，避免 nil 解引用 panic
+	// skip when taskScheduler is not injected, to avoid a nil dereference panic
 	if s.taskScheduler == nil {
 		s.log.Warnf("task scheduler is not available, skip stopAllTask")
 		return
@@ -295,11 +295,11 @@ func (s *TaskService) stopAllTask(ctx context.Context) {
 		NoPaging: trans.Ptr(true),
 	})
 	if err != nil {
-		s.log.Errorf("获取任务列表失败[%s]", err.Error())
+		s.log.Errorf("Failed to get task list[%s]", err.Error())
 		return
 	}
 
-	s.log.Infof("开始停止当前租户定时任务，总计[%d]个", resp.GetTotal())
+	s.log.Infof("Stopping current tenant scheduled tasks, total[%d]pcs", resp.GetTotal())
 
 	var count int32
 	for _, t := range resp.GetItems() {
@@ -310,16 +310,16 @@ func (s *TaskService) stopAllTask(ctx context.Context) {
 		}
 	}
 
-	s.log.Infof("总共成功停止定时任务[%d]个", count)
+	s.log.Infof("Successfully stopped scheduled tasks, total[%d]pcs", count)
 }
 
-// stopTask 停止一个任务
+// stopTask stop a task
 func (s *TaskService) stopTask(t *taskV1.Task) error {
 	if t == nil {
 		return errors.New("task is nil")
 	}
 
-	// taskScheduler 未注入时返回不可用，避免 nil 解引用 panic
+	// return unavailable when taskScheduler is not injected, to avoid a nil dereference panic
 	if s.taskScheduler == nil {
 		return taskV1.ErrorServiceUnavailable("task scheduler is not available")
 	}
@@ -340,7 +340,7 @@ func (s *TaskService) stopTask(t *taskV1.Task) error {
 	return nil
 }
 
-// convertTaskOption 转换任务选项
+// convertTaskOption convert task options
 func (s *TaskService) convertTaskOption(t *taskV1.Task) (opts []asynq.Option, payload any) {
 	if t == nil {
 		return
@@ -383,13 +383,13 @@ func (s *TaskService) convertTaskOption(t *taskV1.Task) (opts []asynq.Option, pa
 	return
 }
 
-// startTask 启动一个任务
+// startTask start a task
 func (s *TaskService) startTask(t *taskV1.Task) error {
 	if t == nil {
 		return errors.New("task is nil")
 	}
 
-	// taskScheduler 未注入时返回不可用，避免 nil 解引用 panic
+	// return unavailable when taskScheduler is not injected, to avoid a nil dereference panic
 	if s.taskScheduler == nil {
 		return taskV1.ErrorServiceUnavailable("task scheduler is not available")
 	}
@@ -406,21 +406,21 @@ func (s *TaskService) startTask(t *taskV1.Task) error {
 	case taskV1.Task_PERIODIC:
 		opts, payload = s.convertTaskOption(t)
 		if _, err = s.taskScheduler.NewPeriodicTask(t.GetCronSpec(), t.GetTypeName(), payload, opts...); err != nil {
-			s.log.Errorf("[%s] 创建定时任务失败[%s]", t.GetTypeName(), err.Error())
+			s.log.Errorf("[%s] Failed to create scheduled task[%s]", t.GetTypeName(), err.Error())
 			return err
 		}
 
 	case taskV1.Task_DELAY:
 		opts, payload = s.convertTaskOption(t)
 		if err = s.taskScheduler.NewTask(t.GetTypeName(), payload, opts...); err != nil {
-			s.log.Errorf("[%s] 创建延迟任务失败[%s]", t.GetTypeName(), err.Error())
+			s.log.Errorf("[%s] Failed to create delayed task[%s]", t.GetTypeName(), err.Error())
 			return err
 		}
 
 	case taskV1.Task_WAIT_RESULT:
 		opts, payload = s.convertTaskOption(t)
 		if err = s.taskScheduler.NewWaitResultTask(t.GetTypeName(), payload, opts...); err != nil {
-			s.log.Errorf("[%s] 创建等待结果任务失败[%s]", t.GetTypeName(), err.Error())
+			s.log.Errorf("[%s] Failed to create wait-result task[%s]", t.GetTypeName(), err.Error())
 			return err
 		}
 	}
@@ -428,7 +428,7 @@ func (s *TaskService) startTask(t *taskV1.Task) error {
 	return nil
 }
 
-// AsyncBackup 异步备份
+// AsyncBackup asynchronous backup
 func (s *TaskService) AsyncBackup(taskType string, taskData *task.BackupTaskData) error {
 	s.log.Infof("AsyncBackup [%s] [%+v] [%s]", taskType, taskData, taskData.Name)
 	return nil

@@ -19,16 +19,16 @@ export function bindMethods<T extends object>(instance: T): void {
 }
 
 /**
- * 获取嵌套对象的字段值
- * @param obj - 要查找的对象
- * @param path - 用于查找字段的路径，使用小数点分隔
- * @returns 字段值，或者未找到时返回 undefined
+ * Get the value of a field in a nested object
+ * @param obj - The object to search
+ * @param path - The path to the field, separated by dots
+ * @returns The field value, or undefined if not found
  */
 export function getNestedValue<T>(obj: T, path: string): any {
   if (typeof path !== 'string' || path.length === 0) {
     throw new Error('Path must be a non-empty string');
   }
-  // 把路径字符串按 "." 分割成数组
+  // Split the path string into an array by "."
   const keys = path.split('.') as (number | string)[];
 
   let current: any = obj;

@@ -5,16 +5,16 @@ import (
 )
 
 // stockMoveStateTransition defines the allowed transitions for the stock move
-// state machine (借鉴 Odoo stock.move.state 的简化版：DRAFT→CONFIRMED→DONE，
-// 任何非终态→CANCELLED；DONE/CANCELLED 终态）。
+// state machine (a simplified version of Odoo stock.move.state: DRAFT→CONFIRMED→DONE,
+// any non-terminal state → CANCELLED; DONE/CANCELLED are terminal).
 //
-// 这是计划移动的状态机。DRAFT = 刚创建（picking 创建时 moves 落 DRAFT）；
-// CONFIRMED = 由 StockPickingService.Confirm 迁入（借鉴 Odoo action_confirm）；
-// DONE = 由 StockPickingService.Validate 在事务内迁入（创建 move-line、更新
-// stock_quant、回写采购收货量，借鉴 Odoo button_validate / _action_done）；
-// CANCELLED = 由 StockPickingService.Cancel 迁入（借鉴 Odoo action_cancel）。
+// This is the state machine for planned moves. DRAFT = just created (moves are created as DRAFT when the picking is created);
+// CONFIRMED = transitioned by StockPickingService.Confirm (modeled on Odoo action_confirm);
+// DONE = transitioned by StockPickingService.Validate within a transaction (create move-line, update
+// stock_quant, and write back the purchase received quantity, modeled on Odoo button_validate / _action_done);
+// CANCELLED = transitioned by StockPickingService.Cancel (modeled on Odoo action_cancel).
 //
-// 无 assigned/partially_available/waiting（预留层推迟——三模块范围内无出库销售）。
+// no assigned/partially_available/waiting (reservation layer deferred — the three modules have no outbound sales).
 var stockMoveStateTransition = map[inventoryV1.StockMove_State][]inventoryV1.StockMove_State{
 	inventoryV1.StockMove_DRAFT: {
 		inventoryV1.StockMove_CONFIRMED,

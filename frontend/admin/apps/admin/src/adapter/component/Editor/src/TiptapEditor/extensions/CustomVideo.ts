@@ -1,9 +1,9 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 
 /**
- * 自定义视频扩展
- * - 支持视频插入、拖拽
- * - 自定义宽高属性
+ * Custom video extension
+ * - Supports video insertion and dragging
+ * - Customizable width and height attributes
  */
 export const CustomVideo = Node.create({
   name: 'video',

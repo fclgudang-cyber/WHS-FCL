@@ -62,7 +62,7 @@ export function useTabs() {
   }
 
   /**
-   * 获取操作是否禁用
+   * Get whether an action is disabled
    * @param tab
    */
   function getTabDisableState(tab: RouteLocationNormalized = route) {
@@ -76,7 +76,7 @@ export function useTabs() {
     const affixTab = meta?.affixTab ?? false;
     const isCurrentTab = route.path === tab.path;
 
-    // 当前处于最左侧或者减去固定标签页的数量等于0
+    // Currently at the leftmost position, or subtracting the number of pinned tabs equals 0
     const disabledCloseLeft =
       index === 0 || index - affixTabs.length <= 0 || !isCurrentTab;
 

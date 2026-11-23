@@ -17,7 +17,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 仓库管理
+// Warehouse management
 // ==============================
 
 export function useListWarehouses(

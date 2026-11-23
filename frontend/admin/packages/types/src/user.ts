@@ -1,14 +1,14 @@
 import type { BasicUserInfo } from '@vben-core/typings';
 
-/** 用户信息 */
+/** User information */
 interface UserInfo extends BasicUserInfo {
   /**
-   * 用户描述
+   * User description
    */
   description: string;
 
   /**
-   * 首页地址
+   * Home page address
    */
   homePath: string;
 
@@ -18,7 +18,7 @@ interface UserInfo extends BasicUserInfo {
   token: string;
 
   /**
-   * 租户id
+   * Tenant id
    */
   tenantId: number;
 }

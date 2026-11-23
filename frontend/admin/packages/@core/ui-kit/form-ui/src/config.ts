@@ -74,7 +74,7 @@ export function setupVbenForm<
       COMPONENT_BIND_EVENT_MAP[key] = baseModelPropName;
     }
 
-    // 覆盖特殊组件的modelPropName
+    // Override the modelPropName for special components
     if (modelPropNameMap && modelPropNameMap[key]) {
       COMPONENT_BIND_EVENT_MAP[key] = modelPropNameMap[key];
     }

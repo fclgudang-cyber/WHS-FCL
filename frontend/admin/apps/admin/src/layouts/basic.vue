@@ -37,13 +37,13 @@ const { mutateAsync: markNotificationAsRead } = useMarkNotificationAsRead();
 
 const notifications = ref<NotificationItem[]>([]);
 
-// 铃铛角标未读数：服务端独立 COUNT（status=RECEIVED），不能用面板当前页条数——后者封顶在 pageSize
+// Bell badge unread count: an independent server-side COUNT (status=RECEIVED); cannot use the panel's current page count, which is capped at pageSize
 const unreadCount = ref(0);
 
-// 「全部已读」请求进行中（按钮 loading + 防重入）
+// "Mark all as read" request in progress (button loading + re-entry guard)
 const makeAllLoading = ref(false);
 
-// 兜底轮询：实时更新靠 SSE notification 事件触发重拉，这里只在 SSE 失联时补拉
+// Fallback polling: real-time updates are driven by the SSE notification event; this only refetches when SSE is disconnected
 const POLL_INTERVAL = 300_000;
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -59,8 +59,8 @@ async function reloadUnreadCount() {
       },
     }),
   );
-  // proto int64 经 protojson 运行时是字符串（TS 类型却标 number），必须显式转数字，
-  // 否则 NotificationPopup 的 count prop 类型校验告警。
+  // proto int64 is a string at runtime via protojson (though the TS type says number), so it must be converted explicitly,
+  // otherwise NotificationPopup's count prop type-check emits a warning.
   unreadCount.value = Number(resp.total ?? 0);
 }
 
@@ -84,11 +84,11 @@ const avatar = computed(() => {
 });
 
 /**
- * 重载用户收件箱列表
+ * Reload the user's inbox list
  */
 async function reloadMessages() {
-  // userId 未就绪必须早退：undefined 条目会被 PaginationQuery 剥掉，
-  // 请求变成无 recipient 过滤的租户级查询，列出其他用户的收件记录。
+  // Must return early if userId isn't ready: undefined entries are stripped by PaginationQuery,
+  // turning the request into a tenant-wide query with no recipient filter, listing other users' inbox records.
   const userId = userStore.userInfo?.id;
   if (!userId) return;
 
@@ -115,18 +115,18 @@ function htmlToText(html: string): string {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     return doc.body.textContent || '';
   } catch {
-    // DOMParser 在极端畸形输入下才抛错，返回空串兜底即可（面板摘要非关键路径）
+    // DOMParser only throws on extremely malformed input; returning an empty string is fine as a fallback (panel summary is non-critical)
     return '';
   }
 }
 
 /**
- * 把收件箱数据转换为UI数据。
- * 面板形态对齐 react 端：标题单行、纯文本摘要 46 字符封顶、相对时间右侧。
+ * Convert inbox data to UI data.
+ * Panel layout matches the React version: single-line title, plain-text summary capped at 46 characters, relative time on the right.
  * @param item
  */
 function convertInternalMessageRecipient(item: InternalMessageRecipient) {
-  // 缺失/非法时间显示 "-"（dayjs(undefined) 会落到当前时刻，fromNow 变"几秒前"）
+  // Missing/invalid time displays "-" (dayjs(undefined) falls back to the current moment, making fromNow say "a few seconds ago")
   const created = item.createdAt ? dateUtil(item.createdAt as string) : null;
   const date = created?.isValid() ? created.fromNow() : '-';
   return {
@@ -134,8 +134,8 @@ function convertInternalMessageRecipient(item: InternalMessageRecipient) {
     messageId: item.messageId ?? 0,
     date,
     isRead: item.status === 'READ',
-    // item.content 是不可信富文本 HTML，通知面板只需纯文本摘要。
-    // 用 DOMParser 去标签，避免 XSS（不执行脚本）且避免显示原始标签文本。
+    // item.content is untrusted rich-text HTML; the notification panel only needs a plain-text summary.
+    // Strip tags with DOMParser to avoid XSS (no script execution) and to avoid showing raw tag text.
     message: htmlToText(item.content || '')
       .replace(/\s+/g, ' ')
       .trim()
@@ -145,14 +145,14 @@ function convertInternalMessageRecipient(item: InternalMessageRecipient) {
 }
 
 /**
- * 登出账号
+ * Log out the account
  */
 async function handleLogout() {
   await authStore.logout(false);
 }
 
 /**
- * 全部通知标识为已读（对齐 react 端：空 recipientIds 标记该用户全部未读）
+ * Mark all notifications as read (matches React version: empty recipientIds marks all of the user's unread items)
  */
 async function handleMakeAll() {
   const userId = userStore.userInfo?.id;
@@ -183,14 +183,14 @@ async function handleMakeAll() {
 }
 
 /**
- * 查看所有消息，跳转至收件箱
+ * View all messages and navigate to the inbox
  */
 function handleViewAllNotifications() {
   router.push('/inbox');
 }
 
 /**
- * SSE 收到新站内信 / 兜底轮询：整体重拉预览与未读数（不做增量插入）
+ * On receiving a new internal message via SSE / fallback polling: refetch the whole preview and unread count (no incremental insert)
  */
 function reloadInboxPreview() {
   reloadMessages().catch((error) =>
@@ -206,7 +206,7 @@ function handleSseNotification() {
 }
 
 function initSseClient() {
-  // 下游 sse 模块未导出上游的 SSE_EVENT 注册表，事件名用同值字符串字面量
+  // The downstream sse module doesn't export the upstream SSE_EVENT registry, so use a string literal with the same value for the event name
   globalSSEClient.on('notification', handleSseNotification);
 }
 
@@ -214,10 +214,10 @@ initSseClient();
 reloadInboxPreview();
 pollTimer = setInterval(reloadInboxPreview, POLL_INTERVAL);
 
-// 必须在卸载时注销 SSE 监听器，否则 globalSSEClient.handlers 会持续累加：
-// basicLayout 在登录态切换（登出再登入、登录过期 modal 流程）时会被反复挂载，
-// 若不 off，同一 SSE 推送会触发 N 次回调（N=累计挂载次数），通知项重复出现，
-// 且旧组件闭包引用旧 ref 造成内存泄漏。
+// Must unregister the SSE listener on unmount, otherwise globalSSEClient.handlers keeps accumulating:
+// basicLayout is mounted repeatedly when auth state changes (logout then login, login-expired modal flow),
+// without off, the same SSE push triggers N callbacks (N = cumulative mount count), duplicating notification items,
+// and stale component closures referencing old refs cause memory leaks.
 onUnmounted(() => {
   globalSSEClient.off('notification', handleSseNotification);
   if (pollTimer) clearInterval(pollTimer);

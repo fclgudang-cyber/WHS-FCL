@@ -4,7 +4,7 @@ import { preferences, usePreferences } from '@vben/preferences';
 import { convertToRgb, updateCSSVariables } from '@vben/utils';
 
 /**
- * 用于适配各个框架的设计系统
+ * Design system adapter for various frameworks
  */
 
 export function useAntdDesignTokens() {
@@ -263,7 +263,7 @@ export function useElementPlusDesignTokens() {
         '--el-fill-color-dark': getCssVariableValue('--accent-dark'),
         '--el-fill-color-darker': getCssVariableValue('--accent-darker'),
 
-        // 解决ElLoading背景色问题
+        // Fix the ElLoading background color issue
         '--el-mask-color': isDark.value
           ? 'rgba(0,0,0,.8)'
           : 'rgba(255,255,255,.9)',

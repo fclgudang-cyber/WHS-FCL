@@ -48,7 +48,7 @@ func (s *StockPickingService) Create(ctx context.Context, req *inventoryV1.Creat
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

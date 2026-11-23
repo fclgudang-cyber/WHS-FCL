@@ -4,21 +4,21 @@ import type { Component, Ref } from 'vue';
 
 export interface ModalProps {
   /**
-   * 是否要挂载到内容区域
+   * Whether to mount to the content area
    * @default false
    */
   appendToMain?: boolean;
   /**
-   * 是否显示边框
+   * Whether to show a border
    * @default false
    */
   bordered?: boolean;
   /**
-   * 取消按钮文字
+   * Cancel button text
    */
   cancelText?: string;
   /**
-   * 是否居中
+   * Whether to center
    * @default false
    */
   centered?: boolean;
@@ -26,108 +26,108 @@ export interface ModalProps {
   class?: string;
 
   /**
-   * 是否显示右上角的关闭按钮
+   * Whether to show the close button in the top right corner
    * @default true
    */
   closable?: boolean;
   /**
-   * 点击弹窗遮罩是否关闭弹窗
+   * Whether clicking the popup mask closes the popup
    * @default true
    */
   closeOnClickModal?: boolean;
   /**
-   * 按下 ESC 键是否关闭弹窗
+   * Whether pressing the ESC key closes the popup
    * @default true
    */
   closeOnPressEscape?: boolean;
   /**
-   * 禁用确认按钮
+   * Disable the confirm button
    */
   confirmDisabled?: boolean;
   /**
-   * 确定按钮 loading
+   * Confirm button loading state
    * @default false
    */
   confirmLoading?: boolean;
   /**
-   * 确定按钮文字
+   * Confirm button text
    */
   confirmText?: string;
   contentClass?: string;
   /**
-   * 弹窗描述
+   * Popup description
    */
   description?: string;
   /**
-   * 是否可拖拽
+   * Whether it is draggable
    * @default false
    */
   draggable?: boolean;
   /**
-   * 是否显示底部
+   * Whether to show the footer
    * @default true
    */
   footer?: boolean;
   footerClass?: string;
   /**
-   * 是否全屏
+   * Whether to be fullscreen
    * @default false
    */
   fullscreen?: boolean;
   /**
-   * 是否显示全屏按钮
+   * Whether to show the fullscreen button
    * @default true
    */
   fullscreenButton?: boolean;
   /**
-   * 是否显示顶栏
+   * Whether to show the header
    * @default true
    */
   header?: boolean;
   headerClass?: string;
   /**
-   * 弹窗是否显示
+   * Whether the popup is visible
    * @default false
    */
   loading?: boolean;
   /**
-   * 是否显示遮罩
+   * Whether to show the mask
    * @default true
    */
   modal?: boolean;
   /**
-   * 是否自动聚焦
+   * Whether to auto-focus
    */
   openAutoFocus?: boolean;
   /**
-   * 是否显示取消按钮
+   * Whether to show the cancel button
    * @default true
    */
   showCancelButton?: boolean;
   /**
-   * 是否显示确认按钮
+   * Whether to show the confirm button
    * @default true
    */
   showConfirmButton?: boolean;
   /**
-   * 弹窗标题
+   * Popup title
    */
   title?: string;
   /**
-   * 弹窗标题提示
+   * Popup title tooltip
    */
   titleTooltip?: string;
   /**
-   * 弹窗层级
+   * Popup z-index
    */
   zIndex?: number;
 }
 
 export interface ModalState extends ModalProps {
-  /** 弹窗打开状态 */
+  /** Whether the popup is open */
   isOpen?: boolean;
   /**
-   * 共享数据
+   * Shared data
    */
   sharedData?: Record<string, any>;
 }
@@ -140,35 +140,35 @@ export type ExtendedModalApi = {
 
 export interface ModalApiOptions extends ModalState {
   /**
-   * 独立的弹窗组件
+   * Independent popup component
    */
   connectedComponent?: Component;
   /**
-   * 关闭前的回调，返回 false 可以阻止关闭
+   * Callback before closing; returning false prevents closing
    * @returns
    */
   onBeforeClose?: () => void;
   /**
-   * 点击取消按钮的回调
+   * Callback when the cancel button is clicked
    */
   onCancel?: () => void;
   /**
-   * 弹窗关闭动画结束的回调
+   * Callback when the popup close animation ends
    * @returns
    */
   onClosed?: () => void;
   /**
-   * 点击确定按钮的回调
+   * Callback when the confirm button is clicked
    */
   onConfirm?: () => void;
   /**
-   * 弹窗状态变化回调
+   * Callback when the popup state changes
    * @param isOpen
    * @returns
    */
   onOpenChange?: (isOpen: boolean) => void;
   /**
-   * 弹窗打开动画结束的回调
+   * Callback when the popup open animation ends
    * @returns
    */
   onOpened?: () => void;

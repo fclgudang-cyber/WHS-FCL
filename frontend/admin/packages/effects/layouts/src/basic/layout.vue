@@ -90,7 +90,7 @@ const showHeaderNav = computed(() => {
   return !isMobile.value && (isHeaderNav.value || isMixedNav.value);
 });
 
-// 侧边多列菜单
+// Side multi-column menu
 const {
   extraActiveMenu,
   extraMenus,
@@ -111,9 +111,9 @@ const {
 } = useMixedMenu();
 
 /**
- * 包装菜单，翻译菜单名称
- * @param menus 原始菜单数据
- * @param deep 是否深度包装。对于双列布局，只需要包装第一层，因为更深层的数据会在扩展菜单中重新包装
+ * Wrap menus and translate menu names
+ * @param menus Raw menu data
+ * @param deep Whether to wrap deeply. For a two-column layout, only the first level needs wrapping, because deeper data is wrapped again in the extended menu
  */
 function wrapperMenus(menus: MenuRecordRaw[], deep: boolean = true) {
   return deep
@@ -150,7 +150,7 @@ watch(
   },
 );
 
-// 语言更新后，刷新页面
+// Refresh the page after the language is updated
 watch(() => preferences.app.locale, refresh);
 
 const slots = useSlots();
@@ -210,7 +210,7 @@ const headerSlots = computed(() => {
         :theme="showHeaderNav ? headerTheme : theme"
       />
     </template>
-    <!-- 头部区域 -->
+    <!-- Header area -->
     <template #header>
       <LayoutHeader
         :theme="theme"
@@ -249,7 +249,7 @@ const headerSlots = computed(() => {
         </template>
       </LayoutHeader>
     </template>
-    <!-- 侧边菜单区域 -->
+    <!-- Side menu area -->
     <template #menu>
       <LayoutMenu
         :accordion="preferences.navigation.accordion"
@@ -274,7 +274,7 @@ const headerSlots = computed(() => {
         @select="handleMixedMenuSelect"
       />
     </template>
-    <!-- 侧边额外区域 -->
+    <!-- Side extra area -->
     <template #side-extra>
       <LayoutExtraMenu
         :accordion="preferences.navigation.accordion"
@@ -300,7 +300,7 @@ const headerSlots = computed(() => {
       />
     </template>
 
-    <!-- 主体内容 -->
+    <!-- Main content -->
     <template #content>
       <LayoutContent />
     </template>
@@ -309,7 +309,7 @@ const headerSlots = computed(() => {
       <LayoutContentSpinner />
     </template>
 
-    <!-- 页脚 -->
+    <!-- Footer -->
     <template v-if="preferences.footer.enable" #footer>
       <LayoutFooter>
         <Copyright

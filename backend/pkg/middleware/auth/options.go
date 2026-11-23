@@ -8,12 +8,12 @@ import (
 	authenticationV1 "github.com/Mikdad-Force/Ghost/api/gen/go/authentication/service/v1"
 )
 
-// AccessTokenChecker 定义访问令牌检查接口
+// AccessTokenChecker defines the access token checking interface
 type AccessTokenChecker interface {
-	// IsValidAccessToken 检查访问令牌是否有效
+	// IsValidAccessToken checks whether the access token is valid
 	IsValidAccessToken(ctx context.Context, accessToken string, skipRedis bool) (valid bool, payload *authenticationV1.UserTokenPayload)
 
-	// IsBlockedAccessToken 检查访问令牌是否被阻止
+	// IsBlockedAccessToken checks whether the access token is blocked
 	IsBlockedAccessToken(ctx context.Context, accessToken string) (blocked bool)
 }
 
@@ -29,13 +29,13 @@ func (f AccessTokenBlockerFunc) IsBlockedAccessToken(ctx context.Context, access
 	return f(ctx, accessToken)
 }
 
-// composedChecker 将单独的 valid/block 函数组合成一个 AccessTokenChecker
+// composedChecker combines separate valid/block functions into one AccessTokenChecker
 type composedChecker struct {
 	valid   AccessTokenCheckerFunc
 	blocker AccessTokenBlockerFunc
 }
 
-// NewAccessTokenCheckerFromFuncs 构造组合检查器
+// NewAccessTokenCheckerFromFuncs constructs a composed checker
 func NewAccessTokenCheckerFromFuncs(valid AccessTokenCheckerFunc, blocker AccessTokenBlockerFunc) AccessTokenChecker {
 	return &composedChecker{
 		valid:   valid,
@@ -45,7 +45,7 @@ func NewAccessTokenCheckerFromFuncs(valid AccessTokenCheckerFunc, blocker Access
 
 func (c *composedChecker) IsValidAccessToken(ctx context.Context, accessToken string, skipRedis bool) (bool, *authenticationV1.UserTokenPayload) {
 	if c.valid == nil {
-		// 默认认为有效（或根据需要返回 false）
+		// Consider valid by default (or return false as needed)
 		return true, nil
 	}
 	return c.valid(ctx, accessToken, skipRedis)
@@ -53,7 +53,7 @@ func (c *composedChecker) IsValidAccessToken(ctx context.Context, accessToken st
 
 func (c *composedChecker) IsBlockedAccessToken(ctx context.Context, accessToken string) bool {
 	if c.blocker == nil {
-		// 默认不被阻止
+		// Not blocked by default
 		return false
 	}
 	return c.blocker(ctx, accessToken)
@@ -62,11 +62,11 @@ func (c *composedChecker) IsBlockedAccessToken(ctx context.Context, accessToken 
 type options struct {
 	log *log.Helper
 
-	accessTokenChecker                AccessTokenChecker // 访问令牌检查器
-	enableCheckRefreshTokenExpiration bool               // 是否启用刷新令牌过期检查
-	enableCheckScopes                 bool               // 是否启用作用域检查
+	accessTokenChecker                AccessTokenChecker // access token checker
+	enableCheckRefreshTokenExpiration bool               // whether to check refresh token expiration
+	enableCheckScopes                 bool               // whether to check scopes
 
-	enableAuthz bool // 是否启用鉴权
+	enableAuthz bool // whether to enable authorization
 
 	injectOperatorId bool
 	injectTenantId   bool
@@ -76,7 +76,7 @@ type options struct {
 
 type Option func(*options)
 
-// WithAccessTokenChecker 设置访问令牌检查器
+// WithAccessTokenChecker sets the access token checker
 func WithAccessTokenChecker(checker AccessTokenChecker) Option {
 	return func(opts *options) {
 		opts.accessTokenChecker = checker
@@ -95,49 +95,49 @@ func WithEnableCheckRefreshTokenExpiration(enable bool) Option {
 	}
 }
 
-// WithEnableCheckScopes 设置是否启用作用域检查
+// WithEnableCheckScopes sets whether to check scopes
 func WithEnableCheckScopes(enable bool) Option {
 	return func(opts *options) {
 		opts.enableCheckScopes = enable
 	}
 }
 
-// WithInjectOperatorId 设置是否注入操作员ID
+// WithInjectOperatorId sets whether to inject the operator ID
 func WithInjectOperatorId(enable bool) Option {
 	return func(opts *options) {
 		opts.injectOperatorId = enable
 	}
 }
 
-// WithInjectTenantId 设置是否注入租户ID
+// WithInjectTenantId sets whether to inject the tenant ID
 func WithInjectTenantId(enable bool) Option {
 	return func(opts *options) {
 		opts.injectTenantId = enable
 	}
 }
 
-// WithInjectEnt 设置是否注入Ent客户端
+// WithInjectEnt sets whether to inject the Ent client
 func WithInjectEnt(enable bool) Option {
 	return func(opts *options) {
 		opts.injectEnt = enable
 	}
 }
 
-// WithInjectMetadata 设置是否注入元数据
+// WithInjectMetadata sets whether to inject metadata
 func WithInjectMetadata(enable bool) Option {
 	return func(opts *options) {
 		opts.injectMetadata = enable
 	}
 }
 
-// WithEnableAuthority 设置是否启用鉴权
+// WithEnableAuthority sets whether to enable authorization
 func WithEnableAuthority(enable bool) Option {
 	return func(opts *options) {
 		opts.enableAuthz = enable
 	}
 }
 
-// WithLogger 设置日志记录器
+// WithLogger sets the logger
 func WithLogger(logger log.Logger) Option {
 	return func(o *options) {
 		o.log = log.NewHelper(log.With(logger, "module", "auth.middleware"))

@@ -34,7 +34,7 @@ func Server(opts ...Option) middleware.Middleware {
 
 			reply, err = handler(ctx, req)
 
-			// 统计耗时
+			// Measure elapsed time
 			latencyMs := time.Since(startTime).Milliseconds()
 
 			if tr, ok := transport.FromServerContext(ctx); ok {

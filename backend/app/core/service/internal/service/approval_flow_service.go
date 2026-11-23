@@ -13,11 +13,11 @@ import (
 	approvalV1 "github.com/Mikdad-Force/Ghost/api/gen/go/approval/service/v1"
 )
 
-// ApprovalFlowService 审批流模板服务（多级审批配置）。
+// ApprovalFlowService approval flow template service (multi-level approval configuration).
 //
-// 每租户每业务类型至多一条生效流程（服务层唯一性校验）；级定义随流程
-// 整体替换。提交业务单时由 ApprovalRequestService.Create 快照级数进
-// 请求，在途审批不受流程编辑影响。
+// at most one active flow per tenant per business type (service-layer uniqueness check); level definitions are
+// replaced as a whole. When a business document is submitted, ApprovalRequestService.Create snapshots the step count into
+// request, so in-flight approvals are unaffected by flow edits.
 type ApprovalFlowService struct {
 	approvalV1.UnimplementedApprovalFlowServiceServer
 
@@ -64,14 +64,14 @@ func (s *ApprovalFlowService) Create(ctx context.Context, req *approvalV1.Create
 		return nil, approvalV1.ErrorBadRequest("approval flow requires at least one step")
 	}
 
-	// 同租户同业务类型唯一
+	// unique per tenant and business type
 	exists, err := s.approvalFlowRepo.ExistsActiveByBizType(ctx, req.Data.GetBizType(), 0)
 	if err != nil {
 		return nil, err
 	}
 	if exists {
 		return nil, approvalV1.ErrorConflict(
-			"业务类型 %s 已存在审批流，每类至多一条", req.Data.GetBizType())
+			"An approval flow already exists for business type %s; at most one per type", req.Data.GetBizType())
 	}
 
 	if err := s.approvalFlowRepo.Create(ctx, req.Data); err != nil {
@@ -97,7 +97,7 @@ func (s *ApprovalFlowService) Update(ctx context.Context, req *approvalV1.Update
 	}
 	if exists {
 		return nil, approvalV1.ErrorConflict(
-			"业务类型 %s 已存在其它审批流", req.Data.GetBizType())
+			"Another approval flow already exists for business type %s", req.Data.GetBizType())
 	}
 
 	if err := s.approvalFlowRepo.Update(ctx, req.Data); err != nil {

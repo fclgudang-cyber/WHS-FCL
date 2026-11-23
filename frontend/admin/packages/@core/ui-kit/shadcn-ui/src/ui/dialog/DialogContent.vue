@@ -63,7 +63,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 
 const contentRef = ref<InstanceType<typeof DialogContent> | null>(null);
 function onAnimationEnd(event: AnimationEvent) {
-  // 只有在 contentRef 的动画结束时才触发 opened/closed 事件
+  // Only trigger the opened/closed events when the contentRef animation ends
   if (event.target === contentRef.value?.$el) {
     if (props.open) {
       emits('opened');

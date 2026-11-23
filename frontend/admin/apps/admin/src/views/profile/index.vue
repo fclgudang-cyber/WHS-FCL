@@ -60,7 +60,7 @@ const settingList = [
   margin: 0;
 }
 
-/* 使用 Vue scoped 的深度选择器，覆盖 Antd 的默认内边距/外边距 */
+/* Use Vue scoped deep selectors to override Antd's default padding/margin */
 .edge-tabs,
 ::v-deep(.ant-tabs-content, .ant-tabs-content-holder, .ant-tabs-tabpane) {
   padding: 0 !important;

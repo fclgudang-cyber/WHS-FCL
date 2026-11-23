@@ -8,22 +8,22 @@ const ListItem = List.Item;
 const ListItemMeta = List.Item.Meta;
 
 interface AccountBindItem {
-  key: string; // 唯一标识（建议用平台标识符）
+  key: string; // Unique identifier (preferably a platform identifier)
   title: string;
-  description: string; // 动态生成建议：根据 status + boundTime + isPrimary
-  extra: string; // 按钮文案（Bind/Unbind/Manage）
-  avatar: string; // Iconify 格式图标
-  color: string; // 品牌主色（用于图标/边框）
-  status: 'bound' | 'pending' | 'unbound'; // 核心状态
-  boundTime?: string; // ISO 8601 格式，如 '2024-01-15T08:30:00Z'
-  isPrimary?: boolean; // 是否主账号（仅 status='bound' 时有效）
-  disabled?: boolean; // 按钮是否禁用（如主账号不可Unbind）
-  platform?: string; // 平台英文标识（便于后端识别）
-  required?: boolean; // 是否必填项（如Phone Number/邮箱）
+  description: string; // Suggested dynamic generation: based on status + boundTime + isPrimary
+  extra: string; // Button label (Bind/Unbind/Manage)
+  avatar: string; // Icon in Iconify format
+  color: string; // Brand primary color (for icon/border)
+  status: 'bound' | 'pending' | 'unbound'; // Core status
+  boundTime?: string; // ISO 8601 format, e.g. '2024-01-15T08:30:00Z'
+  isPrimary?: boolean; // Whether this is the primary account (only valid when status='bound')
+  disabled?: boolean; // Whether the button is disabled (e.g. a primary account cannot be unbound)
+  platform?: string; // English platform identifier (for back-end recognition)
+  required?: boolean; // Whether it is a required item (e.g. Phone Number/email)
 }
 
 const accountBindList: AccountBindItem[] = [
-  // ========== 核心Bind项（必填）==========
+  // ========== Core bind items (required) ==========
   {
     key: 'email',
     title: 'Email Account',
@@ -51,7 +51,7 @@ const accountBindList: AccountBindItem[] = [
     platform: 'phone',
   },
 
-  // ========== 第三方账号Bind ==========
+  // ========== Third-party account binding ==========
   {
     key: 'github',
     title: 'GitHub Account',
@@ -98,7 +98,7 @@ const accountBindList: AccountBindItem[] = [
     platform: 'dingtalk',
   },
 
-  // ========== 其他平台 ==========
+  // ========== Other platforms ==========
   {
     key: 'qq',
     title: 'QQ Account',
@@ -140,7 +140,7 @@ const accountBindList: AccountBindItem[] = [
     platform: 'apple',
   },
 
-  // ========== 特殊状态示例 ==========
+  // ========== Special status examples ==========
   {
     key: 'twitter',
     title: 'Twitter',

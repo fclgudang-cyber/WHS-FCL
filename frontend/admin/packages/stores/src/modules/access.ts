@@ -4,12 +4,12 @@ import type { RouteRecordRaw } from 'vue-router';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 
 /**
- * 令牌持久化序列化器接口。
+ * Token persistence serializer interface.
  *
- * AUD9-M5：access store 持久化时对 token 字段做加密，使 localStorage 落盘的值为密文而非明文。
- * 由于 @vben/stores 是不依赖任何加密库的共享包，具体的加解密实现由各 app 在启动时
- * 通过 {@link setTokenSerializer} 注入（如 admin app 注入基于 VITE_AES_KEY 的 AES-CBC 实现）。
- * 默认使用明文 JSON，仅在开发期告警以提示注入遗漏。
+ * AUD9-M5: Encrypt the token field when persisting the access store, so the value written to localStorage is ciphertext rather than plaintext.
+ * Since @vben/stores is a shared package with no dependency on any crypto library, the encryption/decryption implementation is injected by each app at startup
+ * via {@link setTokenSerializer} (e.g., the admin app injects an AES-CBC implementation based on VITE_AES_KEY).
+ * Plaintext JSON is used by default; a warning is logged only in development to flag a missing injection.
  */
 export interface TokenSerializer {
   serialize: (data: any) => string;
@@ -24,65 +24,65 @@ const plainSerializer: TokenSerializer = {
 let tokenSerializer: TokenSerializer = plainSerializer;
 
 /**
- * 注入 token 持久化序列化器。
- * 必须在 access store 首次实例化（useAccessStore()）之前调用，
- * 否则首次 hydration 仍使用明文默认序列化器。
+ * Inject the token persistence serializer.
+ * It must be called before the access store is first instantiated (useAccessStore()),
+ * otherwise the first hydration still uses the plaintext default serializer.
  */
 export function setTokenSerializer(s: TokenSerializer): void {
   tokenSerializer = s;
 }
 
 /**
- * @zh_CN 访问令牌类型
+ * @zh_CN Access token type
  */
 type AccessToken = null | string;
 
 /**
- * @zh_CN 访问权限相关状态定义
+ * @zh_CN Access permission state definitions
  */
 interface AccessState {
   /**
-   * 权限码
+   * Permission codes
    */
   accessCodes: string[];
   /**
-   * 可访问的菜单列表
+   * List of accessible menus
    */
   accessMenus: MenuRecordRaw[];
   /**
-   * 可访问的路由列表
+   * List of accessible routes
    */
   accessRoutes: RouteRecordRaw[];
   /**
-   * 登录 accessToken
+   * Login accessToken
    */
   accessToken: AccessToken;
   /**
-   * accessToken 过期时间戳
+   * accessToken expiration timestamp
    */
   accessTokenExpireTime?: number;
   /**
-   * 是否已经检查过权限
+   * Whether permissions have been checked
    */
   isAccessChecked: boolean;
   /**
-   * 登录是否过期
+   * Whether the login has expired
    */
   loginExpired: boolean;
 
   /**
-   * 登录 accessToken
+   * Login accessToken
    */
   refreshToken: AccessToken;
 
   /**
-   * refreshToken 过期时间戳
+   * refreshToken expiration timestamp
    */
   refreshTokenExpireTime?: number;
 }
 
 /**
- * @zh_CN 访问权限相关状态管理
+ * @zh_CN Access permission state management
  */
 export const useAccessStore = defineStore('core-access', {
   actions: {
@@ -98,7 +98,7 @@ export const useAccessStore = defineStore('core-access', {
       this.refreshTokenExpireTime = undefined;
     },
     /**
-     * @zh_CN 检查 accessToken 是否过期
+     * @zh_CN Check whether accessToken has expired
      */
     checkAccessTokenExpired(): boolean {
       if (!this.accessTokenExpireTime) {
@@ -108,7 +108,7 @@ export const useAccessStore = defineStore('core-access', {
       return now >= this.accessTokenExpireTime;
     },
     /**
-     * @zh_CN 检查 refreshToken 是否过期
+     * @zh_CN Check whether refreshToken has expired
      */
     checkRefreshTokenExpired(): boolean {
       if (!this.refreshTokenExpireTime) {
@@ -149,7 +149,7 @@ export const useAccessStore = defineStore('core-access', {
     },
   },
   persist: {
-    // 持久化
+    // Persistence
     pick: [
       'accessToken',
       'refreshToken',
@@ -157,8 +157,8 @@ export const useAccessStore = defineStore('core-access', {
       'refreshTokenExpireTime',
       'accessTokenExpireTime',
     ],
-    // AUD9-M5: 通过 setTokenSerializer 注入的加解密序列化器（call-time 查询），
-    // 默认明文 JSON。各 app 应在启动时注入加密实现。
+    // AUD9-M5: The encrypt/decrypt serializer injected via setTokenSerializer (looked up at call time),
+    // plaintext JSON by default. Each app should inject an encryption implementation at startup.
     serializer: {
       serialize: (data: any) => tokenSerializer.serialize(data),
       deserialize: (data: string) => tokenSerializer.deserialize(data),
@@ -177,7 +177,7 @@ export const useAccessStore = defineStore('core-access', {
   }),
 });
 
-// 解决热更新问题
+// Fix hot reload issues
 const hot = import.meta.hot;
 if (hot) {
   hot.accept(acceptHMRUpdate(useAccessStore, hot));

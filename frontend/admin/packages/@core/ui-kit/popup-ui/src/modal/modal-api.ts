@@ -16,7 +16,7 @@ export class ModalApi {
   // private prevState!: ModalState;
   private state!: ModalState;
 
-  // 共享数据
+  // Shared data
   public sharedData: Record<'payload', any> = {
     payload: {},
   };
@@ -69,7 +69,7 @@ export class ModalApi {
         onUpdate: () => {
           const state = this.store.state;
 
-          // 每次更新状态时，都会调用 onOpenChange 回调函数
+          // The onOpenChange callback is called every time the state is updated
           if (state?.isOpen === this.state?.isOpen) {
             this.state = state;
           } else {
@@ -93,17 +93,17 @@ export class ModalApi {
     bindMethods(this);
   }
 
-  // 如果需要多次更新状态，可以使用 batch 方法
+  // Use the batch method if you need to update state multiple times
   batchStore(cb: () => void) {
     this.store.batch(cb);
   }
 
   /**
-   * 关闭弹窗
+   * Close the popup
    */
   close() {
-    // 通过 onBeforeClose 钩子函数来判断是否允许关闭弹窗
-    // 如果 onBeforeClose 返回 false，则不关闭弹窗
+    // Use the onBeforeClose hook to determine whether closing is allowed
+    // If onBeforeClose returns false, the popup is not closed
     const allowClose = this.api.onBeforeClose?.() ?? true;
     if (allowClose) {
       this.store.setState((prev) => ({ ...prev, isOpen: false }));
@@ -115,7 +115,7 @@ export class ModalApi {
   }
 
   /**
-   * 取消操作
+   * Cancel the operation
    */
   onCancel() {
     if (this.api.onCancel) {
@@ -126,7 +126,7 @@ export class ModalApi {
   }
 
   /**
-   * 弹窗关闭动画播放完毕后的回调
+   * Callback after the popup close animation finishes
    */
   onClosed() {
     if (!this.state.isOpen) {
@@ -135,14 +135,14 @@ export class ModalApi {
   }
 
   /**
-   * 确认操作
+   * Confirm the operation
    */
   onConfirm() {
     this.api.onConfirm?.();
   }
 
   /**
-   * 弹窗打开动画播放完毕后的回调
+   * Callback after the popup open animation finishes
    */
   onOpened() {
     if (this.state.isOpen) {

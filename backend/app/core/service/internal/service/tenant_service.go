@@ -153,11 +153,11 @@ func (s *TenantService) Get(ctx context.Context, req *identityV1.GetTenantReques
 	return resp, nil
 }
 
-// ResolveTenantByDomain 按域名解析租户ID。
+// ResolveTenantByDomain resolve a tenant ID by domain.
 //
-// 供 app BFF 在匿名（白名单）请求中按 Host 解析 tenant_id。仅返回 id，不映射
-// 其他租户字段；未匹配到时返回 tenant_id=0，调用方据此 fail-closed（拒绝而非
-// 回退 SystemViewer，避免跨租户泄漏）。
+// for the app BFF to resolve tenant_id by Host in anonymous (whitelisted) requests. Only the id is returned; no other fields are mapped
+// tenant fields; if no match, return tenant_id=0 so the caller fails closed (reject rather than
+// falling back to SystemViewer, to avoid cross-tenant leakage).
 func (s *TenantService) ResolveTenantByDomain(ctx context.Context, req *identityV1.ResolveTenantByDomainRequest) (*identityV1.ResolveTenantByDomainResponse, error) {
 	if req == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
@@ -207,7 +207,7 @@ func (s *TenantService) TenantExists(ctx context.Context, req *identityV1.Tenant
 	return s.tenantRepo.TenantExists(ctx, req)
 }
 
-// CreateTenantWithAdminUser 创建租户及其管理员用户
+// CreateTenantWithAdminUser create a tenant and its admin user
 func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *identityV1.CreateTenantWithAdminUserRequest) (ret *emptypb.Empty, err error) {
 	if req == nil || req.Tenant == nil || req.User == nil {
 		s.log.Error("invalid parameter: tenant or user is nil", req)
@@ -223,10 +223,10 @@ func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *iden
 		return nil, err
 	}
 
-	// 注意：此处不再做 admin username 的全局查重。
-	// username 仅在 (tenant_id, username) 维度唯一（见 ent/schema/user.go 唯一索引），
-	// 不同租户允许使用相同 username。此前按 username 跨租户全局查重会误判冲突、
-	// 且在平台上下文（tid=0)下跨租户泄露用户名存在性。租户内唯一性由 DB 唯一索引保证。
+	// Note: no global duplicate check on the admin username is performed here.
+	// username is unique only by (tenant_id, username) (see the unique index in ent/schema/user.go),
+	// different tenants may use the same username. Previously, global duplicate checks by username caused false conflicts
+	// and leaked username existence across tenants in a platform context (tid=0). Per-tenant uniqueness is enforced by the DB unique index.
 
 	tx, err := s.tenantRepo.BeginTx(ctx)
 	if err != nil {
@@ -245,8 +245,8 @@ func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *iden
 	req.User.TenantId = tenant.Id
 
 	// copy tenant manager role to tenant
-	// 操作人身份必须从 viewer context 推导，忽略客户端传入的 operator_user_id，
-	// 防止伪造审计归属
+	// operator identity must be derived from the viewer context; ignore the client-supplied operator_user_id,
+	// prevent forged audit attribution
 	var operatorUserID uint32
 	if opID, hasOp := viewerUserIDFromContext(ctx); hasOp {
 		operatorUserID = opID
@@ -290,11 +290,11 @@ func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *iden
 	return &emptypb.Empty{}, nil
 }
 
-// SelfRegisterTenant 租户自助注册（公开端点）：
-// 复用 CreateTenantWithAdminUser 的完整事务（租户+角色克隆+管理员+凭证+绑定），
-// 注册成功后追加业务引导：SUPPLIER/CUSTOMER 虚拟位置 + 默认仓库（自动带 INTERNAL
-// 接收位置），使新租户注册即可创建采购单/销售单（半天自助上线的后端保障）。
-// 引导失败不回滚注册（租户与管理员已是事实），仅记录日志可重试。
+// SelfRegisterTenant tenant self-registration (public endpoint):
+// reuse the full transaction of CreateTenantWithAdminUser (tenant + role cloning + admin + credential + bindings),
+// after successful registration, add business onboarding: SUPPLIER/CUSTOMER virtual locations + a default warehouse (automatically with an INTERNAL
+// receiving location), so a new tenant can create purchase/sales orders right after registration (backend support for half-day self-service onboarding).
+// onboarding failure does not roll back registration (the tenant and admin already exist); it is only logged and can be retried.
 func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.SelfRegisterTenantRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
@@ -315,7 +315,7 @@ func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.
 		return nil, identityV1.ErrorBadRequest("password must be at least 6 characters")
 	}
 
-	// 自助注册即时可用：ON + APPROVED + PAID（对齐演示租户的形态）。
+	// self-registered tenants are immediately usable: ON + APPROVED + PAID (matching the demo tenant's shape).
 	onStatus := identityV1.Tenant_ON
 	paidType := identityV1.Tenant_PAID
 	approved := identityV1.Tenant_APPROVED
@@ -341,10 +341,10 @@ func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.
 		return nil, err
 	}
 
-	// 业务引导：以新租户的匿名 viewer 上下文创建虚拟位置与默认仓库。
+	// Business onboarding: create virtual locations and a default warehouse under the new tenant's anonymous viewer context.
 	tid, err := s.resolveTenantIDByCode(ctx, tenantCode)
 	if err != nil {
-		// 注册已成功，引导数据缺失仅记录（管理端可补救），不阻断返回。
+		// registration has succeeded; missing onboarding data is only logged (can be fixed in admin), without blocking the response.
 		s.log.Errorf("self register: resolve tenant id by code failed: %v", err)
 	} else {
 		tenantCtx := appViewer.NewAnonymousTenantViewerContext(ctx, tid, "self-register")
@@ -361,7 +361,7 @@ func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.
 		if _, berr := s.warehouseService.Create(tenantCtx, &inventoryV1.CreateWarehouseRequest{
 			Data: &inventoryV1.Warehouse{
 				Code:   trans.Ptr("MAIN"),
-				Name:   trans.Ptr("默认仓库"),
+				Name:   trans.Ptr("Default Warehouse"),
 				Enable: trans.Ptr(true),
 				Remark: trans.Ptr("self-registered default warehouse"),
 			},
@@ -369,8 +369,8 @@ func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.
 			s.log.Errorf("self register: create default warehouse failed: %v", berr)
 		}
 
-	// 演示数据（半天上线的"开箱即用"）：预置一小套商品，
-	// 注册后立即可建单体验；均为普通数据，可直接改名改码或删除。
+	// Demo data ("out of the box" for a half-day launch): preload a small set of products,
+	// so orders can be created right after registration; all are ordinary data and can be renamed/recoded/deleted.
 	s.seedDemoData(tenantCtx)
 }
 
@@ -379,7 +379,7 @@ func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.
 	return &emptypb.Empty{}, nil
 }
 
-// resolveTenantIDByCode 按编码查租户 ID（注册后引导数据需要租户上下文）。
+// resolveTenantIDByCode look up a tenant ID by code (post-registration onboarding data needs a tenant context).
 func (s *TenantService) resolveTenantIDByCode(ctx context.Context, code string) (uint32, error) {
 	resp, err := s.tenantRepo.List(ctx, &paginationV1.PagingRequest{
 		NoPaging: trans.Ptr(true),
@@ -397,7 +397,7 @@ func (s *TenantService) resolveTenantIDByCode(ctx context.Context, code string) 
 }
 
 
-// seedDemoData 演示数据引导（全部软失败：缺失仅记录，不阻断注册）。
+// seedDemoData demo data onboarding (all soft failures: missing data is only logged, does not block registration).
 func (s *TenantService) seedDemoData(tenantCtx context.Context) {
 	for _, p := range constants.DemoProducts {
 		if _, err := s.productService.Create(tenantCtx, &productV1.CreateProductRequest{

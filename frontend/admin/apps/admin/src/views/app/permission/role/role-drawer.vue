@@ -32,11 +32,11 @@ const getTitle = computed(() =>
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  // Shared by all form items, can be overridden individually within the form
   commonConfig: {
-    // react 基准抽屉标签列为 120px，这里放宽到 130 容纳「字段权限（User）」整行不折行
+    // The React baseline drawer uses a 120px label column; widened to 130 here so "Field Permissions (User)" fits on one line
     labelWidth: 130,
-    // 所有表单项
+    // All form items
     componentProps: {
       class: 'w-full',
     },
@@ -84,7 +84,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       componentProps: {
         optionType: 'button',
         buttonStyle: 'solid',
-        class: 'flex flex-wrap', // 如果选项过多，可以添加class来自动折叠
+        class: 'flex flex-wrap', // If there are too many options, add a class to wrap automatically
         options: statusList,
       },
     },
@@ -103,7 +103,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       componentProps: {
         title: $t('page.role.permissions'),
         showSearch: true,
-        // 与 react 端权限树一致：数据加载完成后默认全展开
+        // Consistent with the React permission tree: expand all by default after data is loaded
         treeDefaultExpandAll: true,
         loadingSlot: 'suffixIcon',
         childrenField: 'children',
@@ -130,9 +130,9 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      // 字段权限：勾选 = 对该角色用户隐藏（黑名单语义）。
-      // value 与后端各资源 proto 字段 json_name 逐字一致。
-      // 多资源分组与 react 端 ROLE_FIELD_RESOURCES 登记表对齐（当前 User/Role）。
+      // Field permissions: checked = hidden for users with this role (blacklist semantics).
+      // Values match the json_name of each back-end resource proto field exactly.
+      // Multi-resource grouping aligns with the React-side ROLE_FIELD_RESOURCES registry (currently User/Role).
       component: 'CheckboxGroup',
       fieldName: 'userHiddenFields',
       defaultValue: [],
@@ -167,7 +167,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
-// 关闭守卫：遮罩/ESC/X/取消统一，脏数据先确认（docs/form_drawer_close_guard.md）
+// Close guard: unify mask/ESC/X/cancel, confirm dirty data first (docs/form_drawer_close_guard.md)
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -178,7 +178,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onConfirm() {
 
-    // 校验输入的数据
+    // Validate the input data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
@@ -186,7 +186,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     setLoading(true);
 
-    // 获取表单数据
+    // Get form data
     const values = await baseFormApi.getValues();
     // @ts-ignore JSON.stringify
     const finalValues = deepClone(values);
@@ -199,8 +199,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
       finalValues.permissions = filterNumbers(values.permissions);
     }
 
-    // 仅 SELECTED_UNITS 档提交授权单元集（含清空场景）；
-    // 其余档位不携带该字段，后端维持既有集不替换。
+    // Only the SELECTED_UNITS level submits the authorized unit set (including the clear case);
+    // other levels omit this field so the back end keeps the existing set unchanged.
     if (finalValues.dataScope === 'SELECTED_UNITS') {
       finalValues.orgUnits = Array.isArray(values.orgUnits)
         ? filterNumbers(values.orgUnits)
@@ -209,9 +209,9 @@ const [Drawer, drawerApi] = useVbenDrawer({
       delete finalValues.orgUnits;
     }
 
-    // 字段权限始终随表单提交（含清空场景）：抽屉所见即保存后的最终态。
-    // userHiddenFields/roleHiddenFields 是表单专用中间字段，不是 Role proto
-    // 字段，提交前必须折算成 fieldPermissions 多资源数组并移除。
+    // Field permissions are always submitted with the form (including the clear case): what you see in the drawer is the final saved state.
+    // userHiddenFields/roleHiddenFields are form-only intermediate fields, not Role proto fields;
+    // they must be converted into the fieldPermissions multi-resource array and removed before submission.
     finalValues.fieldPermissions = (
       [
         ['User', finalValues.userHiddenFields],
@@ -260,12 +260,12 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onOpenChange(isOpen) {
     if (isOpen) {
-      // 获取传入的数据
+      // Get the passed-in data
       data.value = drawerApi.getData<Record<string, any>>();
 
-      // 为表单赋值。注意：setValues 必须只调一次——连调两次时后一次会清掉
-      // 前一次刚设置的值（vee-validate setValues 非合并语义），因此把字段权限
-      // 的中间态 userHiddenFields/roleHiddenFields 合并在同一次调用里。
+      // Set values for the form. Note: setValues must be called only once — calling it twice clears the
+      // values just set by the first call (vee-validate setValues is non-merging), so the field permission
+      // intermediate state userHiddenFields/roleHiddenFields is merged into the same call.
       const row = data.value?.row;
       const findHiddenFields = (resource: string) => {
         const entry = Array.isArray(row?.fieldPermissions)

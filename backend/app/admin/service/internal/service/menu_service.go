@@ -55,7 +55,7 @@ func (s *MenuService) Create(ctx context.Context, req *permissionV1.CreateMenuRe
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func (s *MenuService) Update(ctx context.Context, req *permissionV1.UpdateMenuRe
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ func (s *MenuService) Update(ctx context.Context, req *permissionV1.UpdateMenuRe
 }
 
 func (s *MenuService) Delete(ctx context.Context, req *permissionV1.DeleteMenuRequest) (*emptypb.Empty, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

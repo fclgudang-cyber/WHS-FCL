@@ -111,7 +111,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	dataAccessAuditLogRepo := data.NewDataAccessAuditLogRepo(ctx, entClient)
 	internalMessageCategoryRepo := data.NewInternalMessageCategoryRepo(ctx, entClient)
 
-	// ── register:repo ── 新模块仓储在此行后注册(make register 工具锚点,勿删)
+	// ── register:repo ── register new module repositories after this line (make register tool anchor, do not remove)
 
 	// ═══════════════════════ 3. Service layer (internal/service) ═══════════════════════
 
@@ -158,7 +158,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	internalMessageRecipientService := service.NewInternalMessageRecipientService(ctx, internalMessageRepo, internalMessageRecipientRepo)
 	demoDataService := service.NewDemoDataService(ctx, tenantService, warehouseService, productService, stockQuantRepo, locationRepo)
 
-	// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)
+	// ── register:service ── register new module services after this line (make register tool anchor, do not remove)
 
 	// ═══════════════════════ 4. Transport layer (internal/server) ═══════════════════════
 
@@ -206,7 +206,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 		internalMessageCategoryService,
 		internalMessageRecipientService,
 		demoDataService,
-		// register:grpc-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)
+		// register:grpc-arg ── append new module service arguments after this line (make register tool anchor, do not remove)
 	)
 	if err != nil {
 		rollback()

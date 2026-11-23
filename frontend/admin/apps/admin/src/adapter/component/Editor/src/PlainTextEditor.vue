@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 const localValue = ref(props.modelValue);
 
-// 监听外部值变化
+// Watch for external value changes
 watch(
   () => props.modelValue,
   (newVal) => {
@@ -35,7 +35,7 @@ watch(
   { immediate: true },
 );
 
-// 计算编辑器高度
+// Compute the editor height
 const editorHeight = computed(() => {
   if (typeof props.height === 'number') {
     return `${props.height}px`;
@@ -43,7 +43,7 @@ const editorHeight = computed(() => {
   return props.height;
 });
 
-// 处理输入变化
+// Handle input changes
 const handleInput = (event: Event) => {
   const target = event.target as HTMLTextAreaElement;
   localValue.value = target.value;
@@ -51,7 +51,7 @@ const handleInput = (event: Event) => {
   emit('change', target.value);
 };
 
-// 组件挂载后触发 ready 事件
+// Emit the ready event after the component mounts
 defineExpose({
   focus: () => {
     const textarea = document.querySelector(

@@ -8,7 +8,7 @@ export interface VisibleDomRect {
 }
 
 /**
- * 获取元素可见信息
+ * Get the visible rectangle information of an element
  * @param element
  */
 export function getElementVisibleRect(
@@ -74,22 +74,22 @@ export function needsScrollbar() {
   const doc = document.documentElement;
   const body = document.body;
 
-  // 检查 body 的 overflow-y 样式
+  // Check the body's overflow-y style
   const overflowY = window.getComputedStyle(body).overflowY;
 
-  // 如果明确设置了需要滚动条的样式
+  // If a style requiring a scrollbar is explicitly set
   if (overflowY === 'scroll' || overflowY === 'auto') {
     return doc.scrollHeight > window.innerHeight;
   }
 
-  // 在其他情况下，根据 scrollHeight 和 innerHeight 比较判断
+  // Otherwise, decide by comparing scrollHeight and innerHeight
   return doc.scrollHeight > window.innerHeight;
 }
 
 export function triggerWindowResize(): void {
-  // 创建一个新的 resize 事件
+  // Create a new resize event
   const resizeEvent = new Event('resize');
 
-  // 触发 window 的 resize 事件
+  // Dispatch the window resize event
   window.dispatchEvent(resizeEvent);
 }

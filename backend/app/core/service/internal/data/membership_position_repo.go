@@ -33,7 +33,7 @@ func NewMembershipPositionRepo(ctx *bootstrap.Context, entClient *entCrud.EntCli
 	}
 }
 
-// CleanRelationsByMembershipID 删除会员在某租户下的所有职位关联
+// CleanRelationsByMembershipID Delete all position relations of a membership in a tenant
 func (r *MembershipPositionRepo) CleanRelationsByMembershipID(ctx context.Context, tx *ent.Tx, membershipID uint32) error {
 	if membershipID == 0 {
 		return nil
@@ -50,7 +50,7 @@ func (r *MembershipPositionRepo) CleanRelationsByMembershipID(ctx context.Contex
 	return nil
 }
 
-// CleanRelationsByMembershipIDs 删除多个会员的所有职位关联
+// CleanRelationsByMembershipIDs Delete all position relations of multiple memberships
 func (r *MembershipPositionRepo) CleanRelationsByMembershipIDs(ctx context.Context, tx *ent.Tx, membershipIDs []uint32) error {
 	if len(membershipIDs) == 0 {
 		return nil
@@ -67,7 +67,7 @@ func (r *MembershipPositionRepo) CleanRelationsByMembershipIDs(ctx context.Conte
 	return nil
 }
 
-// CleanRelationsByPositionID 删除岗位的所有会员关联
+// CleanRelationsByPositionID Delete all membership relations of a position
 func (r *MembershipPositionRepo) CleanRelationsByPositionID(ctx context.Context, tx *ent.Tx, positionID uint32) error {
 	if positionID == 0 {
 		return nil
@@ -84,7 +84,7 @@ func (r *MembershipPositionRepo) CleanRelationsByPositionID(ctx context.Context,
 	return nil
 }
 
-// CleanRelationsByPositionIDs 删除多个岗位的所有会员关联
+// CleanRelationsByPositionIDs Delete all membership relations of multiple positions
 func (r *MembershipPositionRepo) CleanRelationsByPositionIDs(ctx context.Context, tx *ent.Tx, positionIDs []uint32) error {
 	if len(positionIDs) == 0 {
 		return nil
@@ -101,7 +101,7 @@ func (r *MembershipPositionRepo) CleanRelationsByPositionIDs(ctx context.Context
 	return nil
 }
 
-// RemovePositionsFromMembership 从用户移除岗位
+// RemovePositionsFromMembership Remove positions from a user
 func (r *MembershipPositionRepo) RemovePositionsFromMembership(ctx context.Context, membershipID uint32, positionIDs []uint32) error {
 	if membershipID == 0 || len(positionIDs) == 0 {
 		return nil
@@ -122,7 +122,7 @@ func (r *MembershipPositionRepo) RemovePositionsFromMembership(ctx context.Conte
 	return nil
 }
 
-// AssignMembershipPositions 分配岗位给用户
+// AssignMembershipPositions Assign positions to a user
 func (r *MembershipPositionRepo) AssignMembershipPositions(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -135,7 +135,7 @@ func (r *MembershipPositionRepo) AssignMembershipPositions(
 
 	var err error
 
-	// 删除该用户的所有旧关联
+	// Delete all old relations of this user
 	if err = r.CleanRelationsByMembershipID(ctx, tx, membershipID); err != nil {
 		return identityV1.ErrorInternalServerError("clean old membership positions failed")
 	}
@@ -172,7 +172,7 @@ func (r *MembershipPositionRepo) AssignMembershipPositions(
 	return nil
 }
 
-// ListPositionIDs 获取用户的岗位ID列表
+// ListPositionIDs Get the position IDs of a user
 func (r *MembershipPositionRepo) ListPositionIDs(ctx context.Context, membershipID uint32, excludeExpired bool) ([]uint32, error) {
 	if membershipID == 0 {
 		return []uint32{}, nil
@@ -207,7 +207,7 @@ func (r *MembershipPositionRepo) ListPositionIDs(ctx context.Context, membership
 	return ids, nil
 }
 
-// ListMembershipIDs 获取岗位关联的会员ID列表
+// ListMembershipIDs Get the membership IDs associated with a position
 func (r *MembershipPositionRepo) ListMembershipIDs(ctx context.Context, positionID uint32, excludeExpired bool) ([]uint32, error) {
 	if positionID == 0 {
 		return []uint32{}, nil
@@ -242,7 +242,7 @@ func (r *MembershipPositionRepo) ListMembershipIDs(ctx context.Context, position
 	return ids, nil
 }
 
-// ListMembershipIDsByPositionIDs 获取多个岗位关联的会员ID列表
+// ListMembershipIDsByPositionIDs Get the membership IDs associated with multiple positions
 func (r *MembershipPositionRepo) ListMembershipIDsByPositionIDs(ctx context.Context, positionIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	if len(positionIDs) == 0 {
 		return nil, nil

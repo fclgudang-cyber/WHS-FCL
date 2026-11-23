@@ -1,6 +1,6 @@
 /**
- * API Hooks 索引文件
- * 导出所有业务模块的 hooks 及其枚举工具函数
+ * API hooks index file
+ * Exports hooks and enum utility functions for all business modules
  */
 
 export * from './admin-portal';

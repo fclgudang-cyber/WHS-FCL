@@ -25,7 +25,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 职位管理
+// Position management
 // ==============================
 
 export function useListPositions(
@@ -103,7 +103,7 @@ export function useDeletePosition(
 }
 
 // ==============================
-// 职位枚举与工具函数
+// Position enums and utility functions
 // ==============================
 
 export const membershipPositionStatusList = computed(() => [

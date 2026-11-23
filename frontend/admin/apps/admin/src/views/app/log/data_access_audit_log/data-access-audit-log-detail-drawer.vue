@@ -30,7 +30,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 });
 
-// evaluationContext 类的长 JSON 原样展示；sqlDigest/logHash 等哈希截断展示
+// Long JSON such as evaluationContext is displayed as-is; hashes such as sqlDigest/logHash are displayed truncated
 const signatureText = computed(() => row.value?.signature || '-');
 </script>
 

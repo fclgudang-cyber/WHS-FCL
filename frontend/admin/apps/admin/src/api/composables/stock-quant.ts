@@ -17,7 +17,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 库存量（只读：借鉴 Odoo stock.quant，quantity 仅由拣货校验变更）
+// Stock quantity (read-only: modeled after Odoo stock.quant, quantity changes only on picking validation)
 // ==============================
 
 export function useListStockQuants(
@@ -52,7 +52,7 @@ export function useGetStockQuant(
 }
 
 // ==============================
-// 库存经营总览（看板聚合）
+// Inventory operations overview (dashboard aggregation)
 // ==============================
 
 export function useGetStockQuantOverview(
@@ -77,7 +77,7 @@ export async function fetchStockQuantOverview(
   });
 }
 
-// 拉取近 30 日库存流水趋势（看板折线图用）。
+// Fetch the inventory movement trend for the last 30 days (for the dashboard line chart).
 export async function fetchMovementTrend(
   req: inventoryservicev1_GetMovementTrendRequest = {},
 ) {

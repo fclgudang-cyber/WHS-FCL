@@ -15,7 +15,7 @@ import { type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 审批流模板（多级审批：每租户每业务类型至多一条生效流程）
+// Approval flow templates (multi-level approval: at most one active flow per tenant per business type)
 // ==============================
 
 export function useListApprovalFlows(
@@ -47,7 +47,7 @@ export async function fetchApprovalFlow(id: number) {
   });
 }
 
-// 流程业务类型（与后端 validFlowBizTypes 对齐）
+// Flow business types (aligned with backend validFlowBizTypes)
 export const flowBizTypeList = computed(() => [
   { value: 'PURCHASE_ORDER', label: t('page.approvalFlow.bizType.PURCHASE_ORDER') },
   { value: 'SALES_ORDER', label: t('page.approvalFlow.bizType.SALES_ORDER') },

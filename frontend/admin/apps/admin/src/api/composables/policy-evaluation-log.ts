@@ -11,7 +11,7 @@ import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
 
 // ==============================
-// 策略评估日志管理
+// Policy evaluation log management
 // ==============================
 
 export function useListPolicyEvaluationLogs(

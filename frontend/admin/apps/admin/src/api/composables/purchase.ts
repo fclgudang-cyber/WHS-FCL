@@ -20,7 +20,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 到货通知单（Purchase）
+// Goods receipt note (Purchase)
 // ==============================
 
 export function useListPurchases(

@@ -201,7 +201,7 @@ func (r *UserCredentialRepo) Update(ctx context.Context, req *authenticationV1.U
 		return authenticationV1.ErrorBadRequest("invalid request")
 	}
 
-	// 如果不存在则创建
+	// create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -294,7 +294,7 @@ func (r *UserCredentialRepo) DeleteByIdentifier(ctx context.Context, identityTyp
 		usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(&identityType)),
 		usercredential.IdentifierEQ(identifier),
 	)
-	// 租户范围过滤（平台管理员 tenant_id=0 不限定）
+	// tenant-scope filtering (platform admins with tenant_id=0 are unrestricted)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(usercredential.TenantIDEQ(tid))
 	}
@@ -350,8 +350,8 @@ func maybeTenantFromViewer(ctx context.Context) (tenantID uint32, hasTenant bool
 	return uint32(tid), true
 }
 
-// viewerUserIDFromContext 从 viewer context 提取操作人的用户 ID。
-// 用于强制按调用者身份过滤（如收件箱只能看到自己的消息）。
+// viewerUserIDFromContext extract the operator's user ID from the viewer context.
+// used to force filtering by caller identity (e.g. an inbox only shows one's own messages).
 func viewerUserIDFromContext(ctx context.Context) (uint32, bool) {
 	vc, exist := viewer.FromContext(ctx)
 	if !exist || vc == nil {
@@ -373,7 +373,7 @@ func (r *UserCredentialRepo) GetByIdentifier(ctx context.Context, req *authentic
 		usercredential.IdentifierEQ(req.GetIdentifier()),
 	)
 
-	// 租户范围过滤（平台管理员 tenant_id=0 不限定）
+	// tenant-scope filtering (platform admins with tenant_id=0 are unrestricted)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		whereConds = append(whereConds, usercredential.TenantIDEQ(tid))
 	}
@@ -394,22 +394,22 @@ func (r *UserCredentialRepo) GetByIdentifier(ctx context.Context, req *authentic
 	return r.mapper.ToDTO(entity), nil
 }
 
-// dummyPasswordHash 是一个合法的 bcrypt 哈希，用于在用户不存在时执行一次假校验，
-// 让"用户不存在"与"密码错误"两条路径耗时一致，抹掉用户名枚举的计时侧信道。
-// 明文不可逆，仅作为恒定耗时的目标。
+// dummyPasswordHash is a valid bcrypt hash used to run a dummy verification when the user does not exist,
+// keep the "user not found" and "wrong password" paths equal in duration, eliminating the timing side channel for username enumeration.
+// the plaintext is irreversible; it only serves as a constant-time target.
 const dummyPasswordHash = "$2a$10$1sbpKmhQDpXLHnDnEQ1nLe3oOnYyP2bUJyqHcX2T0Fq1qfyoXOrPm"
 
-// performDummyVerify 执行一次假的密码校验，用于抹平计时差异。
-// 返回值始终为 false，且从不抛错。
+// performDummyVerify run a dummy password verification to level out timing differences.
+// the return value is always false and never throws.
 func (r *UserCredentialRepo) performDummyVerify(plainCredential string) {
 	_, _ = r.passwordCrypto.Verify(plainCredential, dummyPasswordHash)
 }
 
-// FindUserCredential 在指定租户范围内根据身份类型+标识符查询单条凭证并校验密码。
-// tenantID 由调用方解析确定（登录时按 tenant_code 解析；留空视为平台 tenant 0）。
-// (tenant_id, identity_type, identifier) 在该 tenant 内唯一，无需跨租户消歧。
-// needDecrypt 为 true 时，plainCredential 应为 base64+AES 加密密文，会自动解密。
-// 返回匹配到的用户 ID，调用方可据此通过 ID 查找用户。
+// FindUserCredential look up a single credential by identity type + identifier within a tenant scope and verify the password.
+// tenantID is resolved by the caller (by tenant_code at login; empty means platform tenant 0).
+// (tenant_id, identity_type, identifier) is unique within a tenant, so no cross-tenant disambiguation is needed.
+// when needDecrypt is true, plainCredential should be base64+AES encrypted ciphertext and will be decrypted automatically.
+// return the matched user ID so the caller can look up the user by ID.
 func (r *UserCredentialRepo) FindUserCredential(ctx context.Context, tenantID uint32, identityType authenticationV1.UserCredential_IdentityType, identifier, plainCredential string, needDecrypt bool) (uint32, error) {
 	if needDecrypt {
 		bytesPass, err := base64.StdEncoding.DecodeString(plainCredential)
@@ -439,7 +439,7 @@ func (r *UserCredentialRepo) FindUserCredential(ctx context.Context, tenantID ui
 		).
 		Only(ctx)
 	if err != nil {
-		// 恒定时间防护：用户不存在时也跑一次 bcrypt 校验，避免被计时攻击枚举用户名
+		// constant-time protection: also run a bcrypt check when the user does not exist, to prevent username enumeration via timing attacks
 		r.performDummyVerify(plainCredential)
 		if ent.IsNotFound(err) {
 			return 0, authenticationV1.ErrorUserNotFound("user not found")
@@ -465,7 +465,7 @@ func (r *UserCredentialRepo) FindUserCredential(ctx context.Context, tenantID ui
 }
 
 func (r *UserCredentialRepo) VerifyCredential(ctx context.Context, req *authenticationV1.VerifyCredentialRequest) (*authenticationV1.VerifyCredentialResponse, error) {
-	// 该内部 RPC 请求未携带租户信息，按平台（tenant 0）范围校验。
+	// this internal RPC request carries no tenant info, so verify it in the platform (tenant 0) scope.
 	if _, err := r.FindUserCredential(ctx, 0, req.GetIdentityType(), req.GetIdentifier(), req.GetCredential(), req.GetNeedDecrypt()); err != nil {
 		return nil, err
 	}
@@ -498,7 +498,7 @@ func (r *UserCredentialRepo) prepareCredential(credentialType *usercredential.Cr
 	switch *credentialType {
 	case usercredential.CredentialTypePasswordHash:
 		var err error
-		// 加密明文密码
+		// encrypt the plaintext password
 		newCredential, err = r.passwordCrypto.Encrypt(plainCredential)
 		if err != nil {
 			r.log.Errorf("hash new password failed: %s", err.Error())
@@ -512,10 +512,10 @@ func (r *UserCredentialRepo) prepareCredential(credentialType *usercredential.Cr
 	return newCredential, nil
 }
 
-// ChangeCredential 修改认证信息
+// ChangeCredential change authentication credentials
 func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenticationV1.ChangeCredentialRequest) error {
 	if req.GetNeedDecrypt() {
-		// 解密旧密码
+		// decrypt the old password
 		bytesPass, err := base64.StdEncoding.DecodeString(req.GetOldCredential())
 		if err != nil {
 			return authenticationV1.ErrorBadRequest("invalid old credential format")
@@ -526,7 +526,7 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenti
 		}
 		req.OldCredential = string(plainPassword)
 
-		// 解密新密码
+		// decrypt the new password
 		bytesPass, err = base64.StdEncoding.DecodeString(req.GetNewCredential())
 		if err != nil {
 			return authenticationV1.ErrorBadRequest("invalid new credential format")
@@ -538,7 +538,7 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenti
 		req.NewCredential = string(plainPassword)
 	}
 
-	// 租户范围 where 条件（平台管理员 tenant_id=0 不限定）
+	// tenant-scope where condition (platform admins with tenant_id=0 are unrestricted)
 	tenantWhere := []predicate.UserCredential{
 		usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(req.GetIdentityType()))),
 		usercredential.IdentifierEQ(req.GetIdentifier()),
@@ -567,13 +567,13 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenti
 		return authenticationV1.ErrorNotFound("user credential not found")
 	}
 
-	// 验证旧认证信息
+	// verify the old credential
 	if !r.verifyCredential(entity.CredentialType, req.GetOldCredential(), *entity.Credential) {
 		return authenticationV1.ErrorBadRequest("invalid old password")
 	}
 
-	// 注意：这里必须用 GetNewCredential，原代码误写成 GetOldCredential 会导致
-	// 改密码后库里哈希被重置成旧密码的哈希，新密码无法登录、旧密码永久有效。
+	// Note: GetNewCredential must be used here; the original code mistakenly used GetOldCredential, which would cause
+	// changing the password would reset the stored hash to the old password's hash, making the new password unusable and the old one permanently valid.
 	var newCredential string
 	newCredential, err = r.prepareCredential(entity.CredentialType, req.GetNewCredential())
 	if err != nil {
@@ -598,10 +598,10 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, req *authenti
 	return nil
 }
 
-// ResetCredential 修改认证信息
+// ResetCredential change authentication credentials
 func (r *UserCredentialRepo) ResetCredential(ctx context.Context, req *authenticationV1.ResetCredentialRequest) error {
 	if req.GetNeedDecrypt() {
-		// 解密新密码
+		// decrypt the new password
 		bytesPass, err := base64.StdEncoding.DecodeString(req.GetNewCredential())
 		if err != nil {
 			return authenticationV1.ErrorBadRequest("invalid new credential format")
@@ -613,7 +613,7 @@ func (r *UserCredentialRepo) ResetCredential(ctx context.Context, req *authentic
 		req.NewCredential = string(plainPassword)
 	}
 
-	// 租户范围 where 条件（平台管理员 tenant_id=0 不限定）
+	// tenant-scope where condition (platform admins with tenant_id=0 are unrestricted)
 	tenantWhere := []predicate.UserCredential{
 		usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(req.GetIdentityType()))),
 		usercredential.IdentifierEQ(req.GetIdentifier()),

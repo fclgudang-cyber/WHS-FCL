@@ -1,15 +1,15 @@
 /**
- * 深度克隆一个值，支持对象、数组、Map、Set、Date、RegExp 等类型，且能处理循环引用。
+ * Deep clone a value, supporting objects, arrays, Map, Set, Date, RegExp and other types, and handling circular references.
  * @param value
  */
 export function deepClone<T>(value: T): T {
-  // 尝试使用原生 structuredClone，但发生异常时回退到手写实现
+  // Try the native structuredClone, but fall back to a hand-written implementation if it throws
   if (typeof (globalThis as any).structuredClone === 'function') {
     try {
       return (globalThis as any).structuredClone(value);
     } catch {
-      // structuredClone 不能克隆某些类型（如 Vue 响应式代理、DOM 节点、window 等）
-      // 回退到手写深拷贝
+      // structuredClone cannot clone certain types (e.g. Vue reactive proxies, DOM nodes, window, etc.)
+      // Fall back to a hand-written deep copy
     }
   }
 
@@ -54,15 +54,15 @@ export function deepClone<T>(value: T): T {
 }
 
 /**
- * 将以分为单位的金额转换为以美元为单位的字符串，保留两位小数。
- * @param cents - 以分为单位的金额
+ * Convert an amount in cents to a string in dollars, with two decimal places.
+ * @param cents - Amount in cents
  */
 export function centToDollar(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
 /**
- * 将以字节为单位的大小转换为以 GB 为单位的字符串，保留两位小数。
+ * Convert a size in bytes to a string in GB, with two decimal places.
  * @param bytes
  */
 export function bytesToGB(bytes: number): string {
@@ -70,35 +70,35 @@ export function bytesToGB(bytes: number): string {
 }
 
 /**
- * 将字节数格式化为最接近的可读单位（B/KB/MB/GB/TB/PB）
- * @param bytes 字节数
- * @param decimals 保留的小数位数，默认2位
- * @returns 格式化后的字符串（如 "2.50 MB", "1.80 GB"）
+ * Format a byte count into the closest readable unit (B/KB/MB/GB/TB/PB)
+ * @param bytes Byte count
+ * @param decimals Number of decimal places to keep, defaults to 2
+ * @returns Formatted string (e.g. "2.50 MB", "1.80 GB")
  */
 export function formatBytes(bytes: number, decimals: number = 2): string {
-  // 处理0的特殊情况
+  // Handle the special case of 0
   if (bytes === 0) return '0 B';
 
-  // 定义单位换算的基数（1024进制）和单位列表
+  // Define the conversion base (1024) and the unit list
   const k = 1024;
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
 
-  // 计算最合适的单位索引
+  // Calculate the most appropriate unit index
   const i = Math.floor(Math.log(bytes) / Math.log(k));
 
-  // 处理超出最大单位（PB）的情况
+  // Handle values exceeding the largest unit (PB)
   const unitIndex = Math.min(i, units.length - 1);
 
-  // 计算对应单位的数值并保留指定小数位
+  // Calculate the value in the corresponding unit and keep the specified decimal places
   const value = (bytes / k ** unitIndex).toFixed(decimals);
 
-  // 返回格式化后的字符串
+  // Return the formatted string
   return `${value} ${units[unitIndex]}`;
 }
 
 /**
- * 从数组或对象中提取所有有效数字（原始 number 类型，排除 NaN/Infinity）
- * @returns 仅包含有效数字的数组
+ * Extract all valid numbers from an array or object (primitive number type, excluding NaN/Infinity)
+ * @returns An array containing only valid numbers
  */
 export function filterNumbers(arr: unknown[]): number[] {
   if (!Array.isArray(arr)) {
@@ -107,10 +107,10 @@ export function filterNumbers(arr: unknown[]): number[] {
 
   const is_valid_number = (value: unknown): value is number => {
     return (
-      typeof value === 'number' && // 必须是原始 number 类型
-      Object.prototype.toString.call(value) === '[object Number]' && // 排除数字包装对象（new Number()）
-      !Number.isNaN(value) && // 排除 NaN
-      Number.isFinite(value) // 排除 Infinity
+      typeof value === 'number' && // Must be a primitive number type
+      Object.prototype.toString.call(value) === '[object Number]' && // Exclude number wrapper objects (new Number())
+      !Number.isNaN(value) && // Exclude NaN
+      Number.isFinite(value) // Exclude Infinity
     );
   };
 
@@ -118,24 +118,24 @@ export function filterNumbers(arr: unknown[]): number[] {
 }
 
 /**
- * URL 安全工具（修复 AUD9-M2）
+ * URL safety utility (fix for AUD9-M2)
  *
- * 判断 url 是否可安全地用于edit器产出的 href/src。
- * 仅允许 http(s)、协议相对（//）和站点内相对路径/锚点，
- * 拒绝 javascript:/data:/vbscript:/file: 等危险协议，防止富文本存储型 XSS。
+ * Determine whether a URL can be safely used in href/src produced by the editor.
+ * Only http(s), protocol-relative (//), and site-internal relative paths/anchors are allowed;
+ * dangerous protocols such as javascript:/data:/vbscript:/file: are rejected to prevent stored XSS in rich text.
  */
 const SAFE_HREF_REGEXP = /^(?:https?:\/\/|\/\/|[/?#]|[^:/?#]+$)/i;
 
 export function isSafeHref(url: string | null | undefined): boolean {
   if (!url) return false;
-  // 显式拒绝危险协议（双重保险）
+  // Explicitly reject dangerous protocols (double safeguard)
   if (/^\s*(javascript|data|vbscript|file):/i.test(url)) return false;
   return SAFE_HREF_REGEXP.test(url);
 }
 
 /**
- * 从权限树勾选集合中只保留真正的叶子 ID（antd 树勾选会带半选父节点，
- * 直接提交会给父节点也建权限项）。这里用叶子集合对 checkedKeys 求交集。
+ * Keep only genuine leaf IDs from the permission tree checked set (antd tree checks include half-checked parent nodes,
+ * and submitting them directly would create permission items for parent nodes too). Here the leaf set is intersected with checkedKeys.
  */
 export function extractLeafIds(checkedKeys: unknown[], treeData: any[]): number[] {
   if (!Array.isArray(checkedKeys) || !Array.isArray(treeData)) return [];

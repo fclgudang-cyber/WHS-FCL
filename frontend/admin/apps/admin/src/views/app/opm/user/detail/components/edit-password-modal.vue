@@ -13,9 +13,9 @@ const data = ref();
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  // Shared by all form items, can be overridden individually within the form
   commonConfig: {
-    // 所有表单项
+    // All form items
     componentProps: {
       class: 'w-full',
     },
@@ -50,7 +50,7 @@ const [Modal, modalApi] = useVbenModal({
 
   async onConfirm() {
 
-    // 校验输入的数据
+    // Validate the input data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
@@ -58,7 +58,7 @@ const [Modal, modalApi] = useVbenModal({
 
     setLoading(true);
 
-    // 获取表单数据
+    // Get form data
     const values = await baseFormApi.getValues();
 
     if (values.new_password !== values.confirm_password) {
@@ -94,7 +94,7 @@ const [Modal, modalApi] = useVbenModal({
 
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      // 获取传入的数据
+      // Get the passed-in data
       data.value = modalApi.getData<any>();
 
       setLoading(false);

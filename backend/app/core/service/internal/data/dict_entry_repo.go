@@ -264,7 +264,7 @@ func (r *DictEntryRepo) Update(ctx context.Context, req *dictV1.UpdateDictEntryR
 		return dictV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		var exist bool
 		exist, err = r.IsExist(ctx, req.GetId())
@@ -300,7 +300,7 @@ func (r *DictEntryRepo) Update(ctx context.Context, req *dictV1.UpdateDictEntryR
 
 	var hasI18n bool
 	var i18n map[string]*dictV1.DictEntryI18N
-	// 构建剔除 i18n 后的字段掩码，避免在遍历时原地修改切片
+	// Build the field mask after excluding i18n, to avoid modifying the slice in place while iterating
 	originalPaths := req.GetUpdateMask().GetPaths()
 	filteredPaths := make([]string, 0, len(originalPaths))
 	for _, p := range originalPaths {
@@ -314,7 +314,7 @@ func (r *DictEntryRepo) Update(ctx context.Context, req *dictV1.UpdateDictEntryR
 	req.GetUpdateMask().Paths = filteredPaths
 
 	builder := tx.DictEntry.UpdateOneID(req.GetId())
-	// 租户作用域：仅更新本租户字典项，避免跨租户改他人数据（按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's dictionary entries to avoid modifying other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(dictentry.TenantIDEQ(tid))
 	}
@@ -328,7 +328,7 @@ func (r *DictEntryRepo) Update(ctx context.Context, req *dictV1.UpdateDictEntryR
 				SetNillableSortOrder(req.Data.SortOrder).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -364,7 +364,7 @@ func (r *DictEntryRepo) Delete(ctx context.Context, id uint32) error {
 	}
 
 	delBuilder := r.entClient.Client().DictEntry.DeleteOneID(id)
-	// 租户作用域：仅删除本租户字典项，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's dictionary entries to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		delBuilder.Where(dictentry.TenantIDEQ(tid))
 	}
@@ -387,7 +387,7 @@ func (r *DictEntryRepo) BatchDelete(ctx context.Context, ids []uint32) error {
 	}
 
 	delBuilder := r.entClient.Client().DictEntry.Delete().Where(dictentry.IDIn(ids...))
-	// 租户作用域：仅删除本租户字典项，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's dictionary entries to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		delBuilder.Where(dictentry.TenantIDEQ(tid))
 	}
@@ -404,14 +404,14 @@ func (r *DictEntryRepo) BatchDelete(ctx context.Context, ids []uint32) error {
 	return nil
 }
 
-// CleanByTypeID 清理指定字典类型下的所有字典项及其多语言数据。
-// 必须在调用方事务中执行，保证类型删除与条目/i18n 删除的原子性。
+// CleanByTypeID Clear all dictionary entries under the given type and their i18n data.
+// Must run in the caller's transaction to ensure atomicity of type, entry, and i18n deletion.
 func (r *DictEntryRepo) CleanByTypeID(ctx context.Context, tx *ent.Tx, typeID uint32) error {
 	if typeID == 0 {
 		return dictV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 查询该类型下所有条目 ID（事务内）
+	// Query all entry IDs under the type (within the transaction)
 	entries, err := tx.DictEntry.Query().
 		Where(dictentry.HasDictTypeWith(dicttype.IDEQ(typeID))).
 		All(ctx)
@@ -420,7 +420,7 @@ func (r *DictEntryRepo) CleanByTypeID(ctx context.Context, tx *ent.Tx, typeID ui
 		return dictV1.ErrorInternalServerError("query dict entries by type id failed")
 	}
 
-	// 清理每个条目的多语言数据（事务内）
+	// Clear i18n data for each entry (within the transaction)
 	for _, entry := range entries {
 		if err := r.i18n.CleanByEntryID(ctx, tx, entry.ID); err != nil {
 			r.log.Errorf("clean dict entry i18n failed: %s", err.Error())
@@ -428,7 +428,7 @@ func (r *DictEntryRepo) CleanByTypeID(ctx context.Context, tx *ent.Tx, typeID ui
 		}
 	}
 
-	// 删除该类型下所有条目（事务内）
+	// Delete all entries under the type (within the transaction)
 	if _, err := tx.DictEntry.Delete().
 		Where(dictentry.HasDictTypeWith(dicttype.IDEQ(typeID))).
 		Exec(ctx); err != nil {

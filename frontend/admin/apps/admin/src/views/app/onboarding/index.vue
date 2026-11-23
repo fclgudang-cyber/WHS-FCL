@@ -14,8 +14,8 @@ interface Step {
   route: string;
 }
 
-// 后端 SelfRegisterTenant 已自动完成：租户角色、SUPPLIER/CUSTOMER 虚拟位置、
-// 默认仓库 MAIN。向导引导用户完成剩余三步：商品 → 往来单位 → 首单。
+// The backend SelfRegisterTenant has already completed automatically: tenant roles, SUPPLIER/CUSTOMER virtual locations,
+// and the default warehouse MAIN. The wizard guides the user through the remaining steps: products → business partners → first order.
 const steps: Step[] = [
   { key: 'product', route: '/wms/products' },
   { key: 'supplier', route: '/procurement/suppliers' },
@@ -55,7 +55,7 @@ function goTo(route: string) {
 <template>
   <Page :title="$t('page.onboarding.title')" :description="$t('page.onboarding.desc')">
     <div class="p-4">
-      <!-- 已自动完成 -->
+      <!-- Already completed automatically -->
       <div class="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950">
         <div class="mb-2 font-medium text-green-800 dark:text-green-300">
           ✅ {{ $t('page.onboarding.autoTitle') }}
@@ -65,7 +65,7 @@ function goTo(route: string) {
         </div>
       </div>
 
-      <!-- 引导步骤 -->
+      <!-- Guided steps -->
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div
           v-for="(step, i) in steps"

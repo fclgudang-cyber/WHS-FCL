@@ -25,7 +25,7 @@ import { bindMethods, defaultIdGenerator, getDefaultErrorMsg } from './utils';
 
 class RequestClient {
   // ==========================
-  // 静态单例管理
+  // Static singleton management
   // ==========================
   private static _instance: null | RequestClient = null; // eslint-disable-line no-use-before-define
 
@@ -34,23 +34,23 @@ class RequestClient {
 
   public addResponseInterceptor: InterceptorManager['addResponseInterceptor'];
   public download: FileDownloader['download'];
-  // 是否正在刷新token
+  // Whether the token is being refreshed
   public isRefreshing = false;
-  // 刷新token队列
+  // Token refresh queue
   public refreshTokenQueue: ((token: string) => void)[] = [];
 
   public upload: FileUploader['upload'];
 
   /**
-   * 构造函数，创建 Axios 实例并注册拦截器
-   * @param options - Axios 请求配置
-   * @param callbacks - 业务回调接口（token、认证、错误处理），由应用层注入
+   * Constructor: create the Axios instance and register interceptors
+   * @param options - Axios request configuration
+   * @param callbacks - Business callback interface (token, authentication, error handling), injected by the application layer
    */
   constructor(
     options: RequestClientOptions = {},
     callbacks?: RequestClientCallbacks,
   ) {
-    // 合并默认配置和传入的配置
+    // Merge the default configuration with the passed-in configuration
     const defaultConfig: CreateAxiosDefaults<RequestContentType> = {
       headers: {
         'Content-Type': 'application/json;charset=utf-8' as RequestContentType,
@@ -63,22 +63,22 @@ class RequestClient {
 
     bindMethods(this);
 
-    // 实例化拦截器管理器
+    // Instantiate the interceptor manager
     const interceptorManager = new InterceptorManager(this.instance);
     this.addRequestInterceptor =
       interceptorManager.addRequestInterceptor.bind(interceptorManager);
     this.addResponseInterceptor =
       interceptorManager.addResponseInterceptor.bind(interceptorManager);
 
-    // 实例化文件上传器
+    // Instantiate the file uploader
     const fileUploader = new FileUploader(this);
     this.upload = fileUploader.upload.bind(fileUploader);
-    // 实例化文件下载器
+    // Instantiate the file downloader
     const fileDownloader = new FileDownloader(this);
     this.download = fileDownloader.download.bind(fileDownloader);
 
     // ==========================
-    // 注册内置拦截器
+    // Register built-in interceptors
     // ==========================
     if (callbacks) {
       this.setupInterceptors(callbacks);
@@ -86,7 +86,7 @@ class RequestClient {
   }
 
   /**
-   * 获取全局单例
+   * Get the global singleton
    */
   static getInstance(): RequestClient {
     if (!RequestClient._instance) {
@@ -98,21 +98,21 @@ class RequestClient {
   }
 
   /**
-   * 初始化全局单例（在 bootstrap 时调用一次）
+   * Initialize the global singleton (called once during bootstrap)
    */
   static init(baseURL: string, callbacks: RequestClientCallbacks) {
     RequestClient._instance = new RequestClient({ baseURL }, callbacks);
   }
 
   /**
-   * 格式化令牌
+   * Format the token
    */
   private formatToken(token: null | string) {
     return token ? `Bearer ${token}` : null;
   }
 
   /**
-   * 注册所有内置拦截器
+   * Register all built-in interceptors
    */
   private setupInterceptors(callbacks: RequestClientCallbacks) {
     this.useTokenInterceptor(callbacks);
@@ -124,7 +124,7 @@ class RequestClient {
   }
 
   /**
-   * 401 认证拦截器：自动刷新 Token 或跳转登录页
+   * 401 authentication interceptor: automatically refresh the Token or redirect to the login page
    */
   private useAuthInterceptor(callbacks: RequestClientCallbacks) {
     this.addResponseInterceptor(
@@ -153,7 +153,7 @@ class RequestClient {
   }
 
   /**
-   * 统一错误消息拦截器：提取错误文本并回调
+   * Unified error message interceptor: extract the error text and invoke the callback
    */
   private useErrorMessageInterceptor(callbacks: RequestClientCallbacks) {
     this.addResponseInterceptor(
@@ -164,7 +164,7 @@ class RequestClient {
   }
 
   /**
-   * 请求拦截器：注入 Accept-Language
+   * Request interceptor: inject Accept-Language
    */
   private useLocaleInterceptor(callbacks: RequestClientCallbacks) {
     this.addRequestInterceptor({
@@ -178,7 +178,7 @@ class RequestClient {
   }
 
   /**
-   * 请求拦截器：注入 X-Request-ID 和 XMLHttpRequest 标识
+   * Request interceptor: inject X-Request-ID and the XMLHttpRequest marker
    */
   private useRequestIdInterceptor() {
     this.addRequestInterceptor({
@@ -194,7 +194,7 @@ class RequestClient {
   }
 
   /**
-   * 响应拦截器：解构响应数据（只返回 data 部分）
+   * Response interceptor: destructure the response data (return only the data part)
    */
   private useResponseDataInterceptor() {
     this.addResponseInterceptor({
@@ -202,7 +202,7 @@ class RequestClient {
         const { data: responseData, status } = response;
 
         if (status >= 200 && status < 400) {
-          // 业务层 code=401 时构造错误抛给认证拦截器处理
+          // When the business-layer code=401, construct an error and throw it for the authentication interceptor to handle
           if (
             responseData &&
             typeof responseData === 'object' &&
@@ -226,7 +226,7 @@ class RequestClient {
   }
 
   /**
-   * 请求拦截器：注入 Authorization Token
+   * Request interceptor: inject the Authorization Token
    */
   private useTokenInterceptor(callbacks: RequestClientCallbacks) {
     this.addRequestInterceptor({
@@ -241,7 +241,7 @@ class RequestClient {
   }
 
   /**
-   * DELETE请求方法
+   * DELETE request method
    */
   public delete<T = never>(
     url: string,
@@ -251,14 +251,14 @@ class RequestClient {
   }
 
   /**
-   * GET请求方法
+   * GET request method
    */
   public get<T = never>(url: string, config?: AxiosRequestConfig): Promise<T> {
     return this.request<T>(url, { ...config, method: 'GET' });
   }
 
   /**
-   * POST请求方法
+   * POST request method
    */
   public post<T = never>(
     url: string,
@@ -269,7 +269,7 @@ class RequestClient {
   }
 
   /**
-   * PUT请求方法
+   * PUT request method
    */
   public put<T = never>(
     url: string,
@@ -280,7 +280,7 @@ class RequestClient {
   }
 
   /**
-   * 通用的请求方法
+   * Generic request method
    */
   public async request<T>(url: string, config: AxiosRequestConfig): Promise<T> {
     try {
@@ -290,9 +290,9 @@ class RequestClient {
       });
       return response as T;
     } catch (error: unknown) {
-      // 已由认证拦截器处理的错误（如 token 过期跳转登录页），
-      // 必须原样抛出，保留 __handledByAuthInterceptor 标记，
-      // 避免下方 error.response.data 转换剥离标记导致调用方误判
+      // Errors already handled by the authentication interceptor (e.g. token expiry redirect to login)
+      // must be thrown as-is, preserving the __handledByAuthInterceptor marker,
+      // to avoid the error.response.data conversion below stripping the marker and causing the caller to misjudge
       if (
         error &&
         typeof error === 'object' &&
@@ -300,7 +300,7 @@ class RequestClient {
       ) {
         throw error;
       }
-      // @ts-expect-error 忽略类型检查
+      // @ts-expect-error Ignore type checking
       throw error.response ? error.response.data : error;
     }
   }

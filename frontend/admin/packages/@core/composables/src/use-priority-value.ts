@@ -7,7 +7,7 @@ import {
 } from '@vben-core/shared/utils';
 
 /**
- * 依次从插槽、attrs、props、state 中获取值
+ * Get values in order from slot, attrs, props, and state
  * @param key
  * @param props
  * @param state
@@ -22,8 +22,8 @@ export function usePriorityValue<
   const attrs = useAttrs() as T;
 
   const value = computed((): T[K] => {
-    // props不管有没有传，都会有默认值，会影响这里的顺序，
-    // 通过判断原始props是否有值来判断是否传入
+    // props always have default values whether passed or not, which affects the order here,
+    // Determine whether props were passed by checking the raw props for values
     const rawProps = (instance?.vnode?.props || {}) as T;
 
     const standardRawProps = {} as T;
@@ -34,7 +34,7 @@ export function usePriorityValue<
     const propsKey =
       standardRawProps?.[key] === undefined ? undefined : props[key];
 
-    // slot可以关闭
+    // The slot can be disabled
     return getFirstNonNullOrUndefined(
       slots[key as string],
       attrs[key],
@@ -47,7 +47,7 @@ export function usePriorityValue<
 }
 
 /**
- * 批量获取state中的值（每个值都是ref）
+ * Batch get values from state (each value is a ref)
  * @param props
  * @param state
  */
@@ -65,7 +65,7 @@ export function usePriorityValues<
 }
 
 /**
- * 批量获取state中的值（集中在一个computed，用于透传）
+ * Batch get values from state (centralized in one computed, for pass-through)
  * @param props
  * @param state
  */

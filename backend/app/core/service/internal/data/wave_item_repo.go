@@ -13,7 +13,7 @@ import (
 	waveV1 "github.com/Mikdad-Force/Ghost/api/gen/go/wave/service/v1"
 )
 
-// FindTenantDraftWave 取 tenant 当前最新的 DRAFT 波次（用于 SKU 累加）。
+// FindTenantDraftWave get the tenant's latest DRAFT wave (for SKU accumulation).
 func (r *WaveRepo) FindTenantDraftWave(ctx context.Context, tid uint32) (*ent.Wave, error) {
 	t, err := r.entClient.Client().Wave.Query().
 		Where(
@@ -28,7 +28,7 @@ func (r *WaveRepo) FindTenantDraftWave(ctx context.Context, tid uint32) (*ent.Wa
 	return t, nil
 }
 
-// CreateDraftWaveTx 创建草稿波次（SKU 累加容器）。
+// CreateDraftWaveTx create a draft wave (SKU accumulation container).
 func (r *WaveRepo) CreateDraftWaveTx(ctx context.Context, tid uint32, remark *string, createdBy *uint32) (*ent.Wave, error) {
 	waveNumber := genWaveNumber()
 
@@ -52,7 +52,7 @@ func genWaveNumber() string {
 	return fmt.Sprintf("WV%d", time.Now().UnixMilli())
 }
 
-// AddWaveItemUpsert 单事务：按 SKU 累加（已存在则 qty_required += qty，否则新建）。
+// AddWaveItemUpsert single transaction: accumulate by SKU (if exists then qty_required += qty, otherwise create).
 func (r *WaveRepo) AddItemUpserts(ctx context.Context, waveID uint32, items []*waveV1.WaveItem, tenantID uint32) error {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -111,7 +111,7 @@ func (r *WaveRepo) AddItemUpserts(ctx context.Context, waveID uint32, items []*w
 	return nil
 }
 
-// GetItems 波次 SKU 行列表。
+// GetItems list a wave's SKU rows.
 func (r *WaveRepo) GetItems(ctx context.Context, waveID uint32) ([]*ent.WaveItem, error) {
 	rows, err := r.entClient.Client().WaveItem.Query().
 		Where(waveitem.WaveIDEQ(waveID)).
@@ -124,7 +124,7 @@ func (r *WaveRepo) GetItems(ctx context.Context, waveID uint32) ([]*ent.WaveItem
 	return rows, nil
 }
 
-// UpdateItem 更新单行（cek/allocate 结果）。
+// UpdateItem update a single row (cek/allocate result).
 func (r *WaveRepo) UpdateItem(ctx context.Context, tx *ent.Tx, id uint32, allocatedQty int64, availability, allocatedFrom string, allocatedLocationID *string) error {
 	builder := tx.WaveItem.UpdateOneID(id).
 		SetQtyAllocated(allocatedQty).
@@ -142,7 +142,7 @@ func (r *WaveRepo) UpdateItem(ctx context.Context, tx *ent.Tx, id uint32, alloca
 
 func strPtr(s string) *string { return &s }
 
-// SumQtyAllocatedForSku 跨波次按 (tenant, sku) 合计已分配量（排除指定 wave）。
+// SumQtyAllocatedForSku total the allocated quantity by (tenant, sku) across waves (excluding a given wave).
 func (r *WaveRepo) SumQtyAllocatedForSku(ctx context.Context, tenantID uint32, sku string, excludeWaveID uint32) (int64, error) {
 	rows, err := r.entClient.Client().WaveItem.Query().
 		Where(
@@ -163,7 +163,7 @@ func (r *WaveRepo) SumQtyAllocatedForSku(ctx context.Context, tenantID uint32, s
 	return sum, nil
 }
 
-// SumQtyAllocatedForSkuTx 事务版。
+// SumQtyAllocatedForSkuTx transactional version.
 func (r *WaveRepo) SumQtyAllocatedForSkuTx(ctx context.Context, tx *ent.Tx, tenantID uint32, sku string, excludeWaveID uint32) (int64, error) {
 	rows, err := tx.WaveItem.Query().
 		Where(
@@ -184,7 +184,7 @@ func (r *WaveRepo) SumQtyAllocatedForSkuTx(ctx context.Context, tx *ent.Tx, tena
 	return sum, nil
 }
 
-// CountActiveWaves 统计 tenant 波次数量（用于决定 ACTIVE wave）。
+// CountActiveWaves count a tenant's waves (used to decide the ACTIVE wave).
 func (r *WaveRepo) CountActiveWaves(ctx context.Context, tid uint32) (int, error) {
 	n, err := r.entClient.Client().Wave.Query().
 		Where(wave.TenantIDEQ(tid), wave.StatusIn(wave.StatusDraft, wave.StatusChecked, wave.StatusReadyToRelease, wave.StatusReleased)).
@@ -196,12 +196,12 @@ func (r *WaveRepo) CountActiveWaves(ctx context.Context, tid uint32) (int, error
 	return n, nil
 }
 
-// GetWaveItemsForCheck 事务内批量取 SKU 行。
+// GetWaveItemsForCheck batch-fetch SKU rows within a transaction.
 func (r *WaveRepo) GetWaveItemsForCheck(ctx context.Context, waveID uint32) ([]*ent.WaveItem, error) {
 	return r.GetItems(ctx, waveID)
 }
 
-// MarkWaveReadyTx 条件更新：DRAFT/CHECKED → READY_TO_RELEASE。
+// MarkWaveReadyTx conditional update: DRAFT/CHECKED → READY_TO_RELEASE.
 func (r *WaveRepo) MarkWaveReadyTx(ctx context.Context, tx *ent.Tx, id uint32) error {
 	n, err := tx.Wave.Update().
 		Where(
@@ -220,7 +220,7 @@ func (r *WaveRepo) MarkWaveReadyTx(ctx context.Context, tx *ent.Tx, id uint32) e
 	return nil
 }
 
-// MarkWaveCheckedTx 条件更新：DRAFT → CHECKED。
+// MarkWaveCheckedTx conditional update: DRAFT → CHECKED.
 func (r *WaveRepo) MarkWaveCheckedTx(ctx context.Context, tx *ent.Tx, id uint32) error {
 	n, err := tx.Wave.Update().
 		Where(
@@ -277,12 +277,12 @@ func (r *WaveRepo) MarkWaveCompletedTx(ctx context.Context, tx *ent.Tx, id uint3
 	return nil
 }
 
-// SumQtyAllocatedBySku 统计指定 sku 跨 active 波次合计已分配量（排除当前波次）。
+// SumQtyAllocatedBySku total the allocated quantity of a given SKU across active waves (excluding the current wave).
 func (r *WaveRepo) SumQtyAllocatedBySku(ctx context.Context, tenantID uint32, sku string, excludeWaveID uint32) (int64, error) {
 	return r.SumQtyAllocatedForSku(ctx, tenantID, sku, excludeWaveID)
 }
 
-// GetWaveForCheck 查询波次+SKU 行用于 cek stok（同事务）。
+// GetWaveForCheck query a wave + its SKU rows for stock check (cek stok) in the same transaction.
 func (r *WaveRepo) GetWaveForCheck(ctx context.Context, id uint32) (*ent.Wave, []*ent.WaveItem, error) {
 	t, err := r.entClient.Client().Wave.Query().
 		Where(wave.IDEQ(id)).
@@ -297,12 +297,12 @@ func (r *WaveRepo) GetWaveForCheck(ctx context.Context, id uint32) (*ent.Wave, [
 	return t, items, nil
 }
 
-// SumQtyAllocatedBySkuForReleaseTx 用于 cek: 对每个 sku 算可分配总量。
+// SumQtyAllocatedBySkuForReleaseTx used for cek: compute the total allocatable quantity per SKU.
 func (r *WaveRepo) SumQtyAllocatedBySkuTx(ctx context.Context, tx *ent.Tx, tenantID uint32, sku string, excludeWaveID uint32) (int64, error) {
 	return r.SumQtyAllocatedForSkuTx(ctx, tx, tenantID, sku, excludeWaveID)
 }
 
-// ResetAllocatedTx 清空波次 SKU 行的已分配量（用于取消波次释放 reservasi）。
+// ResetAllocatedTx clear the allocated quantity of a wave's SKU rows (used to release reservations when cancelling a wave).
 func (r *WaveRepo) ResetAllocatedTx(ctx context.Context, tx *ent.Tx, waveID uint32) error {
 	_, err := tx.WaveItem.Update().
 		Where(waveitem.WaveIDEQ(waveID)).
@@ -313,7 +313,7 @@ func (r *WaveRepo) ResetAllocatedTx(ctx context.Context, tx *ent.Tx, waveID uint
 	return err
 }
 
-// GetEntity 取波次 entity（用于服务层判断状态机/分派），绕开 proto DTO 映射。
+// GetEntity get the wave entity (for the service layer to check state machine / dispatch), bypassing proto DTO mapping.
 func (r *WaveRepo) GetEntity(ctx context.Context, id uint32) (*ent.Wave, error) {
 	return r.entClient.Client().Wave.Get(ctx, id)
 }

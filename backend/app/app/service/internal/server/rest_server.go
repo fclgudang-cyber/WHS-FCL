@@ -27,7 +27,7 @@ import (
 	entmiddleware "github.com/Mikdad-Force/Ghost/pkg/middleware/ent"
 )
 
-// NewRestMiddleware 创建中间件
+// NewRestMiddleware creates the middleware
 func NewRestMiddleware(
 	ctx *bootstrap.Context,
 	accessTokenChecker auth.AccessTokenChecker,
@@ -51,9 +51,9 @@ func NewRestMiddleware(
 		}),
 	))
 
-	// 鉴权必须在 ent.Server() 之前执行：auth.Server 对非白名单请求注入
-	// OperatorMetadata，随后 ent.Server() 才能据此构建带租户作用域的 UserViewer。
-	// 若顺序颠倒，ent.Server() 总以 md==nil 兜底为 SystemViewer，导致租户隔离失效。
+	// Authentication must run before ent.Server(): auth.Server injects OperatorMetadata for non-whitelisted requests,
+	// allowing ent.Server() to build a tenant-scoped UserViewer.
+	// If the order is reversed, ent.Server() always falls back to SystemViewer with md==nil, breaking tenant isolation.
 	ms = append(ms, selector.Server(
 		auth.Server(
 			auth.WithAccessTokenChecker(accessTokenChecker),
@@ -63,10 +63,10 @@ func NewRestMiddleware(
 		authz.Server(authorizer),
 	).Match(rpc.NewRestWhiteListMatcher()).Build())
 
-	// ent.Server() 必须在 auth.Server 之后：此时非白名单请求已注入 OperatorMetadata，
-	// 可构建 UserViewer；白名单请求（公开内容）md==nil，由注入的 TenantResolver 按
-	// Host 解析 tenant_id 并注入只读 AnonymousTenantViewer（按 tenant 隔离）；解析失败
-	// fail-closed 注入 noopContext（拒绝），不再回退 SystemViewer 避免跨租户泄漏。
+	// ent.Server() must come after auth.Server: non-whitelisted requests already have OperatorMetadata injected
+	// and can build a UserViewer; whitelisted (public) requests have md==nil, so the injected TenantResolver
+	// resolves tenant_id by Host and injects a read-only AnonymousTenantViewer (tenant-isolated); on resolution
+	// failure, fail-close by injecting noopContext (deny) instead of falling back to SystemViewer to avoid cross-tenant leaks.
 	ms = append(ms, entmiddleware.Server(entmiddleware.WithTenantResolver(tenantResolver)))
 
 	return ms
@@ -93,7 +93,7 @@ func NewRestServer(
 
 	dictEntryLookupService *service.DictEntryLookup,
 
-	// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
+	// register:rest-param ── append new module service parameters after this line (make register tool anchor, do not remove)
 ) *http.Server {
 	cfg := ctx.GetConfig()
 
@@ -123,7 +123,7 @@ func NewRestServer(
 
 
 
-	// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
+	// register:rest-route ── register new module service routes after this line (make register tool anchor, do not remove)
 
 	if cfg.GetServer().GetRest().GetEnableSwagger() {
 		swaggerUI.RegisterSwaggerUIServerWithOption(

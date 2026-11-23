@@ -34,7 +34,7 @@ func NewInternalMessageRecipientService(
 	}
 }
 
-// ListUserInbox 获取用户的收件箱列表 (通知类)
+// ListUserInbox gets the user's inbox list (notifications)
 func (s *InternalMessageRecipientService) ListUserInbox(ctx context.Context, req *paginationV1.PagingRequest) (*internalMessageV1.ListUserInboxResponse, error) {
 	resp, err := s.messageRecipientServiceClient.ListUserInbox(ctx, req)
 	if err != nil {
@@ -67,12 +67,12 @@ func (s *InternalMessageRecipientService) DeleteNotificationFromInbox(ctx contex
 	return s.messageRecipientServiceClient.DeleteNotificationFromInbox(ctx, req)
 }
 
-// MarkNotificationAsRead 将通知标记为已读
+// MarkNotificationAsRead marks a notification as read
 func (s *InternalMessageRecipientService) MarkNotificationAsRead(ctx context.Context, req *internalMessageV1.MarkNotificationAsReadRequest) (*emptypb.Empty, error) {
 	return s.messageRecipientServiceClient.MarkNotificationAsRead(ctx, req)
 }
 
-// MarkNotificationsStatus 标记特定用户的某些或所有通知的状态
+// MarkNotificationsStatus marks the status of some or all notifications for a specific user
 func (s *InternalMessageRecipientService) MarkNotificationsStatus(ctx context.Context, req *internalMessageV1.MarkNotificationsStatusRequest) (*emptypb.Empty, error) {
 	return s.messageRecipientServiceClient.MarkNotificationsStatus(ctx, req)
 }

@@ -69,11 +69,11 @@ func NewAuthenticationService(
 	}
 }
 
-// Login 登录
+// Login log in
 func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
-	// 没有 viewer 信息，使用空的 NoopContext
+	// no viewer information, use an empty NoopContext
 	ctx = viewer.WithContext(ctx, viewer.NewNoopContext())
-	// 绕过隐私保护中间件
+	// bypass the privacy-protection middleware
 	ctx = privacy.DecisionContext(ctx, privacy.Allow)
 	ctx, _ = metadata.NewContext(ctx, metadata.NewUserOperator(0, 0, 0, identityV1.DataScope_ALL))
 
@@ -92,7 +92,7 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 	}
 }
 
-// containsPermission 检查权限代码列表中是否包含指定权限代码
+// containsPermission check whether a permission code list contains a given permission code
 func containsPermission(perms []string, target string) bool {
 	for _, p := range perms {
 		if p == target {
@@ -102,12 +102,12 @@ func containsPermission(perms []string, target string) bool {
 	return false
 }
 
-// authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne 一对一用户-租户关系的授权与丰富
+// authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne authorize and enrich for a one-to-one user-tenant relation
 func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx context.Context, userID, tenantID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
 	hasBackendAccess := false
 
 	if tenantID > 0 {
-		// 检查租户状态
+		// check tenant status
 		tenant, _ := s.tenantRepo.Get(ctx, &identityV1.GetTenantRequest{
 			QueryBy: &identityV1.GetTenantRequest_Id{Id: tenantID},
 		})
@@ -116,39 +116,39 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 		}
 	}
 
-	// 获取角色 ID 列表
+	// get role IDs
 	roleIDs, err := s.userRepo.ListRoleIDsByUserID(ctx, userID)
 	if err != nil || len(roleIDs) == 0 {
 		s.log.Errorf("get roles by user [%d] failed [%v]", userID, err)
 		return authenticationV1.ErrorForbidden("insufficient authority")
 	}
 
-	// 获取权限 ID 列表
+	// get permission IDs
 	permissionIDs, err := s.roleRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
 	if err != nil || len(permissionIDs) == 0 {
 		s.log.Errorf("get permissions by role ids failed [%v]", err)
 		return authenticationV1.ErrorForbidden("insufficient authority")
 	}
 
-	// 获取权限代码列表
+	// get permission codes
 	permissionCodes, err := s.permissionRepo.ListPermissionCodesByIds(ctx, permissionIDs)
 	if err != nil || len(permissionCodes) == 0 {
 		s.log.Errorf("get permission codes by ids failed [%v]", err)
 		return authenticationV1.ErrorForbidden("insufficient authority")
 	}
 
-	// 检查是否包含系统访问后台权限
+	// check whether the system admin-access permission is included
 	if containsPermission(permissionCodes, constants.SystemAccessBackendPermissionCode) {
 		hasBackendAccess = true
 	}
 
-	// 授权决策
+	// authorization decision
 	if !hasBackendAccess {
 		s.log.Errorf("user [%d] has no backend access permission", userID)
 		return authenticationV1.ErrorForbidden("insufficient authority")
 	}
 
-	// 获取角色代码列表
+	// get role codes
 	roleCodes, err := s.roleRepo.ListRoleCodesByIds(ctx, roleIDs)
 	if err != nil || len(roleCodes) == 0 {
 		s.log.Errorf("list role codes by role ids failed [%v]", err)
@@ -159,7 +159,7 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 	return nil
 }
 
-// authorizeAndEnrichUserTokenPayload 授权并丰富用户令牌载荷
+// authorizeAndEnrichUserTokenPayload authorize and enrich the user token payload
 func (s *AuthenticationService) authorizeAndEnrichUserTokenPayload(ctx context.Context, userID, tenantID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
 	switch constants.DefaultUserTenantRelationType {
 	case constants.UserTenantRelationOneToOne:
@@ -175,7 +175,7 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayload(ctx context.C
 	}
 }
 
-// resolveUserAuthority 解析用户权限信息
+// resolveUserAuthority resolve a user's permission information
 func (s *AuthenticationService) resolveUserAuthority(ctx context.Context, user *identityV1.User, tokenPayload *authenticationV1.UserTokenPayload) error {
 	if user.GetStatus() != identityV1.User_NORMAL {
 		s.log.Errorf("user [%d] is [%v]", user.GetId(), user.GetStatus())
@@ -189,37 +189,37 @@ func (s *AuthenticationService) resolveUserAuthority(ctx context.Context, user *
 	return nil
 }
 
-// doGrantTypePassword 处理授权类型 - 密码
+// doGrantTypePassword handle grant type - password
 func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")
 	}
-	// ===== 租户解析：tenant_code 留空视为平台（tenant 0），非空则按编号定位租户 =====
-	// 解析后的 tenantID 限定后续凭证查询范围，消除同名 identifier 跨租户歧义。
+	// ===== Tenant resolution: empty tenant_code means platform (tenant 0); otherwise locate the tenant by code =====
+	// the resolved tenantID scopes all subsequent credential queries, eliminating cross-tenant ambiguity for same-name identifiers.
 	var tenantID uint32 = 0
 	if code := req.GetTenantCode(); strings.TrimSpace(code) != "" {
 		tenant, _ := s.tenantRepo.Get(ctx, &identityV1.GetTenantRequest{
 			QueryBy: &identityV1.GetTenantRequest_Code{Code: code},
 		})
-		// 查不到、或租户非启用状态，统一返回同一文案，防止通过返回差异枚举有效租户编号
+		// if not found or the tenant is disabled, return the same message to prevent enumerating valid tenant codes via response differences
 		if tenant == nil || tenant.GetStatus() != identityV1.Tenant_ON {
 			return nil, authenticationV1.ErrorBadRequest("invalid tenant")
 		}
 		tenantID = tenant.GetId()
 	}
 
-	// ===== 凭证校验：在解析出的 tenant 范围内查单条凭证并校验密码 =====
+	// ===== Credential verification: look up a single credential within the resolved tenant scope and verify the password =====
 	var matchedUserID uint32
 	var err error
 	matchedUserID, err = s.userCredentialRepo.FindUserCredential(ctx, tenantID, authenticationV1.UserCredential_USERNAME, req.GetUsername(), req.GetPassword(), true)
 	if err != nil {
-		// 服务端日志保留真实原因（USER_NOT_FOUND / USER_FREEZE / INVALID_PASSWORD），便于运维排查
+		// server logs keep the real reason (USER_NOT_FOUND / USER_FREEZE / INVALID_PASSWORD) for ops troubleshooting
 		s.log.Errorf("verify user credential failed for username [%s]: %s", req.GetUsername(), err.Error())
 
 		return nil, normalizeLoginVerifyError(err)
 	}
 
-	// 获取用户信息（按凭证归属的 user_id 精确查找，避免同 identifier 多租户歧义）
+	// get user info (precisely by the credential's user_id, avoiding multi-tenant ambiguity for the same identifier)
 	var user *identityV1.User
 	user, err = s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{Id: matchedUserID},
@@ -229,7 +229,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, err
 	}
 
-	// 纵深防御：凭证行的 tenant 必须与用户行的 tenant 一致，否则拒绝登录
+	// Defense in depth: the credential row's tenant must match the user row's tenant, otherwise reject login
 	if user.GetTenantId() != tenantID {
 		s.log.Errorf("tenant mismatch for user [%d]: credential tenant [%d] vs user tenant [%d]",
 			matchedUserID, tenantID, user.GetTenantId())
@@ -244,7 +244,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		DeviceId: req.DeviceId,
 	}
 
-	// 验证权限
+	// verify permissions
 	if err = s.resolveUserAuthority(ctx, user, tokenPayload); err != nil {
 		return nil, err
 	}
@@ -257,7 +257,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		user.Roles = roleCodes
 	}
 
-	// 生成令牌
+	// generate a token
 	accessToken, refreshToken, err := s.authenticator.CreateUserToken(ctx, req.GetClientType(), tokenPayload)
 	if err != nil {
 		return nil, err
@@ -272,20 +272,20 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	}, nil
 }
 
-// doGrantTypeRefreshToken 处理授权类型 - 刷新令牌
+// doGrantTypeRefreshToken handle grant type - refresh token
 func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")
 	}
 
-	// 首先验证刷新令牌——在任何数据库查询之前。
-	// user_id 和 jti 必须来自已验证的令牌绑定，而非请求体中不可信的输入。
+	// first verify the refresh token — before any database query.
+	// user_id and jti must come from the verified token binding, not from untrusted request-body input.
 	if err := s.authenticator.VerifyRefreshToken(ctx, req.GetClientType(), req.GetUserId(), req.GetJti(), req.GetRefreshToken()); err != nil {
 		s.log.Errorf("verify refresh token failed for user [%d]: [%s]", req.GetUserId(), err)
 		return nil, authenticationV1.ErrorIncorrectRefreshToken("invalid refresh token")
 	}
 
-	// 令牌验证通过后才加载用户信息
+	// load user info only after token verification succeeds
 	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: req.GetUserId(),
@@ -303,7 +303,7 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 		DeviceId: req.DeviceId,
 	}
 
-	// 解析用户权限信息
+	// resolve the user's permission information
 	err = s.resolveUserAuthority(ctx, user, tokenPayload)
 	if err != nil {
 		s.log.Errorf("resolve user [%d] authority failed [%s]", user.GetId(), err.Error())
@@ -318,7 +318,7 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 		user.Roles = roleCodes
 	}
 
-	// 生成令牌
+	// generate a token
 	accessToken, refreshToken, err := s.authenticator.CreateUserToken(ctx, req.GetClientType(), tokenPayload)
 	if err != nil {
 		return nil, authenticationV1.ErrorServiceUnavailable("generate token failed")
@@ -333,12 +333,12 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 	}, nil
 }
 
-// doGrantTypeClientCredentials 处理授权类型 - 客户端凭据
+// doGrantTypeClientCredentials handle grant type - client credentials
 func (s *AuthenticationService) doGrantTypeClientCredentials(_ context.Context, _ *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	return nil, authenticationV1.ErrorInvalidGrantType("invalid grant type")
 }
 
-// Logout 登出
+// Logout log out
 func (s *AuthenticationService) Logout(ctx context.Context, req *authenticationV1.LogoutRequest) (*emptypb.Empty, error) {
 	if err := s.authenticator.RevokeUserToken(ctx, req.GetClientType(), req.GetUserId()); err != nil {
 		return nil, err
@@ -347,7 +347,7 @@ func (s *AuthenticationService) Logout(ctx context.Context, req *authenticationV
 	return &emptypb.Empty{}, nil
 }
 
-// RegisterUser 注册用户
+// RegisterUser register a user
 func (s *AuthenticationService) RegisterUser(ctx context.Context, req *authenticationV1.RegisterUserRequest) (resp *authenticationV1.RegisterUserResponse, err error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")
@@ -369,14 +369,14 @@ func (s *AuthenticationService) RegisterUser(ctx context.Context, req *authentic
 		}
 	}
 
-	// 用户和凭证创建必须在同一事务中，避免凭证创建失败时产生孤立用户行
+	// user and credential creation must be in the same transaction, to avoid orphaned user rows when credential creation fails
 	tx, err := s.userRepo.BeginTx(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { s.userRepo.FinishTx(tx, err) }()
 
-	// 查找租户的管理员角色，分配给新注册用户（否则用户无角色将无法登录）
+	// find the tenant's admin role and assign it to the newly registered user (without a role the user cannot log in)
 	var roleID *uint32
 	if tenantId != nil {
 		tenantRole, roleErr := s.roleRepo.GetTenantRoleByCode(ctx, *tenantId, constants.TenantAdminRoleCode)
@@ -421,9 +421,9 @@ func (s *AuthenticationService) RegisterUser(ctx context.Context, req *authentic
 	}, nil
 }
 
-// RefreshToken 刷新令牌
+// RefreshToken refresh a token
 func (s *AuthenticationService) RefreshToken(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
-	// 校验授权类型
+	// validate the grant type
 	if req.GetGrantType() != authenticationV1.GrantType_refresh_token {
 		return nil, authenticationV1.ErrorInvalidGrantType("invalid grant type")
 	}
@@ -431,7 +431,7 @@ func (s *AuthenticationService) RefreshToken(ctx context.Context, req *authentic
 	return s.doGrantTypeRefreshToken(ctx, req)
 }
 
-// ValidateToken 验证令牌
+// ValidateToken validate a token
 func (s *AuthenticationService) ValidateToken(ctx context.Context, req *authenticationV1.ValidateTokenRequest) (*authenticationV1.ValidateTokenResponse, error) {
 	return s.authenticator.Authenticate(ctx, req)
 }
@@ -477,15 +477,15 @@ func (s *AuthenticationService) RevokeTokenById(ctx context.Context, req *authen
 	return &emptypb.Empty{}, nil
 }
 
-// WhoAmI 返回当前已认证调用者的身份信息。
-// 身份从 viewer 上下文中解析，不接受客户端传入的任何标识，避免越权查询他人身份。
+// WhoAmI return the identity information of the currently authenticated caller.
+// the identity is resolved from the viewer context; no client-supplied identifiers are accepted, to avoid unauthorized lookup of others' identities.
 func (s *AuthenticationService) WhoAmI(ctx context.Context, _ *emptypb.Empty) (*authenticationV1.WhoAmIResponse, error) {
 	userID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return nil, authenticationV1.ErrorUnauthorized("missing authentication context")
 	}
 
-	// 通过 viewer 上下文中的 user_id 查询当前用户，取其用户名
+	// query the current user by the user_id in the viewer context and take its username
 	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: userID,

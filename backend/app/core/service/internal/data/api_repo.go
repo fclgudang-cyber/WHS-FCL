@@ -143,7 +143,7 @@ func (r *ApiRepo) Get(ctx context.Context, req *permissionV1.GetApiRequest) (*pe
 	return dto, err
 }
 
-// GetApiByEndpoint 根据路径和方法获取API资源
+// GetApiByEndpoint Get API resources by path and method
 func (r *ApiRepo) GetApiByEndpoint(ctx context.Context, path, method string) (*permissionV1.Api, error) {
 	if path == "" || method == "" {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -168,7 +168,7 @@ func (r *ApiRepo) GetApiByEndpoint(ctx context.Context, path, method string) (*p
 	return r.mapper.ToDTO(entity), nil
 }
 
-// GetApiByIDs 根据ID列表获取API资源
+// GetApiByIDs Get API resources by ID list
 func (r *ApiRepo) GetApiByIDs(ctx context.Context, ids []uint32) ([]*permissionV1.Api, error) {
 	if len(ids) == 0 {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -258,7 +258,7 @@ func (r *ApiRepo) Update(ctx context.Context, req *permissionV1.UpdateApiRequest
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -273,7 +273,7 @@ func (r *ApiRepo) Update(ctx context.Context, req *permissionV1.UpdateApiRequest
 	}
 
 	builder := r.entClient.Client().Debug().Api.Update()
-	// 租户作用域：仅更新本租户 API，避免跨租户改他人数据（按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's APIs to avoid modifying other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(api.TenantIDEQ(tid))
 	}
@@ -290,7 +290,7 @@ func (r *ApiRepo) Update(ctx context.Context, req *permissionV1.UpdateApiRequest
 				SetNillableScope(r.scopeConverter.ToEntity(req.Data.Scope)).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -309,7 +309,7 @@ func (r *ApiRepo) Delete(ctx context.Context, req *permissionV1.DeleteApiRequest
 	}
 
 	builder := r.entClient.Client().Debug().Api.Delete()
-	// 租户作用域：仅删除本租户 API，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's APIs to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(api.TenantIDEQ(tid))
 	}
@@ -325,7 +325,7 @@ func (r *ApiRepo) Delete(ctx context.Context, req *permissionV1.DeleteApiRequest
 	return nil
 }
 
-// Truncate 清空表数据
+// Truncate Clear table data
 func (r *ApiRepo) Truncate(ctx context.Context) error {
 	if _, err := r.entClient.Client().Api.Delete().Exec(ctx); err != nil {
 		r.log.Errorf("failed to truncate apis table: %s", err.Error())

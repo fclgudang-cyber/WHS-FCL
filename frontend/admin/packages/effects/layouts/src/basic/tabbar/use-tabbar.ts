@@ -60,7 +60,7 @@ export function useTabbar() {
   );
 
   /**
-   * 初始化固定标签页
+   * Initialize pinned tabs
    */
   const initAffixTabs = () => {
     const affixTabs = filterTree(router.getRoutes(), (route) => {
@@ -69,12 +69,12 @@ export function useTabbar() {
     tabbarStore.setAffixTabs(affixTabs);
   };
 
-  // 点击tab,跳转路由
+  // Clicking a tab navigates the route
   const handleClick = (key: string) => {
     router.push(key);
   };
 
-  // 关闭tab
+  // Close a tab
   const handleClose = async (key: string) => {
     await closeTabByKey(key);
   };

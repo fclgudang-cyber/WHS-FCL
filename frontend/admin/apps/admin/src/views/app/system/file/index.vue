@@ -27,11 +27,11 @@ import TableExportButton from '#/components/TableExportButton.vue';
 import FileDrawer from './file-drawer.vue';
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Controls whether the form shows the collapse button
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when pressing Enter
   submitOnEnter: true,
   schema: [
     {
@@ -117,12 +117,12 @@ const exportFetcher = (page: number, pageSize: number) =>
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
 const [Drawer] = useVbenDrawer({
-  // 连接抽离的组件
+  // Connect the extracted component
   connectedComponent: FileDrawer,
 
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      // 关闭时，重载表格数据
+      // Reload grid data when closed
       gridApi.reload();
     }
   },
@@ -138,7 +138,7 @@ async function handleUploadFile(options: any) {
       file,
       'post',
       (progressEvent: any) => {
-        // 上传进度：axios progressEvent 提供已上传/总量，换算成 antd Upload 要求的 { percent }
+        // Upload progress: axios progressEvent provides loaded/total; convert to the { percent } required by antd Upload
         if (
           onProgress &&
           progressEvent &&
@@ -151,7 +151,7 @@ async function handleUploadFile(options: any) {
           try {
             onProgress({ percent });
           } catch {
-            // 忽略回调内错误
+            // Ignore errors inside the callback
           }
         }
       },
@@ -201,7 +201,7 @@ async function handleDelete(row: any) {
   }
 }
 
-/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* Action column descriptors: edit inline, delete via Popconfirm confirmation (≤3 all inline; the pattern is applied uniformly by TableActions) */
 function buildRowActions(): TableAction[] {
   return [
     {

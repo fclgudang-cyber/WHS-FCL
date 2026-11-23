@@ -98,7 +98,7 @@ func (r *InternalMessageRepo) List(ctx context.Context, req *paginationV1.Paging
 	}
 
 	builder := r.entClient.Client().InternalMessage.Query()
-	// 租户作用域：仅查询本租户站内消息，避免跨租户读他人消息（按 hasTenant 条件加）
+	// Tenant scope: only query the current tenant's internal messages to avoid reading other tenants' messages (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(internalmessage.TenantIDEQ(tid))
 	}
@@ -134,7 +134,7 @@ func (r *InternalMessageRepo) Get(ctx context.Context, req *internalMessageV1.Ge
 	}
 
 	builder := r.entClient.Client().InternalMessage.Query()
-	// 租户作用域：仅查询本租户站内消息，避免跨租户读他人消息（按 hasTenant 条件加）
+	// Tenant scope: only query the current tenant's internal messages to avoid reading other tenants' messages (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(internalmessage.TenantIDEQ(tid))
 	}
@@ -189,7 +189,7 @@ func (r *InternalMessageRepo) Update(ctx context.Context, req *internalMessageV1
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -222,7 +222,7 @@ func (r *InternalMessageRepo) Update(ctx context.Context, req *internalMessageV1
 				SetNillableType(r.typeConverter.ToEntity(req.Data.Type)).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -240,7 +240,7 @@ func (r *InternalMessageRepo) Delete(ctx context.Context, id uint32) (err error)
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 主删除与收件人级联清理必须在同一事务内，避免中途失败留下悬空收件人行
+	// The main delete and recipient cascade must be in the same transaction to avoid dangling recipient rows on partial failure
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {

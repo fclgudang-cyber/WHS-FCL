@@ -14,15 +14,15 @@ import (
 )
 
 const (
-	// contactCodeKeyTTL 验证码会话存活时长。
+	// contactCodeKeyTTL Lifetime of a verification code session.
 	contactCodeKeyTTL = 10 * time.Minute
 
-	// contactCodeKeyFormat 验证码会话键。对目标（手机号/邮箱）做 sha256，
-	// 避免明文联系方式落入 redis 键。
+	// contactCodeKeyFormat Verification code session key. sha256 the target (phone/email)
+	// to avoid storing the plaintext contact in the Redis key.
 	contactCodeKeyFormat = ProjectPrefix + "cc:%s"
 )
 
-// ContactCodeCache 存储联系方式验证码会话。
+// ContactCodeCache Stores contact verification code sessions.
 type ContactCodeCache struct {
 	log *log.Helper
 	rdb *redis.Client
@@ -40,12 +40,12 @@ func (c *ContactCodeCache) makeKey(dest string) string {
 	return fmt.Sprintf(contactCodeKeyFormat, hex.EncodeToString(sum[:]))
 }
 
-// Store 写入验证码会话，TTL 固定 contactCodeKeyTTL。
+// Store Write a verification code session with a fixed TTL of contactCodeKeyTTL.
 func (c *ContactCodeCache) Store(ctx context.Context, dest, code string) error {
 	return c.rdb.Set(ctx, c.makeKey(dest), code, contactCodeKeyTTL).Err()
 }
 
-// Verify 校验验证码。命中即删除（单次使用）；未命中或不存在返回 false。
+// Verify Check the verification code. Delete on a match (single use); return false on mismatch or absence.
 func (c *ContactCodeCache) Verify(ctx context.Context, dest, code string) bool {
 	key := c.makeKey(dest)
 	stored, err := c.rdb.Get(ctx, key).Result()
@@ -56,7 +56,7 @@ func (c *ContactCodeCache) Verify(ctx context.Context, dest, code string) bool {
 		c.log.Error(err)
 		return false
 	}
-	// 无论是否匹配，会话一次性消费。
+	// The session is consumed once regardless of a match.
 	_ = c.rdb.Del(ctx, key).Err()
 	return stored == code
 }

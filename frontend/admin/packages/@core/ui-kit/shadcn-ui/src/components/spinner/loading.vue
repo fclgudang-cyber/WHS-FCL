@@ -6,17 +6,17 @@ import { cn } from '@vben-core/shared/utils';
 interface Props {
   class?: string;
   /**
-   * @zh_CN 最小加载时间
+   * @zh_CN Minimum loading time
    * @en_US Minimum loading time
    */
   minLoadingTime?: number;
 
   /**
-   * @zh_CN loading状态开启
+   * @zh_CN Whether the loading state is enabled
    */
   spinning?: boolean;
   /**
-   * @zh_CN 文字
+   * @zh_CN Text
    */
   text?: string;
 }

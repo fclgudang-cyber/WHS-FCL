@@ -12,8 +12,8 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockLotService 批次服务（只读）：批次余量与效期状态由仓储从 move lines
-// 聚合推导（记录式批次/效期，批次仅在收货 Validate 时经 get-or-create 登记）。
+// StockLotService lot service (read-only): lot balance and expiry status are derived by the repository from move lines
+// derived by aggregation (record-style lot/expiry; lots are only registered via get-or-create at receipt Validate).
 type StockLotService struct {
 	inventoryV1.UnimplementedStockLotServiceServer
 
@@ -31,7 +31,7 @@ func NewStockLotService(
 	}
 }
 
-// List 批次库存列表（含剩余数量与效期状态；skuCode/lotStatus 过滤）。
+// List list lot inventory (with remaining quantity and expiry status; filtered by skuCode/lotStatus).
 func (s *StockLotService) List(ctx context.Context, req *paginationV1.PagingRequest) (*inventoryV1.ListStockLotResponse, error) {
 	return s.stockLotRepo.List(ctx, req)
 }

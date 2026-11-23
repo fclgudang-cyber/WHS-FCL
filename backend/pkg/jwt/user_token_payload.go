@@ -15,28 +15,28 @@ import (
 )
 
 const (
-	ClaimFieldUserName  = authn.ClaimFieldSubject // 用户名
-	ClaimFieldUserID    = "uid"                   // 用户 ID
-	ClaimFieldTenantID  = "tid"                   // 租户 ID
-	ClaimFieldClientID  = "cid"                   // 客户端 ID
-	ClaimFieldDeviceID  = "did"                   // 设备 ID
-	ClaimFieldRoleCodes = "roc"                   // 角色码列表
-	ClaimFieldDataScope = "ds"                    // 数据范围
-	ClaimFieldOrgUnitID = "ouid"                  // 组织单元 ID
+	ClaimFieldUserName  = authn.ClaimFieldSubject // username
+	ClaimFieldUserID    = "uid"                   // user ID
+	ClaimFieldTenantID  = "tid"                   // tenant ID
+	ClaimFieldClientID  = "cid"                   // client ID
+	ClaimFieldDeviceID  = "did"                   // device ID
+	ClaimFieldRoleCodes = "roc"                   // role codes
+	ClaimFieldDataScope = "ds"                    // data scope
+	ClaimFieldOrgUnitID = "ouid"                  // org unit ID
 )
 
 const (
-	// defaultTokenLeeway 令牌时间容差，防止因时间不同步导致的验证失败
+	// defaultTokenLeeway token time tolerance to avoid validation failures caused by clock skew
 	defaultTokenLeeway = 60 * time.Second
 
-	// DefaultTokenExpiration 默认令牌过期时间：2 小时
+	// DefaultTokenExpiration default token expiration: 2 hours
 	DefaultTokenExpiration = 2 * time.Hour
 
-	// DefaultRefreshTokenExpiration 默认刷新令牌过期时间：7 天
+	// DefaultRefreshTokenExpiration default refresh token expiration: 7 days
 	DefaultRefreshTokenExpiration = 7 * 24 * time.Hour
 )
 
-// NewUserTokenPayload 创建用户令牌
+// NewUserTokenPayload creates a user token
 func NewUserTokenPayload(
 	username string,
 	userID uint32,
@@ -59,7 +59,7 @@ func NewUserTokenPayload(
 	}
 }
 
-// NewUserTokenAuthClaims 创建用户令牌认证声明
+// NewUserTokenAuthClaims creates user token authentication claims
 func NewUserTokenAuthClaims(
 	tokenPayload *authenticationV1.UserTokenPayload,
 	expirationTime *time.Time,
@@ -99,7 +99,7 @@ func NewUserTokenAuthClaims(
 	return &authClaims
 }
 
-// NewUserTokenPayloadWithClaims 从认证声明创建用户令牌
+// NewUserTokenPayloadWithClaims creates a user token from authentication claims
 func NewUserTokenPayloadWithClaims(claims *authn.AuthClaims) (*authenticationV1.UserTokenPayload, error) {
 	payload := &authenticationV1.UserTokenPayload{}
 
@@ -181,7 +181,7 @@ func NewUserTokenPayloadWithClaims(claims *authn.AuthClaims) (*authenticationV1.
 	return payload, nil
 }
 
-// NewUserTokenPayloadWithJwtMapClaims 从 JWT MapClaims 创建用户令牌
+// NewUserTokenPayloadWithJwtMapClaims creates a user token from JWT MapClaims
 func NewUserTokenPayloadWithJwtMapClaims(claims jwt.MapClaims) (*authenticationV1.UserTokenPayload, error) {
 	payload := &authenticationV1.UserTokenPayload{}
 
@@ -193,10 +193,12 @@ func NewUserTokenPayloadWithJwtMapClaims(claims jwt.MapClaims) (*authenticationV
 		payload.Username = trans.Ptr(sub)
 	}
 
-	// 注意：本函数会被审计日志中间件的 extractAuthToken 调用，而那里仅解析 token
-	// 不做签名校验。攻击者可构造签名错误但结构合法的恶意 token，若 claims 值类型
-	// 不符（如把数字字段填成字符串），裸类型断言会 panic，导致中间件崩溃。
-	// 因此所有断言必须用 ,ok 形式，类型不符时跳过该字段而不是 panic。
+	// Note: this function is called by the audit logging middleware's extractAuthToken,
+	// which only parses the token without verifying its signature. An attacker can craft a
+	// malicious token with an invalid signature but valid structure; if a claim's value type
+	// is wrong (e.g., a numeric field filled with a string), a bare type assertion would
+	// panic and crash the middleware. Therefore all assertions must use the ,ok form and
+	// skip a field on type mismatch instead of panicking.
 	if userId, ok := claims[ClaimFieldUserID].(float64); ok {
 		payload.UserId = uint32(userId)
 	}
@@ -244,7 +246,7 @@ func NewUserTokenPayloadWithJwtMapClaims(claims jwt.MapClaims) (*authenticationV
 	return payload, nil
 }
 
-// IsTokenExpired 检查令牌是否过期
+// IsTokenExpired checks whether a token has expired
 func IsTokenExpired(claims *authn.AuthClaims) bool {
 	if claims == nil {
 		return true
@@ -252,7 +254,7 @@ func IsTokenExpired(claims *authn.AuthClaims) bool {
 
 	exp, _ := claims.GetExpirationTime()
 	if exp == nil {
-		// 没有 exp 声明时不认为是过期（按原逻辑）
+		// Without an exp claim, the token is not considered expired (preserves original behavior)
 		return false
 	}
 
@@ -260,7 +262,7 @@ func IsTokenExpired(claims *authn.AuthClaims) bool {
 	return now.After(exp.Time.UTC().Add(defaultTokenLeeway))
 }
 
-// IsTokenNotValidYet 检查令牌是否未生效
+// IsTokenNotValidYet checks whether a token is not yet valid
 func IsTokenNotValidYet(claims *authn.AuthClaims) bool {
 	if claims == nil {
 		return true
@@ -268,7 +270,7 @@ func IsTokenNotValidYet(claims *authn.AuthClaims) bool {
 
 	nbf, _ := claims.GetNotBefore()
 	if nbf == nil {
-		// 没有 nbf 声明时不认为是未生效
+		// Without an nbf claim, the token is not considered not-yet-valid
 		return false
 	}
 

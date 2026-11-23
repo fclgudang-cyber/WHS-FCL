@@ -5,9 +5,9 @@ import { createLowlight } from 'lowlight';
 type LowlightInstance = ReturnType<typeof createLowlight>;
 
 /**
- * 自定义 CodeBlock 扩展
- * - 添加 data-language 属性以便 CSS 和 JS 识别
- * - 使用 NodeView 渲染语言选择器
+ * Custom CodeBlock extension
+ * - Adds a data-language attribute for CSS and JS recognition
+ * - Renders the language selector with a NodeView
  */
 export function createCustomCodeBlock(lowlight: LowlightInstance) {
   return CodeBlockLowlight.extend({
@@ -41,7 +41,7 @@ export function createCustomCodeBlock(lowlight: LowlightInstance) {
         dom.dataset.language = node.attrs.language || 'javascript';
         dom.className = `language-${node.attrs.language || 'javascript'}`;
 
-        // 语言选择器容器
+        // Language selector container
         const selectorWrapper = document.createElement('div');
         selectorWrapper.className = 'code-block-language-selector';
         selectorWrapper.contentEditable = 'false';

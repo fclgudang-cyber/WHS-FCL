@@ -18,7 +18,7 @@ import { queryClient } from '#/plugins/vue-query';
 const t = i18n.global.t;
 
 // ==============================
-// 权限审计日志
+// Permission audit log
 // ==============================
 
 export function useListPermissionAuditLogs(
@@ -58,7 +58,7 @@ export function useGetPermissionAuditLog(
 }
 
 // ==============================
-// 权限审计日志枚举与工具函数
+// Permission audit log enums and utility functions
 // ==============================
 
 export const permissionAuditLogActionList = computed(() => [

@@ -17,18 +17,18 @@ import (
 )
 
 func TestUserTokenCache_BasicOperations(t *testing.T) {
-	// 启动内存 redis
+	// start an in-memory Redis
 	mr, err := miniredis.Run()
 	assert.NoError(t, err)
 	defer mr.Close()
 
-	// 构造 redis client
+	// construct a Redis client
 	rdb := redis.NewClient(&redis.Options{
 		Addr: mr.Addr(),
 	})
 	ctx := context.Background()
 
-	// 最小 bootstrap cfg，用于构造 logger/context
+	// minimal bootstrap cfg for constructing a logger/context
 	cfg := &conf.Bootstrap{
 		Server: &conf.Server{
 			Rest: &conf.Server_REST{
@@ -48,23 +48,23 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	}
 	bctx := bootstrap.NewContextWithParam(ctx, &conf.AppInfo{}, cfg, log.DefaultLogger)
 
-	// 使用当前构造函数
+	// use the current constructor
 	repo := NewUserTokenCache(bctx, rdb)
 	assert.NotNil(t, repo)
 
 	clientType := authenticationV1.ClientType_app
 	var userId uint32 = 123
 
-	// 用于接收验证结果，避免重复短声明导致重定义
+	// used to receive the verification result, avoiding redeclaration from repeated short declarations
 	var valid bool
 
-	// access token 流程：使用 jti 作为字段名
+	// access token flow: use jti as the field name
 	jtiAccess := "jti-1"
 	accessValue := "access_token_1"
 	err = repo.AddAccessToken(ctx, clientType, userId, jtiAccess, accessValue, 0)
 	assert.NoError(t, err)
 
-	// 注意：IsValidAccessToken 目前检查的是字段是否存在，因此传入 jti
+	// Note: IsValidAccessToken currently checks field existence, so pass jti
 	valid, err = repo.IsValidAccessToken(ctx, clientType, userId, jtiAccess, accessValue)
 	assert.NoError(t, err)
 	assert.True(t, valid)
@@ -72,7 +72,7 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	tokens := repo.GetAccessTokens(ctx, clientType, userId)
 	assert.Contains(t, tokens, accessValue)
 
-	// 删除（同样以 jti 作为字段）
+	// delete (also using jti as the field)
 	err = repo.RevokeAccessToken(ctx, clientType, userId, jtiAccess)
 	assert.NoError(t, err)
 
@@ -80,12 +80,12 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, valid)
 
-	// refresh token 流程：使用 jti 作为字段名
+	// refresh token flow: use jti as the field name
 	jtiRefresh := "rt-1"
 	refreshValue := "refresh_token_1"
 	err = repo.AddRefreshToken(ctx, clientType, userId, jtiRefresh, refreshValue, 0)
 	assert.NoError(t, err)
-	// 正确处理 IsValidRefreshToken 的 (bool, error) 返回值
+	// correctly handle the (bool, error) return of IsValidRefreshToken
 	valid, err = repo.IsValidRefreshToken(ctx, clientType, userId, jtiRefresh, refreshValue)
 	assert.NoError(t, err)
 	assert.True(t, valid)
@@ -98,7 +98,7 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, valid)
 
-	// 黑名单（blocked token）流程
+	// blacklist (blocked token) flow
 	blockJti := "jti-block"
 	err = repo.AddBlockedAccessToken(ctx, blockJti, "test-reason", 0)
 	assert.NoError(t, err)
@@ -108,12 +108,12 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, repo.IsBlockedAccessToken(ctx, blockJti))
 
-	// RevokeToken（清空用户所有 token），使用 AddTokenPair 添加一对
+	// RevokeToken (clear all of a user's tokens); use AddTokenPair to add a pair
 	pairJti := "pair-1"
 	err = repo.AddTokenPair(ctx, clientType, userId, pairJti, "access2", "refresh2", 0, 0)
 	assert.NoError(t, err)
 
-	// 确认已加入
+	// confirm it has been added
 	valid, err = repo.IsValidAccessToken(ctx, clientType, userId, pairJti, "access2")
 	assert.NoError(t, err)
 	assert.True(t, valid)
@@ -122,14 +122,14 @@ func TestUserTokenCache_BasicOperations(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, valid)
 
-	// 清空所有 token
+	// clear all tokens
 	err = repo.RevokeToken(ctx, clientType, userId)
 	assert.NoError(t, err)
-	// 确认为空
+	// confirm it is empty
 	assert.Empty(t, repo.GetAccessTokens(ctx, clientType, userId))
 	assert.Empty(t, repo.GetRefreshTokens(ctx, clientType, userId))
 
-	// 额外：确认过期设置不会导致 panic（safety check）
+	// extra: confirm that setting expiry does not cause a panic (safety check)
 	_ = repo.AddBlockedAccessToken(ctx, "tmp-jti", "r", 50*time.Millisecond)
 }
 
@@ -160,39 +160,39 @@ func TestUserTokenCache_VerifyAndRevokeTokenPair(t *testing.T) {
 	atVal := "access_atomic"
 	rtVal := "refresh_atomic"
 
-	// 添加令牌对
+	// add a token pair
 	err = repo.AddTokenPair(ctx, clientType, userId, jti, atVal, rtVal, 0, 0)
 	assert.NoError(t, err)
 
-	// 第一次原子验证并吊销：应成功
+	// first atomic verify-and-revoke: should succeed
 	valid, err := repo.VerifyAndRevokeTokenPair(ctx, clientType, userId, jti, rtVal)
 	assert.NoError(t, err)
-	assert.True(t, valid, "第一次验证应成功")
+	assert.True(t, valid, "First verification should succeed")
 
-	// 验证旧令牌对已被删除
+	// verify the old token pair was deleted
 	valid, err = repo.IsValidAccessToken(ctx, clientType, userId, jti, atVal)
 	assert.NoError(t, err)
-	assert.False(t, valid, "旧 Access Token 应已被删除")
+	assert.False(t, valid, "Old access token should have been deleted")
 
 	valid, err = repo.IsValidRefreshToken(ctx, clientType, userId, jti, rtVal)
 	assert.NoError(t, err)
-	assert.False(t, valid, "旧 Refresh Token 应已被删除")
+	assert.False(t, valid, "Old refresh token should have been deleted")
 
-	// 第二次原子验证：应失败（已被吊销）
+	// second atomic verify: should fail (already revoked)
 	valid, err = repo.VerifyAndRevokeTokenPair(ctx, clientType, userId, jti, rtVal)
 	assert.NoError(t, err)
-	assert.False(t, valid, "已吊销的 token 不应再次通过验证")
+	assert.False(t, valid, "A revoked token should not pass verification again")
 
-	// 测试值不匹配的情况
+	// case where the value does not match
 	err = repo.AddTokenPair(ctx, clientType, userId, jti, atVal, rtVal, 0, 0)
 	assert.NoError(t, err)
 
 	valid, err = repo.VerifyAndRevokeTokenPair(ctx, clientType, userId, jti, "wrong_token")
 	assert.NoError(t, err)
-	assert.False(t, valid, "值不匹配时验证应失败")
+	assert.False(t, valid, "Verification should fail when values do not match")
 
-	// 验证令牌未被删除（因为验证失败了）
+	// verify the token was not deleted (because verification failed)
 	valid, err = repo.IsValidRefreshToken(ctx, clientType, userId, jti, rtVal)
 	assert.NoError(t, err)
-	assert.True(t, valid, "验证失败时不应删除令牌")
+	assert.True(t, valid, "Tokens should not be deleted when verification fails")
 }

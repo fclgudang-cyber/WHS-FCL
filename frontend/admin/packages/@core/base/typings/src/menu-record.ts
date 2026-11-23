@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { Component } from 'vue';
 
 /**
- * 扩展路由原始对象
+ * Extended route raw object
  */
 type ExRouteRecordRaw = {
   parent?: string;
@@ -13,62 +13,62 @@ type ExRouteRecordRaw = {
 
 interface MenuRecordBadgeRaw {
   /**
-   * 徽标
+   * Badge
    */
   badge?: string;
   /**
-   * 徽标类型
+   * Badge type
    */
   badgeType?: 'dot' | 'normal';
   /**
-   * 徽标颜色
+   * Badge color
    */
   badgeVariants?: 'destructive' | 'primary' | string;
 }
 
 /**
- * 菜单原始对象
+ * Menu raw object
  */
 interface MenuRecordRaw extends MenuRecordBadgeRaw {
   /**
-   * 激活时的图标名
+   * Icon name when active
    */
   activeIcon?: string;
   /**
-   * 子菜单
+   * Submenu
    */
   children?: MenuRecordRaw[];
   /**
-   * 是否禁用菜单
+   * Whether the menu is disabled
    * @default false
    */
   disabled?: boolean;
   /**
-   * 图标名
+   * Icon name
    */
   icon?: Component | string;
   /**
-   * 菜单名
+   * Menu name
    */
   name: string;
   /**
-   * 排序号
+   * Sort number
    */
   order?: number;
   /**
-   * 父级路径
+   * Parent path
    */
   parent?: string;
   /**
-   * 所有父级路径
+   * All parent paths
    */
   parents?: string[];
   /**
-   * 菜单路径，唯一，可当作key
+   * Menu path, unique, can be used as a key
    */
   path: string;
   /**
-   * 是否显示菜单
+   * Whether to show the menu
    * @default true
    */
   show?: boolean;

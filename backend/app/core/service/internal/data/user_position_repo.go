@@ -33,7 +33,7 @@ func NewUserPositionRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*e
 	}
 }
 
-// CleanRelationsByUserID 删除用户的所有岗位关联
+// CleanRelationsByUserID delete all position associations of a user
 func (r *UserPositionRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx, userID uint32) error {
 	if userID == 0 {
 		return nil
@@ -50,7 +50,7 @@ func (r *UserPositionRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.T
 	return nil
 }
 
-// CleanRelationsByUserIDs 删除多个用户的所有岗位关联
+// CleanRelationsByUserIDs delete all position associations of multiple users
 func (r *UserPositionRepo) CleanRelationsByUserIDs(ctx context.Context, tx *ent.Tx, userIDs []uint32) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -67,7 +67,7 @@ func (r *UserPositionRepo) CleanRelationsByUserIDs(ctx context.Context, tx *ent.
 	return nil
 }
 
-// CleanRelationsByPositionID 删除岗位的所有用户关联
+// CleanRelationsByPositionID delete all user associations of a position
 func (r *UserPositionRepo) CleanRelationsByPositionID(ctx context.Context, tx *ent.Tx, positionID uint32) error {
 	if positionID == 0 {
 		return nil
@@ -84,7 +84,7 @@ func (r *UserPositionRepo) CleanRelationsByPositionID(ctx context.Context, tx *e
 	return nil
 }
 
-// CleanRelationsByPositionIDs 删除多个岗位的所有用户关联
+// CleanRelationsByPositionIDs delete all user associations of multiple positions
 func (r *UserPositionRepo) CleanRelationsByPositionIDs(ctx context.Context, tx *ent.Tx, positionIDs []uint32) error {
 	if len(positionIDs) == 0 {
 		return nil
@@ -101,7 +101,7 @@ func (r *UserPositionRepo) CleanRelationsByPositionIDs(ctx context.Context, tx *
 	return nil
 }
 
-// RemovePositionsFromUser 从用户移除岗位
+// RemovePositionsFromUser remove positions from a user
 func (r *UserPositionRepo) RemovePositionsFromUser(ctx context.Context, userID uint32, positionIDs []uint32) error {
 	if len(positionIDs) == 0 || userID == 0 {
 		return nil
@@ -154,7 +154,7 @@ func (r *UserPositionRepo) AssignUserPosition(
 	return nil
 }
 
-// AssignUserPositions 分配岗位给用户
+// AssignUserPositions assign positions to a user
 func (r *UserPositionRepo) AssignUserPositions(
 	ctx context.Context, tx *ent.Tx,
 	userID uint32,
@@ -166,7 +166,7 @@ func (r *UserPositionRepo) AssignUserPositions(
 
 	var err error
 
-	// 删除该用户的所有旧关联
+	// delete all old associations of the user
 	if err = r.CleanRelationsByUserID(ctx, tx, userID); err != nil {
 		return identityV1.ErrorInternalServerError("clean old user positions failed")
 	}
@@ -203,7 +203,7 @@ func (r *UserPositionRepo) AssignUserPositions(
 	return nil
 }
 
-// ListPositionIDs 获取用户的岗位ID列表
+// ListPositionIDs get a user's position IDs
 func (r *UserPositionRepo) ListPositionIDs(ctx context.Context, userID uint32, excludeExpired bool) ([]uint32, error) {
 	if userID == 0 {
 		return []uint32{}, nil
@@ -238,7 +238,7 @@ func (r *UserPositionRepo) ListPositionIDs(ctx context.Context, userID uint32, e
 	return ids, nil
 }
 
-// ListUserIDs 获取岗位关联的用户ID列表
+// ListUserIDs get the user IDs associated with a position
 func (r *UserPositionRepo) ListUserIDs(ctx context.Context, positionID uint32, excludeExpired bool) ([]uint32, error) {
 	if positionID == 0 {
 		return []uint32{}, nil
@@ -273,7 +273,7 @@ func (r *UserPositionRepo) ListUserIDs(ctx context.Context, positionID uint32, e
 	return ids, nil
 }
 
-// ListUserIDsByPositionIDs 获取多个岗位关联的用户ID列表
+// ListUserIDsByPositionIDs get the user IDs associated with multiple positions
 func (r *UserPositionRepo) ListUserIDsByPositionIDs(ctx context.Context, positionIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	if len(positionIDs) == 0 {
 		return nil, nil

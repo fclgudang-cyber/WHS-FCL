@@ -1,9 +1,9 @@
 /**
- * ApiClient 单例
+ * ApiClient singleton
  *
- * 生成的代码提供了统一的 ApiClient，它通过 ClientTransport 接口发送请求。
- * 这里将已有的 requestApi（基于 axios 的 RequestClient）适配为 ClientTransport，
- * 保留 token 注入、错误拦截、自动刷新等全部已有逻辑。
+ * The generated code provides a unified ApiClient, which sends requests via the ClientTransport interface.
+ * Here we adapt the existing requestApi (an axios-based RequestClient) to ClientTransport,
+ * preserving all existing logic such as token injection, error interception, and automatic refresh.
  */
 import {
   type ClientTransport,
@@ -13,12 +13,12 @@ import { consumeCaptchaHeaders, requestApi } from '#/transport/rest';
 
 const transport: ClientTransport = {
   unary(path, method, body, _meta) {
-    // 消费登录前由 auth store 设置的验证码 Header（一次性，取后即清）
+    // Consume the captcha header set by the auth store before login (one-time; cleared after reading)
     const headers = consumeCaptchaHeaders() ?? undefined;
     return requestApi({ body, headers, method, path });
   },
   serverStream(path, _meta) {
-    // SSE 流由 transport/sse 模块独立管理，此处不应被调用
+    // SSE streams are managed independently by the transport/sse module and should not be called here
     throw new Error(`serverStream not supported via ApiClient: ${path}`);
   },
   byteStream(path, _meta) {

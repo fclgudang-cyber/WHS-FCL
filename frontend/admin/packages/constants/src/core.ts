@@ -1,5 +1,5 @@
 /**
- * @zh_CN 登录页面 url 地址
+ * @zh_CN Login page URL
  */
 export const LOGIN_PATH = '/auth/login';
 
@@ -15,7 +15,7 @@ export function normalizeHomePath(path?: string | null): string {
 }
 
 /**
- * @zh_CN 默认首页地址
+ * @zh_CN Default home page URL
  */
 export const DEFAULT_HOME_PATH = '/warehouse/dashboard';
 

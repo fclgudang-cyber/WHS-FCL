@@ -28,7 +28,7 @@ class FileUploader {
       },
     };
 
-    // 使用 request 方法代替 post 方法，避免类型推断问题
+    // Use the request method instead of post to avoid type inference issues
     return this.client.request(url, {
       method: 'POST',
       data: formData,

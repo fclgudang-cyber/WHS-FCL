@@ -49,7 +49,7 @@ async function viteLicensePlugin(
             const content = chunkContent.code;
             const updatedContent = `${copyrightText}${EOL}${content}`;
 
-            // 更新bundle
+            // Updatebundle
             (fileContent as OutputChunk).code = updatedContent;
           }
         }

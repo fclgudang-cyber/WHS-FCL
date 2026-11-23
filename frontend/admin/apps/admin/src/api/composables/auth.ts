@@ -14,7 +14,7 @@ import {
 import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
 
-// 供非 Vue 上下文使用的纯函数
+// Pure functions for use outside Vue context
 export async function login(request: authenticationservicev1_LoginRequest) {
   return apiClient.authenticationService.Login(request);
 }
@@ -35,7 +35,7 @@ export async function refreshToken(refreshToken: string) {
 }
 
 // ------------------------------
-// 登录（Mutation）
+// Login (Mutation)
 // ------------------------------
 export function useLogin(
   options?: UseMutationOptions<
@@ -51,7 +51,7 @@ export function useLogin(
 }
 
 // ------------------------------
-// 登录（Mutation - GET）
+// Login (Mutation - GET)
 // ------------------------------
 export const loginMutation = queryClient.getMutationCache().build(queryClient, {
   mutationKey: ['login'],
@@ -60,7 +60,7 @@ export const loginMutation = queryClient.getMutationCache().build(queryClient, {
 });
 
 // ------------------------------
-// 登出（Mutation）
+// Logout (Mutation)
 // ------------------------------
 export function useLogout(options?: UseMutationOptions<object, Error, object>) {
   return useMutation({
@@ -70,7 +70,7 @@ export function useLogout(options?: UseMutationOptions<object, Error, object>) {
 }
 
 // ------------------------------
-// 登出（Mutation - GET）
+// Logout (Mutation - GET)
 // ------------------------------
 export const logoutMutation = queryClient
   .getMutationCache()
@@ -83,7 +83,7 @@ export const logoutMutation = queryClient
 
 // ------------------------------
 // ------------------------------
-// 刷新 Token（Mutation）
+// Refresh token (Mutation)
 // ------------------------------
 export function useRefreshToken(
   options?: UseMutationOptions<
@@ -99,7 +99,7 @@ export function useRefreshToken(
 }
 
 // ------------------------------
-// 刷新 Token（Mutation - GET）
+// Refresh token (Mutation - GET)
 // ------------------------------
 export const refreshTokenMutation = queryClient
   .getMutationCache()
@@ -110,7 +110,7 @@ export const refreshTokenMutation = queryClient
   });
 
 // ------------------------------
-// 获取验证码（Query - GET）
+// Get captcha (Query - GET)
 // ------------------------------
 export function useGenerateCaptcha(
   options?: UseQueryOptions<
@@ -126,7 +126,7 @@ export function useGenerateCaptcha(
 }
 
 // ==============================================
-// 获取验证码 【给 Store / 外部调用】不用 Hook 的方式
+// Get captcha [for Store / external calls] non-hook version
 // ==============================================
 export async function fetchGenerateCaptcha() {
   return queryClient.fetchQuery({

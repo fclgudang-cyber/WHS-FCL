@@ -6,7 +6,7 @@ import { AuthPageLayout } from '#/layouts';
 import { $t } from '#/locales';
 import Login from '#/views/_core/authentication/login.vue';
 
-/** 全局404页面 */
+/** Global 404 page */
 const fallbackNotFoundRoute: RouteRecordRaw = {
   component: () => import('#/views/_core/fallback/not-found.vue'),
   meta: {
@@ -19,7 +19,7 @@ const fallbackNotFoundRoute: RouteRecordRaw = {
   path: '/:path(.*)*',
 };
 
-/** 基本路由，这些路由是必须存在的 */
+/** Core routes, which must exist */
 const coreRoutes: RouteRecordRaw[] = [
   {
     meta: {

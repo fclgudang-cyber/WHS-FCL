@@ -135,14 +135,14 @@ func (r *OrgUnitRepo) List(ctx context.Context, req *paginationV1.PagingRequest)
 		return sortI < sortJ
 	})
 
-	// 转换所有实体为 DTO
+	// Convert all entities to DTOs
 	dtos := make([]*identityV1.OrgUnit, 0, len(entities))
 	for _, entity := range entities {
 		dto := r.mapper.ToDTO(entity)
 		dtos = append(dtos, dto)
 	}
 
-	// 构建树形结构
+	// Build the tree structure
 	dtos = pagination.BuildTree(
 		dtos,
 		func(node *identityV1.OrgUnit) *uint32 { return node.Id },
@@ -194,7 +194,7 @@ func (r *OrgUnitRepo) Get(ctx context.Context, req *identityV1.GetOrgUnitRequest
 	return dto, err
 }
 
-// ListOrgUnitsByIds 通过多个ID获取组织列表
+// ListOrgUnitsByIds Get org units by multiple IDs
 func (r *OrgUnitRepo) ListOrgUnitsByIds(ctx context.Context, ids []uint32) ([]*identityV1.OrgUnit, error) {
 	if len(ids) == 0 {
 		return []*identityV1.OrgUnit{}, nil
@@ -300,7 +300,7 @@ func (r *OrgUnitRepo) Update(ctx context.Context, req *identityV1.UpdateOrgUnitR
 		return identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -351,7 +351,7 @@ func (r *OrgUnitRepo) Update(ctx context.Context, req *identityV1.UpdateOrgUnitR
 				SetNillableContactUserID(req.Data.ContactUserId).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

@@ -12,7 +12,7 @@ import (
 	purchaseV1 "github.com/Mikdad-Force/Ghost/api/gen/go/purchase/service/v1"
 )
 
-// PurchaseService 到货通知单（PDA 手持端转发）：扫码查单 + 收货 + 上架。
+// PurchaseService purchase arrival notices (PDA handheld forwarding): scan to look up orders + receive + putaway.
 type PurchaseService struct {
 	appV1.PurchaseServiceHTTPServer
 

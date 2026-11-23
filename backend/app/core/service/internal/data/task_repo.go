@@ -128,9 +128,9 @@ func (r *TaskRepo) Get(ctx context.Context, req *taskV1.GetTaskRequest) (*taskV1
 		whereCond = append(whereCond, task.IDEQ(req.GetId()))
 
 	case *taskV1.GetTaskRequest_TypeName:
-		// type_name 仅在 (tenant_id, type_name) 维度唯一，平台上下文(tid=0)下按 type_name 查询
-		// 会跨租户匹配多行导致 .Only() 报 not singular，且会跨租户操控其他租户定时任务。
-		// 仅允许在具名租户上下文(tid>0)下按 type_name 查询。
+		// type_name is unique only by (tenant_id, type_name); querying by type_name in a platform context (tid=0)
+		// would match rows across tenants causing .Only() to report not singular, and would allow cross-tenant manipulation of other tenants' scheduled tasks.
+		// Querying by type_name is only allowed in a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, taskV1.ErrorBadRequest("tenant scope required to query task by type name")
 		}
@@ -183,7 +183,7 @@ func (r *TaskRepo) Update(ctx context.Context, req *taskV1.UpdateTaskRequest) (*
 		return nil, taskV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -215,7 +215,7 @@ func (r *TaskRepo) Update(ctx context.Context, req *taskV1.UpdateTaskRequest) (*
 				SetNillableRemark(req.Data.Remark).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is always derived from the server-side viewer context; client-supplied values are ignored
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

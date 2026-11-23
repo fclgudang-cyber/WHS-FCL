@@ -5,12 +5,12 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
 
 /**
- * 动态计算行数
+ * Dynamically calculate the number of rows
  */
 export function useExpandable(props: FormRenderProps) {
   const wrapperRef = useTemplateRef<HTMLElement>('wrapperRef');
   const rowMapping = ref<Record<number, number>>({});
-  // 是否已经计算过一次
+  // Whether it has been calculated once
   const isCalculated = ref(false);
 
   const breakpoints = useBreakpoints(breakpointsTailwind);
@@ -22,7 +22,7 @@ export function useExpandable(props: FormRenderProps) {
     for (let index = 1; index <= rows; index++) {
       maxItem += mapping?.[index] ?? 0;
     }
-    // 保持一行
+    // Keep one row
     return maxItem - 1 || 1;
   });
 
@@ -51,9 +51,9 @@ export function useExpandable(props: FormRenderProps) {
     if (!wrapperRef.value) {
       return;
     }
-    // 小屏幕不计算
+    // Do not calculate on small screens
     // if (breakpoints.smaller('sm').value) {
-    //   // 保持一行
+    //   // Keep one row
     //   rowMapping.value = { 1: 2 };
     //   return;
     // }
@@ -71,7 +71,7 @@ export function useExpandable(props: FormRenderProps) {
     formItems.forEach((el) => {
       const itemRect = el.getBoundingClientRect();
 
-      // 计算元素在第几行
+      // Calculate which row the element is in
       const itemTop = itemRect.top - containerRect.top;
       let rowStart = 0;
       let cumulativeHeight = 0;

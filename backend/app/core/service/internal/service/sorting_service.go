@@ -24,7 +24,7 @@ import (
 	"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/sortslot"
 )
 
-// SortingService 分拣服务（仅 MULTI）。
+// SortingService sorting service (MULTI only).
 type SortingService struct {
 	sortingV1.UnimplementedSortingServiceServer
 

@@ -23,7 +23,7 @@ interface UseEditorConfigProps {
 
 const props = withDefaults(defineProps<UseEditorConfigProps>(), {
   disabled: false,
-  height: '100%', // 默认撑满父容器
+  height: '100%', // fill the parent container by default
   placeholder: $t('common.editor.please_input_content'),
   options: () => ({}),
   uploadImage: undefined,
@@ -38,19 +38,19 @@ const emit = defineEmits<{
 
 const localValue = ref(props.modelValue);
 const isDark = ref(isDarkMode());
-const wrapperRef = ref<HTMLDivElement>(); // 修正类型定义
-let resizeObserver: null | ResizeObserver = null; // 监听容器尺寸变化
+const wrapperRef = ref<HTMLDivElement>(); // corrected type definition
+let resizeObserver: null | ResizeObserver = null; // watch for container size changes
 
 const toolbars = computed(() => {
   const base = [
-    // === 文本格式 ===
+    // === Text formatting ===
     'bold',
     'underline',
     'italic',
     'strikeThrough',
     '-',
 
-    // === 文本样式 ===
+    // === Text styles ===
     'title',
     'sub',
     'sup',
@@ -60,7 +60,7 @@ const toolbars = computed(() => {
     'alignJustify',
     '-',
 
-    // === 列表与引用 ===
+    // === Lists and quotes ===
     'quote',
     'unorderedList',
     'orderedList',
@@ -69,7 +69,7 @@ const toolbars = computed(() => {
     'outdent',
     '-',
 
-    // === 代码与插入 ===
+    // === Code and insert ===
     'codeRow',
     'code',
     'link',
@@ -80,19 +80,19 @@ const toolbars = computed(() => {
     'footnote',
     '-',
 
-    // === 图表与公式 ===
+    // === Diagrams and formulas ===
     'mermaid',
     'katex',
     '-',
 
-    // === 编辑操作 ===
+    // === Editing actions ===
     'revoke',
     'next',
     'clear',
     'save',
     '=',
 
-    // === 视图与导出 ===
+    // === View and export ===
     'pageFullscreen',
     'fullscreen',
     'preview',
@@ -101,7 +101,7 @@ const toolbars = computed(() => {
     'help',
   ];
 
-  // 导出功能（按需）
+  // Export features (optional)
   if (props.enableExport) {
     base.splice(base.indexOf('save') + 1, 0, 'exportPdf', 'exportHtml', '-');
   }
@@ -109,7 +109,7 @@ const toolbars = computed(() => {
   return base;
 });
 
-// 编辑器配置
+// Editor configuration
 const editorProps = computed(
   () =>
     ({
@@ -118,41 +118,41 @@ const editorProps = computed(
       noMermaid: false,
       noKatex: false,
       toolbars: toolbars.value,
-      // 合并用户自定义配置
+      // Merge user-supplied configuration
       ...props.options,
     }) as EditorProps,
 );
 
-// 响应式高度（传给编辑器）
-const editorHeight = ref<number>(600); // 初始兜底高度
+// Reactive height (passed to the editor)
+const editorHeight = ref<number>(600); // initial fallback height
 
-// 计算编辑器主题
+// Compute the editor theme
 const theme = computed(() => (isDark.value ? 'dark' : 'light'));
 
-// 核心：计算编辑器应有的高度（撑满可视区域）
+// Core: compute the editor's height (fill the visible area)
 const updateEditorHeight = () => {
   if (!wrapperRef.value) return;
 
-  // 获取父容器的实际可用高度（撑满父容器）
+  // Get the actual available height of the parent container (fill it)
   const containerRect = wrapperRef.value.getBoundingClientRect();
   const containerHeight = containerRect.height;
 
-  // 如果传入height是100%，则使用容器高度；否则使用传入值
+  // If height is 100%, use the container height; otherwise use the supplied value
   if (props.height === '100%' || props.height === '100vh') {
-    // 特殊处理：如果是100vh则使用视口高度
+    // Special case: use the viewport height for 100vh
     const finalHeight =
       props.height === '100vh' ? window.innerHeight : containerHeight;
-    // 避免高度为0的异常情况
-    editorHeight.value = finalHeight > 0 ? finalHeight : 600; // 兜底高度600px
+    // Avoid a zero-height edge case
+    editorHeight.value = finalHeight > 0 ? finalHeight : 600; // fallback height 600px
   } else if (typeof props.height === 'number') {
     editorHeight.value = props.height;
   } else if (typeof props.height === 'string') {
-    // 处理带px的字符串（如"800px"）
+    // Handle strings with px (e.g., "800px")
     const pxMatch = props.height.match(/^(\d+)px$/);
     if (pxMatch) {
       editorHeight.value = Number(pxMatch[1]);
     } else {
-      editorHeight.value = 600; // 兜底
+      editorHeight.value = 600; // fallback
     }
   }
 };
@@ -189,29 +189,29 @@ const handleUploadImages = async (
 };
 
 const handleSave = (val: string) => {
-  // 创建 Blob 对象（Markdown 格式）
+  // Create a Blob (Markdown format)
   const blob = new Blob([val], { type: 'text/markdown;charset=utf-8' });
 
-  // 生成文件名（带时间戳）
+  // Generate a file name (with a timestamp)
   const timestamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
   const filename = `document-${timestamp}.md`;
 
-  // 创建下载链接
+  // Create a download link
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
 
-  // 触发下载
+  // Trigger the download
   document.body.append(link);
   link.click();
 
-  // 清理
+  // Clean up
   link.remove();
   URL.revokeObjectURL(url);
 };
 
-// 监听外部值变化
+// Watch for external value changes
 watch(
   () => props.modelValue,
   (newVal) => {
@@ -221,16 +221,16 @@ watch(
   },
 );
 
-// 监听主题变化
+// Watch for theme changes
 watch(
   () => preferences.theme.mode,
   (mode) => {
     isDark.value = mode === 'dark';
-    nextTick(() => updateEditorHeight()); // 主题切换后重新计算高度
+    nextTick(() => updateEditorHeight()); // recalculate the height after a theme switch
   },
 );
 
-// 监听props.height变化
+// Watch for props.height changes
 watch(
   () => props.height,
   () => {
@@ -241,22 +241,22 @@ watch(
 onMounted(() => {
   emit('ready');
   nextTick(() => {
-    updateEditorHeight(); // 初始化高度
+    updateEditorHeight(); // initialize the height
 
-    // 监听容器尺寸变化（窗口缩放/父容器变化时自动调整）
+    // Watch for container size changes (auto-adjust on window resize / parent changes)
     if (wrapperRef.value) {
       resizeObserver = new ResizeObserver(() => {
         updateEditorHeight();
       });
       resizeObserver.observe(wrapperRef.value);
 
-      // 监听窗口大小变化（兜底）
+      // Watch for window resize (fallback)
       window.addEventListener('resize', updateEditorHeight);
     }
   });
 });
 
-// 组件卸载时清理监听
+// Clean up listeners on unmount
 onUnmounted(() => {
   if (resizeObserver) {
     resizeObserver.disconnect();
@@ -305,7 +305,7 @@ onUnmounted(() => {
   border-radius: 8px !important;
 }
 
-/* 聚焦态 */
+/* Focus state */
 .markdown-editor-wrapper:focus-within {
   border-color: hsl(var(--primary));
   box-shadow: 0 0 0 3px hsl(var(--primary) / 10%);
@@ -313,13 +313,13 @@ onUnmounted(() => {
 </style>
 
 <!--
-  暗色模式配色覆盖必须用非 scoped 块，
-  scoped 的 :deep() 对 CSS 自定义属性的覆盖在 Vite 构建中不稳定。
-  使用 html.dark 前缀 + .markdown-editor-wrapper 限定作用范围。
-  颜色统一对接 Vben 框架 CSS 变量。
+  Dark-mode style overrides must use a non-scoped block,
+  as scoped :deep() overrides of CSS custom properties are unreliable in Vite builds.
+  Scope the rules with the html.dark prefix + .markdown-editor-wrapper.
+  Colors are mapped to Vben framework CSS variables throughout.
 -->
 <style>
-/* CSS 变量覆盖 */
+/* CSS variable overrides */
 html.dark .markdown-editor-wrapper {
   border-color: hsl(var(--accent-dark));
 }
@@ -340,7 +340,7 @@ html.dark .markdown-editor-wrapper .md-editor.md-editor-dark {
   --md-border-active-color: hsl(var(--primary));
 }
 
-/* 工具栏背景 */
+/* Toolbar background */
 html.dark
   .markdown-editor-wrapper
   .md-editor.md-editor-dark
@@ -349,7 +349,7 @@ html.dark
   border-bottom-color: hsl(0deg 0% 100% / 8%) !important;
 }
 
-/* 工具栏按钮颜色 */
+/* Toolbar button colors */
 html.dark
   .markdown-editor-wrapper
   .md-editor.md-editor-dark
@@ -358,7 +358,7 @@ html.dark
   color: hsl(var(--muted-foreground)) !important;
 }
 
-/* 工具栏按钮 hover */
+/* Toolbar button hover */
 html.dark
   .markdown-editor-wrapper
   .md-editor.md-editor-dark
@@ -368,7 +368,7 @@ html.dark
   background-color: hsl(0deg 0% 100% / 8%) !important;
 }
 
-/* CodeMirror 编辑区 */
+/* CodeMirror editing area */
 html.dark .markdown-editor-wrapper .md-editor.md-editor-dark .cm-content {
   color: hsl(var(--foreground)) !important;
   caret-color: hsl(var(--foreground)) !important;
@@ -378,12 +378,12 @@ html.dark .markdown-editor-wrapper .md-editor.md-editor-dark .cm-editor {
   background-color: hsl(var(--background)) !important;
 }
 
-/* 编辑器外层背景 */
+/* Editor outer background */
 html.dark .markdown-editor-wrapper .md-editor.md-editor-dark {
   background-color: hsl(var(--background)) !important;
 }
 
-/* 输入区域背景 */
+/* Input area background */
 html.dark
   .markdown-editor-wrapper
   .md-editor.md-editor-dark
@@ -391,7 +391,7 @@ html.dark
   background-color: hsl(var(--background)) !important;
 }
 
-/* placeholder 颜色 */
+/* Placeholder color */
 html.dark
   .markdown-editor-wrapper
   .md-editor.md-editor-dark

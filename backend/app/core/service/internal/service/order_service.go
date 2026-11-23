@@ -18,11 +18,11 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// OrderService 订单管理服务：Marketplace / 手动补录 → 确认 → 履约（生成出库拣货单）→ 完结。
+// OrderService order management service: Marketplace / manual entry → confirm → fulfill (create outbound picking) → complete.
 //
-// 状态机：PENDING → CONFIRMED → FULFILLING → COMPLETED
-// PENDING / CONFIRMED → CANCELLED（终态）。
-// Fulfill：CONFIRMED → FULFILLING，生成 OUTGOING 拣货单（partner_code=客户名）。
+// State machine: PENDING → CONFIRMED → FULFILLING → COMPLETED
+// PENDING / CONFIRMED → CANCELLED (terminal).
+// Fulfill: CONFIRMED → FULFILLING, create an OUTGOING picking (partner_code = customer name).
 type OrderService struct {
 	orderV1.UnimplementedOrderServiceServer
 
@@ -78,12 +78,12 @@ func (s *OrderService) Create(ctx context.Context, req *orderV1.CreateOrderReque
 		return nil, orderV1.ErrorBadRequest("order lines are required")
 	}
 
-	// 客户名/联系人至少填一个（手动单或外部单）
+	// at least one of customer name / contact is required (manual or external order)
 	if req.Data.GetCustomerName() == "" && req.Data.GetSourceRef() == "" {
 		return nil, orderV1.ErrorBadRequest("customer_name or source_ref is required")
 	}
 
-	// 客户端不传单号（服务端生成），忽略 status（创建恒为 PENDING）
+	// client does not supply the order number (generated server-side); status is ignored (always PENDING on creation)
 	req.Data.OrderNumber = nil
 	req.Data.Status = nil
 
@@ -152,7 +152,7 @@ func (s *OrderService) Cancel(ctx context.Context, req *orderV1.CancelOrderReque
 		return nil, orderV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 可取消状态：PENDING / CONFIRMED（FULFILLING 之后不再允许取消，避免已发货订单被误取消）
+	// Cancellable states: PENDING / CONFIRMED (cancellation is not allowed after FULFILLING, to avoid accidentally cancelling shipped orders)
 	cur, err := s.orderRepo.Get(ctx, &orderV1.GetOrderRequest{QueryBy: &orderV1.GetOrderRequest_Id{Id: req.GetId()}})
 	if err != nil {
 		return nil, err
@@ -173,8 +173,8 @@ func (s *OrderService) Cancel(ctx context.Context, req *orderV1.CancelOrderReque
 	return &emptypb.Empty{}, nil
 }
 
-// Fulfill 生成出库拣货单（OUTGOING，M2 直发链）：source = 出库仓库接收位置，
-// dest = 租户客户虚拟位置。partner_code = 客户名称（无客户 → 订单号）。
+// Fulfill create an outbound picking (OUTGOING, M2 direct-shipping chain): source = outbound warehouse receiving location,
+// dest = the tenant's customer virtual location. partner_code = customer name (no customer → order number).
 func (s *OrderService) Fulfill(ctx context.Context, req *orderV1.FulfillOrderRequest) (*orderV1.FulfillOrderResponse, error) {
 	if req == nil {
 		return nil, orderV1.ErrorBadRequest("invalid parameter")
@@ -242,8 +242,8 @@ func (s *OrderService) Complete(ctx context.Context, req *orderV1.CompleteOrderR
 	return &emptypb.Empty{}, nil
 }
 
-// ImportMarketplace 按 (tenant, source, source_ref) 幂等 upsert 外部订单。
-// 同一平台订单重复同步：已存在 → skipped；不存在 → 创建为 PENDING。
+// ImportMarketplace idempotently upsert an external order by (tenant, source, source_ref).
+// re-syncing the same platform order: if it exists → skipped; otherwise → created as PENDING.
 func (s *OrderService) ImportMarketplace(ctx context.Context, req *orderV1.ImportMarketplaceRequest) (*orderV1.ImportMarketplaceResponse, error) {
 	if req == nil {
 		return nil, orderV1.ErrorBadRequest("invalid parameter")
@@ -289,7 +289,7 @@ func (s *OrderService) ImportMarketplace(ctx context.Context, req *orderV1.Impor
 			continue
 		}
 
-		// 订单号/状态由服务端生成：忽略客户端传入的 order_number/status
+		// order number/status are generated server-side: ignore client-supplied order_number/status
 		data := &orderV1.Order{
 			Source:           source.Enum(),
 			SourceRef:        o.SourceRef,

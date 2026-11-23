@@ -12,43 +12,43 @@ export interface CaptchaData {
    */
   y: number;
   /**
-   * 时间戳
+   * Timestamp
    */
   t: number;
 }
 export interface CaptchaPoint extends CaptchaData {
   /**
-   * 数据索引
+   * Data index
    */
   i: number;
 }
 export interface PointSelectionCaptchaCardProps {
   /**
-   * 验证码图片
+   * Captcha image
    */
   captchaImage: string;
   /**
-   * 验证码图片高度
+   * Captcha image height
    * @default '220px'
    */
   height?: number | string;
   /**
-   * 水平内边距
+   * Horizontal padding
    * @default '12px'
    */
   paddingX?: number | string;
   /**
-   * 垂直内边距
+   * Vertical padding
    * @default '16px'
    */
   paddingY?: number | string;
   /**
-   * 标题
-   * @default '请按图依次点击'
+   * Title
+   * @default 'Please follow the image and click in order'
    */
   title?: string;
   /**
-   * 验证码图片宽度
+   * Captcha image width
    * @default '300px'
    */
   width?: number | string;
@@ -57,17 +57,17 @@ export interface PointSelectionCaptchaCardProps {
 export interface PointSelectionCaptchaProps
   extends PointSelectionCaptchaCardProps {
   /**
-   * 是否展示确定按钮
+   * Whether to show the confirm button
    * @default false
    */
   showConfirm?: boolean;
   /**
-   * 提示图片
+   * Hint image
    * @default ''
    */
   hintImage?: string;
   /**
-   * 提示文本
+   * Hint text
    * @default ''
    */
   hintText?: string;
@@ -76,85 +76,85 @@ export interface PointSelectionCaptchaProps
 export interface SliderCaptchaProps {
   class?: ClassType;
   /**
-   * @description 滑块的样式
+   * @description Slider style
    * @default {}
    */
   actionStyle?: CSSProperties;
 
   /**
-   * @description 滑块条的样式
+   * @description Slider bar style
    * @default {}
    */
   barStyle?: CSSProperties;
 
   /**
-   * @description 内容的样式
+   * @description Content style
    * @default {}
    */
   contentStyle?: CSSProperties;
 
   /**
-   * @description 组件的样式
+   * @description Component style
    * @default {}
    */
   wrapperStyle?: CSSProperties;
 
   /**
-   * @description 是否作为插槽使用，用于联动组件，可参考旋转校验组件
+   * @description Whether to use as a slot for linked components; see the rotation captcha component for reference
    * @default false
    */
   isSlot?: boolean;
 
   /**
-   * @description 验证成功的提示
-   * @default '验证通过'
+   * @description Verification success message
+   * @default 'Verification passed'
    */
   successText?: string;
 
   /**
-   * @description 提示文字
-   * @default '请按住滑块拖动'
+   * @description Hint text
+   * @default 'Please drag the slider'
    */
   text?: string;
 }
 
 export interface SliderRotateCaptchaProps {
   /**
-   * @description 旋转的角度
+   * @description Rotation angle
    * @default 20
    */
   diffDegree?: number;
 
   /**
-   * @description 图片的宽度
+   * @description Image width
    * @default 260
    */
   imageSize?: number;
 
   /**
-   * @description 图片的样式
+   * @description Image style
    * @default {}
    */
   imageWrapperStyle?: CSSProperties;
 
   /**
-   * @description 最大旋转角度
+   * @description Maximum rotation angle
    * @default 270
    */
   maxDegree?: number;
 
   /**
-   * @description 最小旋转角度
+   * @description Minimum rotation angle
    * @default 90
    */
   minDegree?: number;
 
   /**
-   * @description 图片的地址
+   * @description Image URL
    */
   src?: string;
   /**
-   * @description 默认提示文本
+   * @description Default hint text
    */
   defaultTip?: string;
 }

@@ -11,7 +11,7 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockLotService 批次库存（app BFF facade，移动端只读）。
+// StockLotService stock lot inventory (app BFF facade, read-only for mobile).
 type StockLotService struct {
 	appV1.StockLotServiceHTTPServer
 

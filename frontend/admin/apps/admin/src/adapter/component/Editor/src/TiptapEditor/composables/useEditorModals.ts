@@ -5,11 +5,11 @@ import { nextTick, type Ref, ref, watch } from 'vue';
 import { isSafeHref } from '#/utils';
 
 /**
- * 管理 Tiptap 编辑器中所有 Modal 的状态与操作
- * - Link: 插入/取消链接
- * - CodeBlock: 插入代码块
- * - Video: 插入视频
- * - Iframe: 插入 iframe
+ * Manages the state and operations of all modals in the Tiptap editor
+ * - Link: insert/remove a link
+ * - CodeBlock: insert a code block
+ * - Video: insert a video
+ * - Iframe: insert an iframe
  */
 export function useEditorModals(editor: Ref<Editor | undefined>) {
   // ---- Link Modal ----
@@ -23,7 +23,7 @@ export function useEditorModals(editor: Ref<Editor | undefined>) {
 
   const handleLinkOk = () => {
     const url = linkUrl.value.trim();
-    // 校验协议，拒绝 javascript:/data: 等危险协议（修复 AUD9-M2）
+    // Validate the protocol, rejecting dangerous ones like javascript:/data: (fixes AUD9-M2)
     if (url && isSafeHref(url) && editor.value) {
       editor.value
         .chain()
@@ -126,8 +126,8 @@ export function useEditorModals(editor: Ref<Editor | undefined>) {
 
   const handleIframeOk = () => {
     const url = iframeUrl.value.trim();
-    // iframe src 必须 http(s)，拒绝 javascript:/data:/协议相对/相对路径
-    // （修复 AUD9-M2：iframe 可加载任意页面，协议收口比 link 更严格）
+    // iframe src must be http(s); reject javascript:/data:, protocol-relative, and relative paths
+    // (fixes AUD9-M2: an iframe can load any page, so protocol restrictions are stricter than for links)
     const isSafeIframeSrc = !!url && /^https?:\/\//i.test(url);
     if (isSafeIframeSrc && editor.value) {
       (editor.value.chain().focus() as any)
@@ -158,7 +158,7 @@ export function useEditorModals(editor: Ref<Editor | undefined>) {
     editor.value?.chain().focus().run();
   };
 
-  // ---- Link Modal 自动聚焦 ----
+  // ---- Link Modal auto-focus ----
   watch(linkModalVisible, (visible) => {
     if (visible) {
       nextTick(() => {

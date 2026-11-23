@@ -23,7 +23,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 权限点管理
+// Permission point management
 // ==============================
 
 export function useListPermissions(
@@ -108,7 +108,7 @@ export function useSyncPermissions(
 }
 
 // ==============================
-// 权限枚举与工具函数
+// Permission enums and utility functions
 // ==============================
 
 export const roleDataScopeList = computed(() => [

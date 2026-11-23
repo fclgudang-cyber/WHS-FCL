@@ -21,10 +21,10 @@ import (
 )
 
 const (
-	// DefaultAccessTokenExpires  默认访问令牌过期时间
+	// DefaultAccessTokenExpires  Default access token expiration time
 	DefaultAccessTokenExpires = time.Minute * 15
 
-	// DefaultRefreshTokenExpires 默认刷新令牌过期时间
+	// DefaultRefreshTokenExpires Default refresh token expiration time
 	DefaultRefreshTokenExpires = time.Hour * 24 * 7
 )
 
@@ -67,9 +67,9 @@ func NewAuthenticator(
 		cfg:            cfg,
 	}
 
-	// 注意：初始化阶段必须 fail-fast，配置错误（如空 key、不支持的签名算法）时
-	// NewAuthenticator 返回 nil + err。若用 _ 吞掉 err，后续 Authenticate 调用会在
-	// AuthenticateToken 处空指针 panic，把整个登录/鉴权链路打挂。
+	// Note: initialization must fail fast. On configuration errors (e.g., empty key or unsupported signing algorithm),
+	// NewAuthenticator returns nil + err. If err is swallowed with _, later Authenticate calls will
+	// panic with a nil pointer at AuthenticateToken, bringing down the entire login/authentication chain.
 	var err error
 	a.AdminAuthenticator, err = authnJwt.NewAuthenticator(
 		authnJwt.WithKey([]byte(cfg.Admin.GetKey())),
@@ -89,7 +89,7 @@ func NewAuthenticator(
 	return &a
 }
 
-// GetAccessTokenExpires 获取访问令牌过期时间
+// GetAccessTokenExpires Get the access token expiration time
 func (a *Authenticator) GetAccessTokenExpires(clientType authenticationV1.ClientType) time.Duration {
 	switch clientType {
 	case authenticationV1.ClientType_admin:
@@ -101,7 +101,7 @@ func (a *Authenticator) GetAccessTokenExpires(clientType authenticationV1.Client
 	}
 }
 
-// GetRefreshTokenExpires 获取刷新令牌过期时间
+// GetRefreshTokenExpires Get the refresh token expiration time
 func (a *Authenticator) GetRefreshTokenExpires(clientType authenticationV1.ClientType) time.Duration {
 	switch clientType {
 	case authenticationV1.ClientType_admin:
@@ -113,7 +113,7 @@ func (a *Authenticator) GetRefreshTokenExpires(clientType authenticationV1.Clien
 	}
 }
 
-// Authenticate 根据不同的客户端类型验证 Token
+// Authenticate Validate the token according to the client type
 func (a *Authenticator) Authenticate(ctx context.Context, req *authenticationV1.ValidateTokenRequest) (*authenticationV1.ValidateTokenResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("validate token request is nil")
@@ -206,7 +206,7 @@ func (a *Authenticator) Authenticate(ctx context.Context, req *authenticationV1.
 	}
 }
 
-// CreateUserToken 创建用户令牌对（访问令牌和刷新令牌）
+// CreateUserToken Create a user token pair (access token and refresh token)
 func (a *Authenticator) CreateUserToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -250,7 +250,7 @@ func (a *Authenticator) CreateUserToken(
 	return
 }
 
-// RevokeUserToken 撤销用户令牌
+// RevokeUserToken Revoke a user token
 func (a *Authenticator) RevokeUserToken(ctx context.Context, clientType authenticationV1.ClientType, userId uint32) error {
 	if a.userTokenCache == nil {
 		a.log.Error("userTokenCache is nil")
@@ -287,8 +287,8 @@ func (a *Authenticator) RevokeTokenByJti(ctx context.Context, clientType *authen
 	return a.userTokenCache.RevokeTokenByJti(ctx, authenticationV1.ClientType_app, userId, jti)
 }
 
-// VerifyRefreshToken 验证刷新令牌，并原子地吊销旧令牌对。
-// 使用 Lua 脚本保证「验证 RT → 删除 RT → 删除 AT」的原子性，避免 TOCTOU 竞态。
+// VerifyRefreshToken Verify the refresh token and atomically revoke the old token pair.
+// A Lua script guarantees the atomicity of `verify RT -> delete RT -> delete AT`, avoiding TOCTOU races.
 func (a *Authenticator) VerifyRefreshToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -310,7 +310,7 @@ func (a *Authenticator) VerifyRefreshToken(
 		return err
 	}
 
-	// 原子验证并吊销旧令牌对（Lua 脚本保证原子性）
+	// Atomically verify and revoke the old token pair (atomicity guaranteed by the Lua script)
 	var valid bool
 	if valid, err = a.userTokenCache.VerifyAndRevokeTokenPair(ctx, clientType, userId, jti, refreshToken); err != nil {
 		a.log.Errorf("verify refresh token failed for user [%d]: [%s]", userId, err)
@@ -324,7 +324,7 @@ func (a *Authenticator) VerifyRefreshToken(
 	return nil
 }
 
-// GetAccessTokens 获取用户的所有访问令牌
+// GetAccessTokens Get all access tokens of a user
 func (a *Authenticator) GetAccessTokens(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -333,7 +333,7 @@ func (a *Authenticator) GetAccessTokens(
 	return a.userTokenCache.GetAccessTokens(ctx, clientType, userId)
 }
 
-// BlockToken 封禁访问令牌
+// BlockToken Block an access token
 func (a *Authenticator) BlockToken(
 	ctx context.Context,
 	req *authenticationV1.BlockTokenRequest,
@@ -412,7 +412,7 @@ func (a *Authenticator) UnblockToken(
 	return a.userTokenCache.RevokeTokenByJti(ctx, req.GetClientType(), req.GetUserId(), jti)
 }
 
-// getAuthenticator 根据客户端类型获取认证器
+// getAuthenticator Get the authenticator by client type
 func (a *Authenticator) getAuthenticator(clientType authenticationV1.ClientType) (authnEngine.Authenticator, error) {
 	var authenticator authnEngine.Authenticator
 	switch clientType {
@@ -427,7 +427,7 @@ func (a *Authenticator) getAuthenticator(clientType authenticationV1.ClientType)
 	return authenticator, nil
 }
 
-// newAccessToken 创建访问令牌
+// newAccessToken Create an access token
 func (a *Authenticator) newAccessToken(
 	clientType authenticationV1.ClientType,
 	tokenPayload *authenticationV1.UserTokenPayload,
@@ -454,7 +454,7 @@ func (a *Authenticator) newAccessToken(
 	return accessToken, nil
 }
 
-// newRefreshToken 创建刷新令牌
+// newRefreshToken Create a refresh token
 func (a *Authenticator) newRefreshToken() (refreshToken string, err error) {
 	refreshToken, err = jwtutil.NewRefreshToken()
 	if err != nil {
@@ -464,7 +464,7 @@ func (a *Authenticator) newRefreshToken() (refreshToken string, err error) {
 	return refreshToken, nil
 }
 
-// newJwtId 创建 JWT ID
+// newJwtId Create a JWT ID
 func (a *Authenticator) newJwtId() string {
 	return jwtutil.NewJWTId()
 }

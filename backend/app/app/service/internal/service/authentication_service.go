@@ -32,7 +32,7 @@ func NewAuthenticationService(
 	}
 }
 
-// Login 登陆
+// Login signs in
 func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")
@@ -53,7 +53,7 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 	return s.authenticationServiceClient.Login(ctx, req)
 }
 
-// Logout 登出
+// Logout signs out
 func (s *AuthenticationService) Logout(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
@@ -66,7 +66,7 @@ func (s *AuthenticationService) Logout(ctx context.Context, _ *emptypb.Empty) (*
 	})
 }
 
-// RefreshToken 刷新认证令牌
+// RefreshToken refreshes the authentication token
 func (s *AuthenticationService) RefreshToken(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")

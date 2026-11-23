@@ -18,7 +18,7 @@ import { queryClient } from '#/plugins/vue-query';
 const t = i18n.global.t;
 
 // ==============================
-// 操作审计日志
+// Operation audit log
 // ==============================
 
 export function useListOperationAuditLogs(
@@ -57,7 +57,7 @@ export function useGetOperationAuditLog(
 }
 
 // ==============================
-// 操作审计日志枚举与工具函数
+// Operation audit log enums and utility functions
 // ==============================
 
 export const operationAuditLogActionList = computed(() => [

@@ -6,92 +6,93 @@ import (
 	"github.com/tx7do/go-crud/viewer"
 )
 
-// AnonymousTenantViewer 描述一个未登录但已解析出 tenant 归属的匿名访问者。
+// AnonymousTenantViewer describes an anonymous visitor who is not logged in but whose tenant has been resolved.
 //
-// 由 app BFF 的 ent 中间件在白名单（公开）请求中，按请求 Host 解析出 tenant_id
-// 后注入。与 SystemViewer 的关键差异：
-//   - TenantID() 返回解析到的真实 tenant_id（>0），使显式 maybeTenantFromViewer
-//     查询能按 tenant 隔离，而非拿不到 tenant 返回空/401。
-//   - IsSystemContext()==false，使 ent TenantPrivacy rule 不再 bypass，按 tenant
-//     隔离过滤（堵住 SystemViewer 跨租户可见的洞）。
-//   - UserID()/OrgUnitID()==0、HasPermission()==false、DataScope()==[]，
-//     无写权限、无个人身份，仅可读所属 tenant 的公开数据。
+// Injected by the app BFF's ent middleware on whitelisted (public) requests, after
+// resolving tenant_id from the request Host. Key differences from SystemViewer:
+//   - TenantID() returns the resolved real tenant_id (>0), so explicit maybeTenantFromViewer
+//     queries are isolated by tenant instead of returning empty/401 when no tenant is available.
+//   - IsSystemContext()==false, so the ent TenantPrivacy rule is no longer bypassed and
+//     filtering is isolated by tenant (closing the cross-tenant visibility hole of SystemViewer).
+//   - UserID()/OrgUnitID()==0, HasPermission()==false, DataScope()==[]:
+//     no write permissions and no personal identity; can only read public data of its own tenant.
 //
-// 解析失败（Host 未配 domain 等）不回退此 viewer，而由中间件注入 viewer.NewNoopContext
-// fail-closed。
+// If resolution fails (e.g., Host has no configured domain), this viewer is not used as a
+// fallback; the middleware injects viewer.NewNoopContext instead (fail-closed).
 type AnonymousTenantViewer struct {
 	tid     uint64
 	traceID string
 }
 
-// NewAnonymousTenantViewer 构造一个绑定指定 tenant 的只读匿名 viewer。
+// NewAnonymousTenantViewer constructs a read-only anonymous viewer bound to the given tenant.
 func NewAnonymousTenantViewer(tid uint64, traceID string) viewer.Context {
 	return AnonymousTenantViewer{tid: tid, traceID: traceID}
 }
 
-// NewAnonymousTenantViewerContext 构造一个绑定指定 tenant 的匿名 viewer 并
-// 注入到 context 中，用于系统后台任务中需要按某 tenant 隔离写入/读取的场景
-// （如演示数据灌入：先用 SystemViewer 建租户，再切换为该租户作用域灌入域数据）。
+// NewAnonymousTenantViewerContext constructs an anonymous viewer bound to the given tenant
+// and injects it into the context, for system background tasks that need tenant-isolated
+// writes/reads (e.g., seeding demo data: first create the tenant as SystemViewer, then
+// switch to that tenant scope to seed domain data).
 func NewAnonymousTenantViewerContext(ctx context.Context, tid uint32, traceID string) context.Context {
 	return viewer.WithContext(ctx, NewAnonymousTenantViewer(uint64(tid), traceID))
 }
 
-// UserID 返回当前用户ID（匿名访问者无用户身份）
+// UserID returns the current user ID (an anonymous visitor has no user identity)
 func (v AnonymousTenantViewer) UserID() uint64 {
 	return 0
 }
 
-// TenantID 返回解析到的租户ID
+// TenantID returns the resolved tenant ID
 func (v AnonymousTenantViewer) TenantID() uint64 {
 	return v.tid
 }
 
-// OrgUnitID 返回当前身份挂载的组织单元 ID（匿名无）
+// OrgUnitID returns the org unit ID attached to the current identity (none for anonymous)
 func (v AnonymousTenantViewer) OrgUnitID() uint64 {
 	return 0
 }
 
-// Permissions 返回当前 Viewer 的权限列表（匿名无权限）
+// Permissions returns the current viewer's permission list (anonymous has none)
 func (v AnonymousTenantViewer) Permissions() []string {
 	return []string{}
 }
 
-// Roles 返回当前 Viewer 的角色列表（匿名无角色）
+// Roles returns the current viewer's role list (anonymous has none)
 func (v AnonymousTenantViewer) Roles() []string {
 	return []string{}
 }
 
-// DataScope 返回当前身份的数据权限范围（匿名无）
+// DataScope returns the current identity's data scope (none for anonymous)
 func (v AnonymousTenantViewer) DataScope() []viewer.DataScope {
 	return []viewer.DataScope{}
 }
 
-// TraceID 返回当前请求的 Trace ID（用于日志跟踪）
+// TraceID returns the current request's trace ID (for log tracking)
 func (v AnonymousTenantViewer) TraceID() string {
 	return v.traceID
 }
 
-// HasPermission 判断是否具有某个动作/资源的权限（匿名一律拒绝）
+// HasPermission checks whether a permission on an action/resource is held (always denied for anonymous)
 func (v AnonymousTenantViewer) HasPermission(_, _ string) bool {
 	return false
 }
 
-// IsPlatformContext 当前是否处于平台管理视图（匿名非平台）
+// IsPlatformContext reports whether the current context is the platform admin view (false for anonymous)
 func (v AnonymousTenantViewer) IsPlatformContext() bool {
 	return false
 }
 
-// IsTenantContext 当前是否处于租户业务视图（已解析到 tenant，是）
+// IsTenantContext reports whether the current context is the tenant business view (true when a tenant was resolved)
 func (v AnonymousTenantViewer) IsTenantContext() bool {
 	return v.tid > 0
 }
 
-// IsSystemContext 判断是否为系统后台任务（匿名非系统）
+// IsSystemContext reports whether this is a system background task (false for anonymous)
 func (v AnonymousTenantViewer) IsSystemContext() bool {
 	return false
 }
 
-// ShouldAudit 返回是否需要记录审计日志
+// ShouldAudit returns whether an audit log should be recorded
 func (v AnonymousTenantViewer) ShouldAudit() bool {
 	return false
 }

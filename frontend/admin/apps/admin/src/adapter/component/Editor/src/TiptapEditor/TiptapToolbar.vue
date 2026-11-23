@@ -219,7 +219,7 @@ P
 </template>
 
 <style scoped>
-/* ---- 工具栏按钮（颜色由 --tte-* CSS 变量统一管理，亮暗模式自动切换） ---- */
+/* ---- Toolbar buttons (colors are managed by --tte-* CSS variables, auto-switching between light and dark mode) ---- */
 .tb {
   display: flex;
   align-items: center;
@@ -253,7 +253,7 @@ P
   opacity: 0.4;
 }
 
-/* ---- 图标尺寸 ---- */
+/* ---- Icon size ---- */
 .tb .icon {
   width: 16px;
   height: 16px;

@@ -18,7 +18,7 @@ import { $t } from '#/locales';
 import { initMonacoWorkers } from './monaco-loader';
 import { isDarkMode } from './utils';
 
-// 扩展monaco主题类型，增强类型安全
+// Extend the monaco theme type for stronger type safety
 type MonacoTheme = 'dark' | 'hc-black' | 'light' | 'vs' | 'vs-dark';
 type EditorLanguage =
   | 'c'
@@ -45,7 +45,7 @@ interface Props {
     fontSize?: number;
     language?: EditorLanguage;
     lineNumbers?: boolean;
-    // 扩展支持更多monaco原生配置
+    // Support more native monaco configuration options
     minimap?: boolean;
     tabSize?: number;
     theme?: MonacoTheme;
@@ -53,9 +53,9 @@ interface Props {
   };
 }
 
-// Props定义和默认值（必须在所有非导入代码之前）
+// Props definition and defaults (must come before all non-import code)
 const props = withDefaults(defineProps<Props>(), {
-  autoDetectLanguage: true, // 默认启用自动侦测
+  autoDetectLanguage: true, // enable auto-detection by default
   disabled: false,
   height: '100%',
   placeholder: $t('common.editor.please_input_content'),
@@ -103,7 +103,7 @@ const languageMap: Record<string, EditorLanguage> = {
 };
 
 /**
- * 根据代码内容自动检测编程语言
+ * Automatically detect the programming language from the code content
  */
 const detectLanguage = (content: string): EditorLanguage => {
   try {
@@ -111,23 +111,23 @@ const detectLanguage = (content: string): EditorLanguage => {
       return props.options?.language || 'plaintext';
     }
 
-    // 1. 优先识别JSON（特殊处理：JSON识别准确率更高）
+    // 1. Detect JSON first (special handling: higher detection accuracy)
     if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
       try {
         JSON.parse(content);
         return 'json';
       } catch {
-        // JSON 解析失败，继续其他检测
+        // JSON parsing failed, continue with other detection
       }
     }
 
     const detectedLanguage = hljs.highlightAuto(content);
 
-    // 2. 使用language-detect识别
+    // 2. Recognize using language-detect
     const detected = detectedLanguage.language;
     const detectedKey =
       typeof detected === 'string' ? detected.toLowerCase() : '';
-    // 3. 映射为monaco支持的语言ID，未匹配则返回纯文本
+    // 3. Map to a monaco-supported language ID; return plaintext if unmatched
     return languageMap[detectedKey] || 'plaintext';
   } catch (error) {
     emit(
@@ -138,47 +138,47 @@ const detectLanguage = (content: string): EditorLanguage => {
   }
 };
 
-// 初始化monaco workers（确保只执行一次）
+// Initialize monaco workers (ensure this runs only once)
 if (typeof window !== 'undefined') {
   initMonacoWorkers();
 }
 
-// 响应式数据
+// Reactive data
 const editorContainer = ref<HTMLDivElement | null>(null);
 let editor: monaco.editor.IStandaloneCodeEditor | null = null;
-let editorModel: monaco.editor.ITextModel | null = null; // 单独管理model，避免内存泄漏
-const isUpdatingFromProp = ref(false); // 改为响应式，避免闭包问题
+let editorModel: monaco.editor.ITextModel | null = null; // Manage the model separately to avoid memory leaks
+const isUpdatingFromProp = ref(false); // Use a ref to avoid closure issues
 
-// 计算编辑器高度（增加容错和最小高度）
+// Compute the editor height (with safeguards and a minimum height)
 const editorHeight = computed(() => {
   if (typeof props.height === 'number') {
-    return `${Math.max(props.height, 200)}px`; // 最小高度200px
+    return `${Math.max(props.height, 200)}px`; // minimum height 200px
   }
-  // 处理百分比/px字符串，默认100%
+  // Handle percentage/px strings, default 100%
   return props.height?.toString() || '100%';
 });
 
-// 计算主题名称（兼容原生monaco主题值，支持暗黑模式自动切换）
+// Compute the theme name (compatible with native monaco themes, supports auto dark mode switching)
 const themeName = computed<MonacoTheme>(() => {
   const propsTheme = props.options?.theme;
-  // 如果明确指定了主题，使用指定的主题
+  // If a theme is explicitly specified, use it
   if (propsTheme && propsTheme !== 'light' && propsTheme !== 'dark') {
     return propsTheme;
   }
-  // 否则根据 isDarkMode 自动判断
+  // Otherwise determine automatically from isDarkMode
   return isDarkMode() ? 'vs-dark' : 'vs';
 });
 
-// 监听外部值变化（优化防抖和空值处理）
+// Watch for external value changes (with debounce and empty-value handling)
 watch(
   () => props.modelValue,
   async (newVal) => {
     if (!editor || isUpdatingFromProp.value) return;
 
-    // 避免频繁更新，等待DOM就绪
+    // Avoid frequent updates; wait for the DOM to be ready
     await nextTick();
 
-    // 检查编辑器中的值是否与新值相同，如果相同则跳过更新
+    // Skip the update if the editor's value already matches the new value
     const currentValue = editor.getValue();
     if (currentValue === newVal) {
       return;
@@ -186,35 +186,35 @@ watch(
 
     isUpdatingFromProp.value = true;
 
-    // 保存当前光标位置
+    // Save the current cursor position
     const currentPosition = editor.getPosition();
 
-    // 空值处理：显示placeholder（monaco无原生placeholder，手动模拟）
+    // Empty value handling: show a placeholder (monaco has no native placeholder, so simulate it)
     const valueToSet = newVal || '';
     editor.setValue(valueToSet);
 
-    // 自动检测语言并更新
+    // Auto-detect the language and update it
     if (props.autoDetectLanguage && editorModel && valueToSet.trim()) {
       const detectedLanguage = detectLanguage(valueToSet);
       monaco.editor.setModelLanguage(editorModel, detectedLanguage);
     }
 
-    // 恢复光标位置，避免光标跳到第一位
+    // Restore the cursor position so it does not jump to the start
     if (currentPosition && valueToSet.length >= currentPosition.column) {
       editor.setPosition(currentPosition);
     }
 
     isUpdatingFromProp.value = false;
   },
-  { immediate: true, flush: 'post' }, // 确保DOM更新后执行
+  { immediate: true, flush: 'post' }, // ensure it runs after the DOM updates
 );
 
-// 监听主题变化（优化生效逻辑）
+// Watch for theme changes
 watch(
   () => themeName.value,
   (newTheme) => {
     if (editor) {
-      // 先设置全局主题，再强制重绘
+      // Set the global theme first, then force a redraw
       monaco.editor.setTheme(newTheme);
       editor.layout();
     }
@@ -222,11 +222,11 @@ watch(
   { immediate: true },
 );
 
-// 监听系统暗黑模式变化（preferences）
+// Watch for system dark mode changes (preferences)
 watch(
   () => preferences.theme.mode,
   () => {
-    // themeName computed 会自动重新计算，从而触发上面的 watch
+    // The themeName computed will recalculate automatically, triggering the watch above
     if (editor) {
       const newTheme = isDarkMode() ? 'vs-dark' : 'vs';
       monaco.editor.setTheme(newTheme);
@@ -244,7 +244,7 @@ watch(
   },
 );
 
-// 初始化编辑器（优化错误处理和配置）
+// Initialize the editor (with improved error handling and configuration)
 onMounted(async () => {
   try {
     if (!editorContainer.value) {
@@ -254,9 +254,9 @@ onMounted(async () => {
       return;
     }
 
-    await nextTick(); // 确保容器已挂载
+    await nextTick(); // ensure the container is mounted
 
-    // 创建独立的model，便于后续管理
+    // Create a standalone model for easier management
     const initialLanguage = props.autoDetectLanguage
       ? detectLanguage(props.modelValue || '')
       : props.options?.language || 'javascript';
@@ -266,11 +266,11 @@ onMounted(async () => {
       initialLanguage,
     );
 
-    // 创建编辑器实例（完善配置）
+    // Create the editor instance (with complete configuration)
     editor = monaco.editor.create(editorContainer.value, {
       model: editorModel,
       theme: themeName.value,
-      automaticLayout: true, // 自动适应容器大小
+      automaticLayout: true, // automatically adapt to container size
       minimap: {
         enabled: props.options?.minimap !== false,
       },
@@ -283,12 +283,12 @@ onMounted(async () => {
       fontSize: props.options?.fontSize || 14,
       fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace",
       lineHeight: 1.6,
-      // 增强用户体验的配置
-      quickSuggestions: !props.disabled, // 禁用时关闭智能提示
+      // UX-enhancing options
+      quickSuggestions: !props.disabled, // disable suggestions when disabled
       codeLens: !props.disabled,
-      folding: true, // 启用代码折叠
+      folding: true, // enable code folding
       colorDecorators: true,
-      // 性能优化
+      // Performance optimizations
       renderLineHighlight: 'gutter',
       scrollbar: {
         vertical: 'visible',
@@ -296,12 +296,12 @@ onMounted(async () => {
       },
     });
 
-    // 监听编辑器内容变化（防抖处理）
+    // Watch editor content changes (debounced)
     let changeTimeout: null | number = null;
     editor.onDidChangeModelContent(() => {
       if (isUpdatingFromProp.value || !editor) return;
 
-      // 防抖：避免频繁触发事件
+      // Debounce: avoid triggering events too frequently
       if (changeTimeout) clearTimeout(changeTimeout);
       changeTimeout = window.setTimeout(() => {
         const newValue = editor!.getValue() || '';
@@ -310,7 +310,7 @@ onMounted(async () => {
       }, 100);
     });
 
-    // 模拟placeholder（monaco无原生支持）
+    // Simulate a placeholder (monaco has no native support)
     const updatePlaceholder = () => {
       if (!editor || !props.placeholder) return;
       const value = editor.getValue().trim();
@@ -334,11 +334,11 @@ onMounted(async () => {
       }
     };
 
-    // 初始化placeholder并监听变化
+    // Initialize the placeholder and watch for changes
     updatePlaceholder();
     editor.onDidChangeModelContent(updatePlaceholder);
 
-    // 触发ready事件
+    // Emit the ready event
     emit('ready');
   } catch (error) {
     emit('error', error as Error);
@@ -346,7 +346,7 @@ onMounted(async () => {
   }
 });
 
-// 清理编辑器实例（彻底避免内存泄漏）
+// Clean up editor instances (fully avoid memory leaks)
 onBeforeUnmount(() => {
   if (editor) {
     editor.dispose();
@@ -356,11 +356,11 @@ onBeforeUnmount(() => {
     editorModel.dispose();
     editorModel = null;
   }
-  // 清空monaco缓存（可选，根据实际情况）
+  // Clear the monaco cache (optional, depending on the situation)
   monaco.editor.getModels().forEach((model) => model.dispose());
 });
 
-// 暴露编辑器方法（增强类型安全）
+// Expose editor methods (with stronger type safety)
 defineExpose({
   focus: () => {
     editor?.focus();
@@ -386,8 +386,8 @@ defineExpose({
   },
   formatCode: () => {
     if (editor && editorModel && !props.disabled) {
-      // 注：格式化需要集成外部格式化工具（如prettier）
-      // 这里仅保留接口，实现需在外部完成
+      // Note: formatting requires integrating an external formatter (e.g., prettier).
+      // Only the interface is kept here; the implementation must be done externally.
       console.info('Format code - requires external formatter integration');
     }
   },
@@ -416,20 +416,20 @@ defineExpose({
 .code-editor-container {
   box-sizing: border-box;
   width: 100%;
-  min-height: 200px; /* 最小高度 */
+  min-height: 200px; /* minimum height */
   overflow: hidden;
   border: 1px solid hsl(var(--border));
-  border-radius: 6px; /* 优化圆角 */
+  border-radius: 6px; /* refined corner radius */
   transition: border-color 0.2s ease;
 }
 
-/* 禁用状态样式 */
+/* Disabled state styles */
 .code-editor-disabled {
   cursor: not-allowed;
   opacity: 0.85;
 }
 
-/* Monaco编辑器样式穿透（优化默认样式） */
+/* Monaco editor style override (refine default styles) */
 .code-editor-container :deep(.monaco-editor) {
   font-size: 14px !important;
 }
@@ -438,7 +438,7 @@ defineExpose({
   scrollbar-width: thin;
 }
 
-/* 滚动条样式 */
+/* Scrollbar styles */
 .code-editor-container,
 :deep(.monaco-editor .monaco-scrollable-element::-webkit-scrollbar-thumb) {
   background-color: hsl(var(--accent-darker)) !important;

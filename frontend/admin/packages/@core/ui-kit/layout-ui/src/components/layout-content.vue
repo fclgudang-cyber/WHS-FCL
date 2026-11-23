@@ -9,11 +9,11 @@ import { Slot } from '@vben-core/shadcn-ui';
 
 interface Props {
   /**
-   * 内容区域定宽
+   * Fixed width of the content area
    */
   contentCompact: ContentCompactType;
   /**
-   * 定宽布局宽度
+   * Fixed layout width
    */
   contentCompactWidth: number;
   padding: number;

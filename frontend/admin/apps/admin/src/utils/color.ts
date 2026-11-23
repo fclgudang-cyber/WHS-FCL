@@ -1,5 +1,5 @@
 /**
- * 生成基于字符串的固定随机色（HSL模式，保证饱和度和明度适中）
+ * Generate a fixed random color based on a string (HSL mode, ensuring moderate saturation and lightness)
  * @param str
  */
 export const getRandomColor = (str: string) => {
@@ -12,7 +12,7 @@ export const getRandomColor = (str: string) => {
 };
 
 /**
- * 根据首字母生成固定随机色
+ * Generate a fixed random color based on the first character
  * @param char
  */
 export const getCharColor = (char: string) => {

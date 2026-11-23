@@ -149,7 +149,7 @@ func (r *InternalMessageCategoryRepo) Get(ctx context.Context, req *internalMess
 	return dto, err
 }
 
-// ListCategoriesByIds 根据ID列表获取分类列表
+// ListCategoriesByIds Get categories by ID list
 func (r *InternalMessageCategoryRepo) ListCategoriesByIds(ctx context.Context, ids []uint32) ([]*internalMessageV1.InternalMessageCategory, error) {
 	if len(ids) == 0 {
 		return []*internalMessageV1.InternalMessageCategory{}, nil
@@ -204,7 +204,7 @@ func (r *InternalMessageCategoryRepo) Update(ctx context.Context, req *internalM
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -235,7 +235,7 @@ func (r *InternalMessageCategoryRepo) Update(ctx context.Context, req *internalM
 				SetNillableIsEnabled(req.Data.IsEnabled).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

@@ -1,10 +1,10 @@
 /**
- * 通用单据打印：将完整 HTML 文档写入隐藏 iframe 后调用浏览器打印。
+ * Generic document printing: write a complete HTML document into a hidden iframe and then invoke browser printing.
  *
- * 走 iframe 而非 window.print()，是为了让打印内容脱离后台布局
- * （侧边栏/顶栏/@media 规则），Chrome 打印对话框可直接"另存为 PDF"。
- * iframe 在 afterprint 事件后移除；对 print() 无效的环境（无头/自动化）
- * 由 60s 兜底定时器回收。
+ * An iframe is used instead of window.print() so the print content is detached from the admin layout
+ * (sidebar/top bar/@media rules), and the Chrome print dialog can "Save as PDF" directly.
+ * The iframe is removed after the afterprint event; in environments where print() has no effect (headless/automation)
+ * it is reclaimed by a 60s fallback timer.
  */
 
 const DOC_CSS = `
@@ -85,9 +85,9 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * 打印一份完整 HTML 单据。
- * @param title 文档标题（同时作为浏览器打印任务名）
- * @param bodyHtml body 内的文档片段（使用 .doc-* 系列样式类）
+ * Print a complete HTML document.
+ * @param title Document title (also used as the browser print job name)
+ * @param bodyHtml Document fragment inside body (using the .doc-* style classes)
  */
 export function printHtml(title: string, bodyHtml: string): void {
   const iframe = document.createElement('iframe');
@@ -114,7 +114,7 @@ export function printHtml(title: string, bodyHtml: string): void {
   doc.close();
 
   iframe.contentWindow?.addEventListener('afterprint', cleanup);
-  // 无头/自动化环境下 print() 可能是空操作，afterprint 不会触发，用定时器兜底回收。
+  // In headless/automation environments print() may be a no-op and afterprint won't fire, so a timer is used as a fallback for cleanup.
   window.setTimeout(cleanup, 60_000);
   window.setTimeout(() => {
     iframe.contentWindow?.focus();

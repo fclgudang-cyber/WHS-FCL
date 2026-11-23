@@ -23,8 +23,8 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockPickingRepo 拣货单仓储（借鉴 Odoo stock.picking：一等文档，有生命周期）。
-// 不存储 state——派生态从子 moves 每次读取时聚合计算（见 Get）。
+// StockPickingRepo Picking repository (modeled after Odoo stock.picking: a first-class document with a lifecycle).
+// Does not store state - the derived state is aggregated from child moves on every read (see Get).
 type StockPickingRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -113,7 +113,7 @@ func (r *StockPickingRepo) List(ctx context.Context, req *paginationV1.PagingReq
 
 	r.backfillBridgeIds(ctx, ret.Items)
 
-	// 为每个 picking 计算派生态（从子 moves 聚合，不存储）。
+	// Compute the derived state for each picking (aggregated from child moves, not stored).
 	for _, p := range ret.Items {
 		ds := r.computeDerivedState(ctx, p.GetId())
 		p.DerivedState = &ds
@@ -136,7 +136,7 @@ func (r *StockPickingRepo) IsExist(ctx context.Context, id uint32) (bool, error)
 	return exist, nil
 }
 
-// GetByNumber 按拣货单号查单（含 moves；PDA 扫码入口）。
+// GetByNumber Find a picking by number (with moves; PDA scan entry point).
 func (r *StockPickingRepo) GetByNumber(ctx context.Context, number string) (*inventoryV1.StockPicking, error) {
 	if number == "" {
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
@@ -152,8 +152,8 @@ func (r *StockPickingRepo) GetByNumber(ctx context.Context, number string) (*inv
 	return dto, nil
 }
 
-// backfillBridgeIds 批量回填桥接字段（wave_id/purchase_id）：Nillable 指针字段
-// 与 CopierMapper 的值类型转换不匹配会被静默丢弃，这里按 id 补齐。
+// backfillBridgeIds Batch-backfill bridge fields (wave_id/purchase_id): Nillable pointer fields
+// don't match CopierMapper's value-type conversions and are silently dropped; backfill them here by id.
 func (r *StockPickingRepo) backfillBridgeIds(ctx context.Context, items []*inventoryV1.StockPicking) {
 	if len(items) == 0 {
 		return
@@ -182,8 +182,8 @@ func (r *StockPickingRepo) backfillBridgeIds(ctx context.Context, items []*inven
 	}
 }
 
-// CountTenantSince 统计租户自 since 起创建的拣货单数量（计费配额用，
-// 原 ERP 按 PO+SO 计数，WMS 以拣货单作为"单据"口径）。
+// CountTenantSince Count pickings created by a tenant since a given time (for billing quotas;
+// the old ERP counted PO+SO, while WMS uses pickings as the "document" unit).
 func (r *StockPickingRepo) CountTenantSince(ctx context.Context, tenantID uint32, since time.Time) (int, error) {
 	return r.entClient.Client().StockPicking.Query().
 		Where(stockpicking.TenantIDEQ(tenantID)).
@@ -191,8 +191,8 @@ func (r *StockPickingRepo) CountTenantSince(ctx context.Context, tenantID uint32
 		Count(ctx)
 }
 
-// GetOutgoingPickingIDs 取所有出库（OUTGOING）拣货单的 ID，供 COGS
-// 报表按月聚合 move-line 成本用。
+// GetOutgoingPickingIDs Get the IDs of all OUTGOING pickings, for COGS
+// reports to aggregate move-line costs by month.
 func (r *StockPickingRepo) GetOutgoingPickingIDs(ctx context.Context) ([]uint32, error) {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	q := r.entClient.Client().StockPicking.Query().
@@ -230,7 +230,7 @@ func (r *StockPickingRepo) Get(ctx context.Context, req *inventoryV1.GetStockPic
 		return dto, nil
 	}
 
-	// 组装子 moves 并计算派生态。
+	// Assemble child moves and compute the derived state.
 	dto.Moves = r.moveRepo.GetMovesByPicking(ctx, req.GetId())
 	ds := r.deriveStateFromMoves(dto.Moves)
 	dto.DerivedState = &ds
@@ -242,7 +242,7 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// source/dest location 必须由服务层按 picking_type + 仓库推导后设置。
+	// source/dest locations must be derived and set by the service layer based on picking_type + warehouse.
 	if req.Data.SourceLocationId == nil || req.Data.DestinationLocationId == nil {
 		return nil, inventoryV1.ErrorBadRequest("source and destination locations are required")
 	}
@@ -271,7 +271,7 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 		return nil, inventoryV1.ErrorInternalServerError("insert stock_picking failed")
 	}
 
-	// 创建嵌套子 moves（状态恒为 DRAFT，location 从拣货单继承）。
+	// Create nested child moves (status always DRAFT, locations inherited from the picking).
 	if err := r.moveRepo.CreateMovesForPicking(
 		ctx, t.ID,
 		*t.SourceLocationID, *t.DestinationLocationID,
@@ -284,7 +284,7 @@ func (r *StockPickingRepo) Create(ctx context.Context, req *inventoryV1.CreateSt
 	dto.Moves = r.moveRepo.GetMovesByPicking(ctx, t.ID)
 	ds := r.deriveStateFromMoves(dto.Moves)
 	dto.DerivedState = &ds
-	// 桥接字段回填（Nillable 指针字段 copier 静默丢弃）：wave_id/purchase_id
+	// Bridge field backfill (Nillable pointer fields silently dropped by copier): wave_id/purchase_id
 	dto.WaveId = t.WaveID
 	dto.PurchaseId = t.PurchaseID
 	return dto, nil
@@ -311,7 +311,7 @@ func (r *StockPickingRepo) Delete(ctx context.Context, req *inventoryV1.DeleteSt
 		return inventoryV1.ErrorInternalServerError("delete failed")
 	}
 
-	// 级联删除子 moves。
+	// Cascadingly delete child moves.
 	if err := r.moveRepo.DeleteMovesByPicking(ctx, req.GetId()); err != nil {
 		r.log.Errorf("delete child moves failed: %s", err.Error())
 	}
@@ -319,8 +319,8 @@ func (r *StockPickingRepo) Delete(ctx context.Context, req *inventoryV1.DeleteSt
 	return nil
 }
 
-// GetConfirmedMovesTx 取拣货单中 CONFIRMED 状态的子移动（供
-// StockPickingService.Validate 在事务内执行）。委托给 moveRepo。
+// GetConfirmedMovesTx Get CONFIRMED child moves of a picking (for
+// StockPickingService.Validate to execute within a transaction). Delegates to moveRepo.
 func (r *StockPickingRepo) GetConfirmedMovesTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -329,8 +329,8 @@ func (r *StockPickingRepo) GetConfirmedMovesTx(
 	return r.moveRepo.GetConfirmedMovesByPickingTx(ctx, tx, pickingID)
 }
 
-// CancelMovesTx 将拣货单内所有非终态 moves 置为 CANCELLED（供
-// StockPickingService.Cancel 使用）。委托给 moveRepo。
+// CancelMovesTx Set all non-terminal moves in a picking to CANCELLED (for
+// use by StockPickingService.Cancel). Delegates to moveRepo.
 func (r *StockPickingRepo) CancelMovesTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -342,7 +342,7 @@ func (r *StockPickingRepo) CancelMovesTx(
 	return r.moveRepo.CancelConfirmedMovesTx(ctx, tx, pickingID)
 }
 
-// TransitionMoveStateTx 事务内原子状态迁移（委托给 moveRepo）。
+// TransitionMoveStateTx Atomic status transition within a transaction (delegates to moveRepo).
 func (r *StockPickingRepo) TransitionMoveStateTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -352,7 +352,7 @@ func (r *StockPickingRepo) TransitionMoveStateTx(
 	return r.moveRepo.TransitionMoveStateTx(ctx, tx, id, from, to)
 }
 
-// BeginTx 开启一个 DB 事务（供 Validate 在事务内执行）。
+// BeginTx Start a DB transaction (for Validate to execute within a transaction).
 func (r *StockPickingRepo) BeginTx(ctx context.Context) (tx *ent.Tx, err error) {
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -377,18 +377,18 @@ func (r *StockPickingRepo) FinishTx(tx *ent.Tx, err error) {
 	}
 }
 
-// computeDerivedState 从 DB 读取子 moves 并计算派生态（用于 List，每次读取时算）。
+// computeDerivedState Read child moves from the DB and compute the derived state (used by List, computed on each read).
 func (r *StockPickingRepo) computeDerivedState(ctx context.Context, pickingID uint32) inventoryV1.StockPicking_DerivedState {
 	moves := r.moveRepo.GetMovesByPicking(ctx, pickingID)
 	return r.deriveStateFromMoves(moves)
 }
 
-// deriveStateFromMoves 按子 move 状态聚合派生态（借鉴 Odoo _compute_state，
-// 简化为无 waiting/assigned/partially_available）：
-//   - 任何 DRAFT move → DRAFT
-//   - 全部 DONE → DONE
-//   - 全部 CANCELLED → CANCELLED
-//   - 否则 → CONFIRMED
+// deriveStateFromMoves Aggregate derived state from child move statuses (modeled after Odoo _compute_state,
+// simplified with no waiting/assigned/partially_available):
+//   - Any DRAFT move -> DRAFT
+//   - All DONE -> DONE
+//   - All CANCELLED -> CANCELLED
+//   - Otherwise -> CONFIRMED
 func (r *StockPickingRepo) deriveStateFromMoves(moves []*inventoryV1.StockMove) inventoryV1.StockPicking_DerivedState {
 	if len(moves) == 0 {
 		return inventoryV1.StockPicking_DRAFT

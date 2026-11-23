@@ -45,13 +45,13 @@ import {
 
 import { extendsDefaultFormatter } from './extends';
 
-// 是否加载过
+// Whether it has been loaded
 let isInit = false;
 
 // eslint-disable-next-line import/no-mutable-exports
 export let useTableForm: typeof useVbenForm;
 
-// 部分组件，如果没注册，vxe-table 会报错，这里实际没用组件，只是为了不报错，同时可以减少打包体积
+// Some components make vxe-table throw errors if they are not registered; they are not actually used here — registering stubs avoids the errors and reduces the bundle size
 const createVirtualComponent = (name = '') => {
   return defineComponent({
     name,

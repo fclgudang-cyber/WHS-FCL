@@ -181,7 +181,7 @@ func TestGeneraUUIDFileName_Uniqueness(t *testing.T) {
 
 func TestGeneraContentSHA265FileName_NoExt(t *testing.T) {
 	t.Parallel()
-	// SHA256("hello") 已知值
+	// Known SHA256("hello") value
 	want := "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
 	got := GeneraContentSHA265FileName([]byte("hello"), "")
 	if got != want {
@@ -221,7 +221,7 @@ func TestGeneraContentSHA265FileName_DifferentContentDifferentName(t *testing.T)
 	if a == b {
 		t.Fatalf("expected different names for different content, both: %q", a)
 	}
-	// 验证哈希长度和后缀
+	// Verify the hash length and suffix
 	if len(strings.TrimSuffix(a, ".bin")) != 64 || len(strings.TrimSuffix(b, ".bin")) != 64 {
 		t.Fatalf("expected 64-hex hash prefix, got %q and %q", a, b)
 	}
@@ -233,14 +233,14 @@ func TestGenerateHMACContentFileName_DeterministicAndMatchesManual(t *testing.T)
 	content := []byte("hello hmac content")
 	ext := ".bin"
 
-	// 调用被测函数
+	// Call the function under test
 	got := GenerateHMACContentFileName(secret, content, ext)
 	got2 := GenerateHMACContentFileName(secret, content, ext)
 	if got != got2 {
 		t.Fatalf("expected deterministic results, got %q and %q", got, got2)
 	}
 
-	// 手工计算期望值（与函数实现一致的方式）
+	// Compute the expected value manually (in the same way as the implementation)
 	sum := sha256.Sum256(content)
 	mac := hmac.New(sha256.New, secret)
 	_, _ = mac.Write(sum[:])
@@ -257,7 +257,7 @@ func TestGenerateHMACContentFileName_NoExt_Format(t *testing.T) {
 	secret := []byte("s")
 	content := []byte("payload")
 	got := GenerateHMACContentFileName(secret, content, "")
-	// 仅 64 个小写十六进制字符
+	// Exactly 64 lowercase hexadecimal characters
 	matched, _ := regexp.MatchString(`^[0-9a-f]{64}$`, got)
 	if !matched {
 		t.Fatalf("unexpected format without ext: %q", got)
@@ -312,7 +312,7 @@ func TestGenerateHMACContentFileName_DifferentSecretOrContent(t *testing.T) {
 func TestGeneraTimeBaseFileName_NoExt(t *testing.T) {
 	got := GeneraTimeBaseFileName("")
 
-	// 形如: <timestamp>_<8hex>
+	// Format: <timestamp>_<8hex>
 	parts := strings.SplitN(got, "_", 2)
 	if len(parts) != 2 {
 		t.Fatalf("unexpected format, want timestamp_suffix, got: %q", got)
@@ -320,13 +320,14 @@ func TestGeneraTimeBaseFileName_NoExt(t *testing.T) {
 
 	tsStr, suffix := parts[0], parts[1]
 
-	// timestamp 可解析为整数（可能是秒/毫秒/纳秒），将其归一为秒并接近当前时间（允许 5s 误差）
+	// The timestamp can be parsed as an integer (possibly seconds/ms/ns); normalize it to seconds
+	// and check it is close to now (5s tolerance)
 	tsRaw, err := strconv.ParseInt(tsStr, 10, 64)
 	if err != nil {
 		t.Fatalf("timestamp not integer: %q", tsStr)
 	}
 
-	// 归一化到秒：如果数值很大，可能是毫秒或纳秒
+	// Normalize to seconds: very large values are likely milliseconds or nanoseconds
 	ts := tsRaw
 	switch {
 	case tsRaw > 1e15:
@@ -345,7 +346,7 @@ func TestGeneraTimeBaseFileName_NoExt(t *testing.T) {
 		t.Fatalf("timestamp %d not within 5s of now %d", ts, now)
 	}
 
-	// suffix 8 个小写十六进制字符
+	// suffix: 8 lowercase hexadecimal characters
 	matched, _ := regexp.MatchString(`^[0-9a-f]{8}$`, suffix)
 	if !matched {
 		t.Fatalf("suffix not 8 hex chars: %q", suffix)
@@ -355,22 +356,22 @@ func TestGeneraTimeBaseFileName_NoExt(t *testing.T) {
 func TestGeneraTimeBaseFileName_WithDotExt(t *testing.T) {
 	t.Parallel()
 	got := GeneraTimeBaseFileName(".txt")
-	// 应以 ".txt" 结尾
+	// Should end with ".txt"
 	if !strings.HasSuffix(got, ".txt") {
 		t.Fatalf("expected suffix .txt, got %q", got)
 	}
 
-	// 去掉扩展名后检查前缀格式
+	// Check the prefix format after removing the extension
 	base := strings.TrimSuffix(got, ".txt")
 	parts := strings.SplitN(base, "_", 2)
 	if len(parts) != 2 {
 		t.Fatalf("unexpected format before ext, got: %q", base)
 	}
-	// 校验 timestamp 可解析
+	// Verify the timestamp is parseable
 	if _, err := strconv.ParseInt(parts[0], 10, 64); err != nil {
 		t.Fatalf("timestamp not integer: %q", parts[0])
 	}
-	// 校验后缀 8 hex
+	// Verify the suffix is 8 hex characters
 	matched, _ := regexp.MatchString(`^[0-9a-f]{8}$`, parts[1])
 	if !matched {
 		t.Fatalf("suffix not 8 hex chars: %q", parts[1])
@@ -380,11 +381,11 @@ func TestGeneraTimeBaseFileName_WithDotExt(t *testing.T) {
 func TestGeneraTimeBaseFileName_WithExt_NoLeadingDot_And_CasePreserved(t *testing.T) {
 	t.Parallel()
 	got := GeneraTimeBaseFileName("JPG")
-	// 应以 ".JPG" 结尾（大小写保留）
+	// Should end with ".JPG" (case preserved)
 	if !strings.HasSuffix(got, ".JPG") {
 		t.Fatalf("expected suffix .JPG, got %q", got)
 	}
-	// 验证前缀格式
+	// Verify the prefix format
 	base := strings.TrimSuffix(got, ".JPG")
 	parts := strings.SplitN(base, "_", 2)
 	if len(parts) != 2 {

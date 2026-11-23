@@ -1,5 +1,5 @@
 /**
- * 该文件可自行根据业务逻辑进行调整
+ * This file can be adjusted as needed according to business logic
  */
 import type { HttpResponse } from '@vben/request';
 
@@ -19,17 +19,17 @@ import { useAuthStore } from '#/stores';
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 
 /**
- * 默认的请求 ID 生成器
+ * Default request ID generator
  */
 function defaultIdGenerator(): string {
   try {
-    // 优先使用标准 API
+    // Prefer the standard API
     const rnd = (globalThis as any)?.crypto?.randomUUID?.();
     if (typeof rnd === 'string' && rnd.length > 0) return rnd;
   } catch {
     // ignore
   }
-  // 降级方案
+  // Fallback
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
@@ -39,7 +39,7 @@ function createRequestClient(baseURL: string) {
   });
 
   /**
-   * 重新认证逻辑
+   * Re-authentication logic
    */
   async function doReAuthenticate() {
     const authStore = useAuthStore();
@@ -47,7 +47,7 @@ function createRequestClient(baseURL: string) {
   }
 
   /**
-   * 刷新token逻辑
+   * Token refresh logic
    */
   async function doRefreshToken() {
     const authStore = useAuthStore();
@@ -55,14 +55,14 @@ function createRequestClient(baseURL: string) {
   }
 
   /**
-   * 格式化令牌
+   * Format the token
    * @param token
    */
   function formatToken(token: null | string) {
     return token ? `Bearer ${token}` : null;
   }
 
-  // 请求头处理
+  // Request header handling
   client.addRequestInterceptor({
     fulfilled: async (config) => {
       const accessStore = useAccessStore();
@@ -78,12 +78,12 @@ function createRequestClient(baseURL: string) {
     },
   });
 
-  // response数据解构
+  // Response data destructuring
   client.addResponseInterceptor({
     fulfilled: (response) => {
       const { data: responseData, status } = response;
 
-      // TODO 根据Kratos进行定制
+      // TODO Customize according to Kratos
 
       if (status >= 200 && status < 400) {
         return responseData;
@@ -99,7 +99,7 @@ function createRequestClient(baseURL: string) {
     },
   });
 
-  // token过期的处理
+  // Handling of token expiry
   client.addResponseInterceptor(
     authenticateResponseInterceptor({
       client,
@@ -110,14 +110,14 @@ function createRequestClient(baseURL: string) {
     }),
   );
 
-  // 通用的错误处理,如果没有进入上面的错误处理逻辑，就会进入这里
+  // Generic error handling; if the error handling logic above is not entered, it will come here
   client.addResponseInterceptor(
     errorMessageResponseInterceptor(async (msg: string, error) => {
-      // 这里可以根据业务进行定制,你可以拿到 error 内的信息进行定制化处理，根据不同的 code 做不同的提示，而不是直接使用 message.error 提示 msg
-      // 当前mock接口返回的错误字段是 error 或者 message
+      // This can be customized for your business: you can use the information in error for custom handling, showing different messages based on different codes instead of directly using message.error to show msg
+      // The current mock API returns the error field as error or message
       const responseData = error?.response?.data ?? {};
       const errorMessage = responseData?.error ?? responseData?.message ?? '';
-      // 如果没有错误信息，则会根据状态码进行提示
+      // If there is no error message, a message is shown based on the status code
       await message.error(errorMessage || msg);
     }),
   );
@@ -138,7 +138,7 @@ type Request = {
 export type Paging = { page?: number; pageSize?: number } | undefined;
 
 /**
- * 通用请求处理器
+ * Generic request handler
  */
 export function requestClientRequestHandler({ path, method, body }: Request) {
   return requestClient.request(path, {

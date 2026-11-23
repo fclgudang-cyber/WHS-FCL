@@ -27,11 +27,13 @@ func NewContext(ctx context.Context, info *authenticationV1.OperatorMetadata) (c
 	if err != nil {
 		return ctx, err
 	}
-	// 写入 server context，使同进程的 ent.Server 可经 FromServerContext 读到操作员
-	// 身份并构建 UserViewer。出站 gRPC 调用由 kratos metadata.Client() 按
-	// x-md-global- 前缀从 server context 自动传播，行为与原先 client context 一致。
-	// 采用合并语义以保留 server context 中已有的其它元数据键（例如 core 侧由
-	// metadata.Server() 读入的入站头），避免覆盖。
+	// Write to the server context so the in-process ent.Server can read the operator
+	// identity via FromServerContext and build a UserViewer. Outbound gRPC calls are
+	// propagated automatically by kratos metadata.Client() from the server context using
+	// the x-md-global- prefix, same as the previous client context behavior.
+	// Merge semantics are used to preserve other metadata keys already in the server
+	// context (e.g., inbound headers read by metadata.Server() on the core side), avoiding
+	// overwrites.
 	existing, ok := metadata.FromServerContext(ctx)
 	var md metadata.Metadata
 	if ok {
@@ -60,10 +62,10 @@ func FromContext(ctx context.Context, server bool) (*authenticationV1.OperatorMe
 		md, ok = metadata.FromClientContext(ctx)
 	}
 	if !ok {
-		// client context 未命中时，自动回退到 server context。
-		// 场景：gRPC server handler 内部直接 Publish 到 Kafka 时，
-		// 操作员元数据只存在于 server context（来自请求头），
-		// client context 中尚未填充。
+		// If the client context misses, automatically fall back to the server context.
+		// Scenario: when a gRPC server handler publishes directly to Kafka, the operator
+		// metadata exists only in the server context (from the request headers) and has
+		// not yet been populated in the client context.
 		md, ok = metadata.FromServerContext(ctx)
 		if !ok {
 			return nil, ErrNoMetadata

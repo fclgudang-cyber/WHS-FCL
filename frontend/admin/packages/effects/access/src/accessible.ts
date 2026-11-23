@@ -19,15 +19,15 @@ async function generateAccessible(
   const { router } = options;
 
   options.routes = cloneDeep(options.routes);
-  // 生成路由
+  // Generate routes
   const accessibleRoutes = await generateRoutes(mode, options);
 
-  // 动态添加到router实例内
+  // Dynamically add to the router instance
   accessibleRoutes.forEach((route) => {
     router.addRoute(route);
   });
 
-  // 生成菜单
+  // Generate menus
   const accessibleMenus = await generateMenus(accessibleRoutes, options.router);
 
   return { accessibleMenus, accessibleRoutes };
@@ -61,17 +61,17 @@ async function generateRoutes(
   }
 
   /**
-   * 调整路由树，做以下处理：
-   * 1. 对未添加redirect的路由添加redirect
+   * Adjust the route tree with the following processing:
+   * 1. Add a redirect to routes that do not have one
    */
   resultRoutes = mapTree(resultRoutes, (route) => {
-    // 如果有redirect或者没有子路由，则直接返回
+    // If there is a redirect or no child routes, return directly
     if (route.redirect || !route.children || route.children.length === 0) {
       return route;
     }
     const firstChild = route.children[0];
 
-    // 如果子路由不是以/开头，则直接返回,这种情况需要计算全部父级的path才能得出正确的path，这里不做处理
+    // If the child route path does not start with /, return directly; this case requires computing all parent paths to get the correct path, which is not handled here
     if (!firstChild?.path || !firstChild.path.startsWith('/')) {
       return route;
     }

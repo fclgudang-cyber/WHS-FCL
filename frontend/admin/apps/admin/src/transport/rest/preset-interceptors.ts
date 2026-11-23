@@ -6,13 +6,13 @@ import axios from 'axios';
 import { getDefaultErrorMsg } from './utils';
 
 /**
- * 认证响应拦截器：处理 401 错误，支持自动刷新 token 和重新认证
- * @param client 请求客户端实例
- * @param doReAuthenticate 重新认证函数，返回 Promise<void>
- * @param doRefreshToken 刷新 token 函数，返回 Promise<string>，成功时返回新的 token
- * @param enableRefreshToken 是否启用刷新 token 功能
- * @param formatToken 格式化 token 的函数，接受原始 token 字符串，返回格式化后的 token 字符串（如添加 "Bearer " 前缀），如果返回 null 则不设置 Authorization 头
- * @returns 响应拦截器配置对象
+ * Authentication response interceptor: handles 401 errors, supports automatic token refresh and re-authentication
+ * @param client Request client instance
+ * @param doReAuthenticate Re-authentication function, returns Promise<void>
+ * @param doRefreshToken Token refresh function, returns Promise<string>, with the new token on success
+ * @param enableRefreshToken Whether token refresh is enabled
+ * @param formatToken Function that formats the token, accepting a raw token string and returning the formatted token string (e.g. adding a "Bearer " prefix); if null is returned, the Authorization header is not set
+ * @returns Response interceptor configuration object
  */
 export const authenticateResponseInterceptor = ({
   client,
@@ -31,27 +31,27 @@ export const authenticateResponseInterceptor = ({
     rejected: async (error) => {
       const { config, response } = error;
 
-      // 判断是否为 401 认证错误：HTTP 401 或业务层 code=401
+      // Determine whether it is a 401 authentication error: HTTP 401 or business-layer code=401
       const isHttp401 = response?.status === 401;
       const isBiz401 =
         response?.status >= 200 &&
         response?.status < 400 &&
         response?.data?.code === 401;
 
-      // 不是 401 → 直接抛错，交给错误拦截器处理
+      // Not 401 -> throw directly and let the error interceptor handle it
       if (!isHttp401 && !isBiz401) {
         throw error;
       }
 
-      // 刷新 token 请求本身返回 401 → refresh_token 已失效，直接重新认证
-      // 避免将 refresh 请求加入队列导致死锁（队列等待 refresh 完成，但 refresh 本身在队列中）
+      // The token refresh request itself returned 401 -> refresh_token is invalid, re-authenticate directly
+      // Avoid deadlock by queueing the refresh request (the queue waits for refresh to finish, but refresh itself is in the queue)
       const isRefreshTokenRequest =
         config.url?.includes('/refresh-token') ||
         config.url?.includes('/refresh_token');
 
-      // 登录请求返回 401 → 密码错误或凭证无效，属于业务错误
-      // 直接抛出，不触发 token 刷新 / 重新认证逻辑，
-      // 让错误正常传递给调用方（authLogin 的 catch）处理
+      // The login request returned 401 -> wrong password or invalid credentials, a business error
+      // Throw directly without triggering token refresh / re-authentication logic,
+      // letting the error pass normally to the caller (authLogin's catch) for handling
       const isLoginRequest =
         config.url?.includes('/login') && !isRefreshTokenRequest;
 
@@ -59,22 +59,22 @@ export const authenticateResponseInterceptor = ({
         throw error;
       }
 
-      // 判断是否启用了 refreshToken 功能
-      // 如果没有启用或者已经是重试请求了，直接跳转到重新登录
+      // Check whether the refreshToken feature is enabled
+      // If it is not enabled or this is already a retry request, go directly to re-login
       if (
         !enableRefreshToken ||
         config.__isRetryRequest ||
         isRefreshTokenRequest
       ) {
         await doReAuthenticate();
-        // 标记错误已由认证拦截器处理
+        // Mark the error as already handled by the authentication interceptor
 
         throw Object.assign(error, {
           __handledByAuthInterceptor: true,
         });
       }
 
-      // 如果正在刷新 token，则将请求加入队列，等待刷新完成
+      // If a token refresh is in progress, queue the request and wait for the refresh to complete
       if (client.isRefreshing) {
         return new Promise((resolve) => {
           client.refreshTokenQueue.push((newToken: string) => {
@@ -84,28 +84,28 @@ export const authenticateResponseInterceptor = ({
         });
       }
 
-      // 标记开始刷新 token
+      // Mark the start of the token refresh
       client.isRefreshing = true;
-      // 标记当前请求为重试请求，避免无限循环
+      // Mark the current request as a retry to avoid an infinite loop
       config.__isRetryRequest = true;
 
       try {
         const newToken = await doRefreshToken();
 
-        // doRefreshToken 返回空字符串说明刷新已失败（refreshToken 内部 catch 了错误），
-        // 此时 reauthenticate 已被执行，不应继续用空 token 重试原始请求
+        // doRefreshToken returning an empty string means the refresh failed (refreshToken caught the error internally),
+        // reauthenticate has already been executed, so the original request should not be retried with an empty token
         if (!newToken) {
           throw new Error('Refresh token returned empty');
         }
 
-        // 处理队列中的请求
+        // Process the queued requests
         client.refreshTokenQueue.forEach((callback) => callback(newToken));
-        // 清空队列
+        // Clear the queue
         client.refreshTokenQueue = [];
 
         return client.request(error.config.url, { ...error.config });
       } catch (refreshError) {
-        // 如果刷新 token 失败，处理错误（如强制登出或跳转登录页面）
+        // If the token refresh fails, handle the error (e.g. force logout or redirect to the login page)
         client.refreshTokenQueue.forEach((callback) => callback(''));
         client.refreshTokenQueue = [];
 
@@ -113,7 +113,7 @@ export const authenticateResponseInterceptor = ({
 
         await doReAuthenticate();
 
-        // 标记错误已由认证拦截器处理，不继续抛出错误，避免触发错误消息拦截器
+        // Mark the error as already handled by the authentication interceptor and do not continue throwing it, to avoid triggering the error message interceptor
         const handledError = Object.assign(
           new Error('Authentication required'),
           {
@@ -129,10 +129,10 @@ export const authenticateResponseInterceptor = ({
 };
 
 /**
- * 错误消息拦截器：提取错误文本并回调
- * @param makeErrorMessage 错误消息回调函数
- * @param getErrorMsg 获取错误消息函数，默认为 getDefaultErrorMsg
- * @returns 响应拦截器配置对象
+ * Error message interceptor: extract the error text and invoke the callback
+ * @param makeErrorMessage Error message callback function
+ * @param getErrorMsg Function to get the error message, defaults to getDefaultErrorMsg
+ * @returns Response interceptor configuration object
  */
 export const errorMessageResponseInterceptor = (
   makeErrorMessage?: MakeErrorMessageFn,
@@ -140,12 +140,12 @@ export const errorMessageResponseInterceptor = (
 ): ResponseInterceptorConfig => {
   return {
     rejected: (error: unknown) => {
-      // 取消请求不处理
+      // Do not handle cancelled requests
       if (axios.isCancel(error)) {
         return Promise.reject(error);
       }
 
-      // 已由认证拦截器处理的错误，不弹窗
+      // Errors already handled by the authentication interceptor are not shown in a popup
       if (
         error &&
         typeof error === 'object' &&
@@ -154,7 +154,7 @@ export const errorMessageResponseInterceptor = (
         return Promise.reject(error);
       }
 
-      // 统一获取错误信息并弹窗
+      // Get the error message uniformly and show a popup
       const msg = getErrorMsg(error);
       makeErrorMessage?.(msg, error);
 

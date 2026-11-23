@@ -15,12 +15,12 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// defaultLowStockThreshold 低库存阈值缺省值（看板 GetOverview 使用；
-// 请求未显式携带阈值时生效）。
+// defaultLowStockThreshold default low-stock threshold (used by the dashboard GetOverview;
+// applies when the request does not explicitly carry a threshold).
 const defaultLowStockThreshold int64 = 10
 
-// Freeze 冻结库存行：冻结后出库扣减被拦截（Validate 出库腿检查），
-// 盘点/调拨不受限。
+// Freeze freeze a stock row: once frozen, outbound deduction is blocked (checked by the Validate outbound leg),
+// stocktaking/transfers are unrestricted.
 func (s *StockQuantService) Freeze(ctx context.Context, req *inventoryV1.FreezeQuantRequest) (*emptypb.Empty, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
@@ -31,7 +31,7 @@ func (s *StockQuantService) Freeze(ctx context.Context, req *inventoryV1.FreezeQ
 	return &emptypb.Empty{}, nil
 }
 
-// Unfreeze 解冻库存行。
+// Unfreeze unfreeze a stock row.
 func (s *StockQuantService) Unfreeze(ctx context.Context, req *inventoryV1.UnfreezeQuantRequest) (*emptypb.Empty, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
@@ -42,9 +42,9 @@ func (s *StockQuantService) Unfreeze(ctx context.Context, req *inventoryV1.Unfre
 	return &emptypb.Empty{}, nil
 }
 
-// GetStockAging 库龄报表：在库数量按最近入库时间分桶（30/60/90/180+ 天）。
-// 口径：quant 行（location+product）关联最近一条 INCOMING move-line 的
-// 创建时间；无入库记录（种子/盘点）的行按 quant.updated_at 兜底。
+// GetStockAging stock aging report: on-hand quantities bucketed by most recent inbound time (30/60/90/180+ days).
+// Rule: a quant row (location+product) is associated with the creation time of its most recent INCOMING move-line
+// creation time; rows with no inbound record (seed/stocktaking) fall back to quant.updated_at.
 func (s *StockQuantService) GetStockAging(ctx context.Context, req *inventoryV1.GetStockAgingRequest) (*inventoryV1.StockAgingResponse, error) {
 	rows, err := s.stockQuantRepo.ListAging(ctx, req.GetWarehouseCode())
 	if err != nil {
@@ -73,8 +73,8 @@ func (s *StockQuantService) GetStockAging(ctx context.Context, req *inventoryV1.
 	return resp, nil
 }
 
-// StockQuantService 库存量服务（借鉴 Odoo stock.quant，只读——quantity 仅由
-// 拣货校验变更）。提供看板聚合（GetOverview）与流水趋势（GetMovementTrend）。
+// StockQuantService stock quant service (modeled on Odoo stock.quant, read-only — quantity is only changed
+// by picking validation). Provides dashboard aggregation (GetOverview) and movement trend (GetMovementTrend).
 type StockQuantService struct {
 	inventoryV1.UnimplementedStockQuantServiceServer
 
@@ -117,7 +117,7 @@ func (s *StockQuantService) Get(ctx context.Context, req *inventoryV1.GetStockQu
 	return s.stockQuantRepo.Get(ctx, req)
 }
 
-// GetOverview 库存经营总览（看板聚合：仓库数/SKU数/库存总量/执行记录数/低库存清单）。
+// GetOverview inventory overview (dashboard aggregation: warehouse count / SKU count / total stock / execution records / low-stock list).
 func (s *StockQuantService) GetOverview(ctx context.Context, req *inventoryV1.GetStockQuantOverviewRequest) (*inventoryV1.StockQuantOverview, error) {
 	warehouseCount, err := s.warehouseRepo.Count(ctx, nil)
 	if err != nil {
@@ -158,7 +158,7 @@ func (s *StockQuantService) GetOverview(ctx context.Context, req *inventoryV1.Ge
 	}, nil
 }
 
-// GetMovementTrend 近 30 日每日执行记录条数（看板折线图）。
+// GetMovementTrend daily execution record counts for the last 30 days (dashboard line chart).
 func (s *StockQuantService) GetMovementTrend(ctx context.Context, req *inventoryV1.GetMovementTrendRequest) (*inventoryV1.MovementTrendResponse, error) {
 	points, err := s.stockMoveLineRepo.MovementTrend(ctx)
 	if err != nil {

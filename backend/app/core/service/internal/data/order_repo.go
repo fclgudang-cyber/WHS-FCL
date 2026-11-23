@@ -24,7 +24,7 @@ import (
 	orderV1 "github.com/Mikdad-Force/Ghost/api/gen/go/order/service/v1"
 )
 
-// OrderRepo 订单仓储：单据 CRUD + Marketplace 幂等导入 + 履约状态流转。
+// OrderRepo Order repository: document CRUD + idempotent Marketplace import + fulfillment status transitions.
 type OrderRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -227,7 +227,7 @@ func (r *OrderRepo) GetByNumber(ctx context.Context, number string) (dto *orderV
 	return dto, nil
 }
 
-// backfillStatusSource 回填 ent 的 Nillable 枚举字段（status/source）。
+// backfillStatusSource Backfill the ent Nillable enum fields (status/source).
 func (r *OrderRepo) backfillStatusSource(ctx context.Context, items []*orderV1.Order) {
 	if len(items) == 0 {
 		return
@@ -277,7 +277,7 @@ func (r *OrderRepo) backfillStatusSource(ctx context.Context, items []*orderV1.O
 	}
 }
 
-// attachLines 批量装配明细（按 order_id 一次查询，按单分组回填）。
+// attachLines Batch-assemble order lines (one query by order_id, grouped backfill per order).
 func (r *OrderRepo) attachLines(ctx context.Context, items []*orderV1.Order) error {
 	if len(items) == 0 {
 		return nil
@@ -334,7 +334,7 @@ func (r *OrderRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
 	return exist, nil
 }
 
-// FindBySourceRef 查外部平台订单（幂等键：tenant + source + source_ref）。
+// FindBySourceRef Find an external platform order (idempotency key: tenant + source + source_ref).
 func (r *OrderRepo) FindBySourceRef(ctx context.Context, tenantID uint32, source order.Source, sourceRef string) (*ent.Order, error) {
 	row, err := r.entClient.Client().Order.Query().
 		Where(
@@ -353,7 +353,7 @@ func (r *OrderRepo) FindBySourceRef(ctx context.Context, tenantID uint32, source
 	return row, nil
 }
 
-// OrderNumberExists 单号是否已存在（租户范围）。
+// OrderNumberExists Check whether an order number already exists (tenant scope).
 func (r *OrderRepo) OrderNumberExists(ctx context.Context, tenantID uint32, number string) (bool, error) {
 	exist, err := r.entClient.Client().Order.Query().
 		Where(
@@ -368,13 +368,13 @@ func (r *OrderRepo) OrderNumberExists(ctx context.Context, tenantID uint32, numb
 	return exist, nil
 }
 
-// genOrderNumber 生成唯一订单号：ORD + 毫秒时间戳 + 随机后缀（防并发碰撞）。
+// genOrderNumber Generate a unique order number: ORD + millisecond timestamp + random suffix (avoid concurrent collisions).
 func genOrderNumber() string {
 	return fmt.Sprintf("ORD%d%04d", time.Now().UnixMilli(), time.Now().Nanosecond()%10000)
 }
 
-// Create 创建订单（手动补录）+ 嵌套明细（单事务）。
-// 单号服务端生成：ORD + 毫秒时间戳 + 纳秒后缀。
+// Create Create an order (manual entry) + nested lines (single transaction).
+// Order number generated server-side: ORD + millisecond timestamp + nanosecond suffix.
 func (r *OrderRepo) Create(ctx context.Context, req *orderV1.CreateOrderRequest) (_ *orderV1.Order, err error) {
 	if req == nil || req.Data == nil {
 		return nil, orderV1.ErrorBadRequest("invalid parameter")
@@ -447,7 +447,7 @@ func (r *OrderRepo) Create(ctx context.Context, req *orderV1.CreateOrderRequest)
 	return dto, nil
 }
 
-// createLines 批量创建明细。
+// createLines Batch-create order lines.
 func (r *OrderRepo) createLines(ctx context.Context, tx *ent.Tx, orderID uint32, tenantID uint32, lines []*orderV1.OrderLine, createdBy *uint32) error {
 	for _, l := range lines {
 		if l == nil || l.GetSkuCode() == "" || l.GetQuantity() <= 0 {
@@ -477,7 +477,7 @@ func (r *OrderRepo) createLines(ctx context.Context, tx *ent.Tx, orderID uint32,
 	return nil
 }
 
-// attachLinesTx 事务内按 order_id 批量装配明细。
+// attachLinesTx Batch-assemble lines by order_id within a transaction.
 func (r *OrderRepo) attachLinesTx(ctx context.Context, tx *ent.Tx, items []*orderV1.Order) error {
 	if len(items) == 0 {
 		return nil
@@ -509,7 +509,7 @@ func (r *OrderRepo) attachLinesTx(ctx context.Context, tx *ent.Tx, items []*orde
 	return nil
 }
 
-// Update 更新订单头 + 整体替换明细（仅 PENDING；状态机校验在服务层）。
+// Update Update the order header + replace lines as a whole (PENDING only; state machine validation in the service layer).
 func (r *OrderRepo) Update(ctx context.Context, req *orderV1.UpdateOrderRequest) (result *orderV1.Order, err error) {
 	if req == nil || req.Data == nil {
 		return nil, orderV1.ErrorBadRequest("invalid parameter")
@@ -560,7 +560,7 @@ func (r *OrderRepo) Update(ctx context.Context, req *orderV1.UpdateOrderRequest)
 	result.Source = orderSourceToProto(*t.Source)
 	result.Status = orderStatusToProto(*t.Status)
 
-	// 明细整体替换（仅 PENDING；调用方保证）。单事务先删后建。
+	// Replace lines as a whole (PENDING only; guaranteed by caller). Delete then create within a single transaction.
 	if req.Data.Lines != nil {
 		tx, terr := r.entClient.Client().Tx(ctx)
 		if terr != nil {
@@ -623,7 +623,7 @@ func (r *OrderRepo) Delete(ctx context.Context, req *orderV1.DeleteOrderRequest)
 	return nil
 }
 
-// SetStatus 单票原子状态流转（带租户范围校验）。
+// SetStatus Atomic status transition for a single order (with tenant scope check).
 func (r *OrderRepo) SetStatus(ctx context.Context, id uint32, from order.Status, to order.Status, pickingID *uint32) error {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 
@@ -651,7 +651,7 @@ func (r *OrderRepo) SetStatus(ctx context.Context, id uint32, from order.Status,
 	return nil
 }
 
-// BeginTx 开启事务。
+// BeginTx Start a transaction.
 func (r *OrderRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -661,7 +661,7 @@ func (r *OrderRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
 	return tx, nil
 }
 
-// FinishTx 提交/回滚事务（err 非 nil 回滚）。
+// FinishTx Commit/roll back the transaction (roll back when err is non-nil).
 func (r *OrderRepo) FinishTx(tx *ent.Tx, err error) {
 	if tx == nil {
 		return

@@ -50,14 +50,14 @@ interface UseTiptapEditorOptions {
 export function useTiptapEditor(options: UseTiptapEditorOptions) {
   const { modelValue, disabled, placeholder, emit } = options;
 
-  // 内部内容追踪，防止循环更新
+  // Internal content tracking to prevent update loops
   const contentRef = ref(modelValue.value);
   let isInternalUpdate = false;
 
-  // 创建 lowlight 实例
+  // Create the lowlight instance
   const lowlight = createLowlight(all);
 
-  // 初始化编辑器
+  // Initialize the editor
   const editor = useEditor({
     content: modelValue.value,
     extensions: [
@@ -110,7 +110,7 @@ export function useTiptapEditor(options: UseTiptapEditorOptions) {
     },
   });
 
-  // 监听外部值变化
+  // Watch for external value changes
   watch(modelValue, (newVal) => {
     if (editor.value && newVal !== contentRef.value) {
       isInternalUpdate = true;
@@ -119,12 +119,12 @@ export function useTiptapEditor(options: UseTiptapEditorOptions) {
     }
   });
 
-  // 监听禁用状态
+  // Watch for the disabled state
   watch(disabled, (newVal) => {
     editor.value?.setEditable(!newVal);
   });
 
-  // 监听 placeholder 变化
+  // Watch for placeholder changes
   watch(placeholder, (newVal) => {
     const placeholderExt = editor.value?.extensionManager?.extensions.find(
       (e: any) => e.name === 'placeholder',
@@ -134,7 +134,7 @@ export function useTiptapEditor(options: UseTiptapEditorOptions) {
     }
   });
 
-  // 暗色模式
+  // Dark mode
   const isDark = ref(preferences.theme.mode === 'dark');
 
   watch(
@@ -149,7 +149,7 @@ export function useTiptapEditor(options: UseTiptapEditorOptions) {
     { immediate: true },
   );
 
-  // 文本颜色：根据主题模式动态推导
+  // Text color: derived dynamically from the theme mode
   const textColor = computed(() => (isDark.value ? '#f1f5f9' : '#1e293b'));
   const highlightColor = ref('#FFFF00');
 

@@ -6,7 +6,7 @@ import (
 	bRegistry "github.com/tx7do/kratos-bootstrap/registry"
 )
 
-// NewDiscovery 创建服务发现客户端
+// NewDiscovery Create a service discovery client
 func NewDiscovery(ctx *bootstrap.Context) registry.Discovery {
 	cfg := ctx.GetConfig()
 	if cfg == nil {

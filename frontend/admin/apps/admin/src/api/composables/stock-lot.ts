@@ -15,7 +15,7 @@ const t = i18n.global.t;
 import { type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 批次库存（记录式批次/效期：余量由 move lines 聚合，仅收货时登记批次）
+// Lot inventory (record-based lot/expiry: remaining quantity is aggregated from move lines; lots are registered only on receipt)
 // ==============================
 
 export function useListStockLots(
@@ -39,7 +39,7 @@ export async function fetchListStockLots(params: PaginationQuery) {
 }
 
 // ==============================
-// 效期状态枚举与工具函数
+// Expiry status enums and utility functions
 // ==============================
 
 export const lotStatusList = computed(() => [
@@ -70,7 +70,7 @@ export function lotStatusToColor(status?: inventoryservicev1_LotStatus) {
   }
 }
 
-// 效期格式化（yyyy-MM-dd）；无期显示 —。
+// Expiry formatting (yyyy-MM-dd); display — when no expiry date.
 export function formatLotExpiry(expiry?: null | string): string {
   if (!expiry) return '—';
   const d = new Date(expiry);

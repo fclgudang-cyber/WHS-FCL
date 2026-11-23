@@ -17,9 +17,9 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockMoveLineRepo 库存移动执行记录仓储（借鉴 Odoo stock.move.line 的执行
-// 角色）。这是唯一能变更 StockQuant.quantity 的东西——在
-// StockPickingService.Validate 的事务内创建。append-only：仅 CreatedAt。
+// StockMoveLineRepo Inventory move execution record repository (modeled after the execution role
+// of Odoo stock.move.line). This is the only thing that can change StockQuant.quantity - created
+// within the transaction of StockPickingService.Validate. append-only: only CreatedAt.
 type StockMoveLineRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -33,7 +33,7 @@ func NewStockMoveLineRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*
 	return repo
 }
 
-// CountAll 统计执行记录总条数（用于看板 movement_count 指标）。
+// CountAll Count the total number of execution records (for the dashboard's movement_count metric).
 func (r *StockMoveLineRepo) CountAll(ctx context.Context) (int64, error) {
 	count, err := r.entClient.Client().StockMoveLine.Query().Count(ctx)
 	if err != nil {
@@ -43,12 +43,12 @@ func (r *StockMoveLineRepo) CountAll(ctx context.Context) (int64, error) {
 	return int64(count), nil
 }
 
-// CreateTx 在事务内创建一条执行记录（借鉴 Odoo stock.move.line._action_done
-// 的落库动作）。这是唯一能变更 StockQuant.quantity 的路径——调用方
-// （StockPickingService.Validate）在同事务内紧接着调 ApplyDeltaTx 改 quant。
-// unitCost 记录执行时冻结的单位成本（入库=采购单价，出库=源位置 quant 的
-// cost_price），供 COGS 核算使用。
-// lotID 记录式批次：入库腿登记批次、出库腿 FEFO/指派扣减批次；0=未跟踪。
+// CreateTx Create an execution record within a transaction (modeled after the Odoo stock.move.line._action_done
+// persistence action). This is the only path that can change StockQuant.quantity - the caller
+// (StockPickingService.Validate) immediately calls ApplyDeltaTx in the same transaction to change quant.
+// unitCost records the unit cost frozen at execution (inbound = purchase unit price, outbound = the source location quant's
+// cost_price), for COGS accounting.
+// lotID record-based lot: inbound leg registers the lot, outbound leg deducts by FEFO/assignment; 0=not tracked.
 func (r *StockMoveLineRepo) CreateTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -79,16 +79,16 @@ func (r *StockMoveLineRepo) CreateTx(
 	return nil
 }
 
-// MovementTrend 近 30 日每日执行记录条数（看板折线图）。
+// MovementTrend Daily execution record counts for the last 30 days (dashboard line chart).
 //
-// 与 aging report 相同的"SQL 端按原始列分组、客户端按日期分桶"模式——
-// 不在 SQL 中使用任何日期函数（DATE() / DATE_SUB / CURDATE 等均为
-// MySQL 专有，PostgreSQL 不兼容），从而保证跨数据库可移植。
+// Same pattern as the aging report: "group by raw columns in SQL, bucket by date on the client" -
+// no date functions are used in SQL (DATE() / DATE_SUB / CURDATE etc. are all
+// MySQL-specific and incompatible with PostgreSQL), ensuring cross-database portability.
 //
-// SQL 端：WHERE created_at >= cutoff（Go 计算的时间戳，经 ent 谓词传递），
-// GROUP BY created_at，COUNT(*)。每行返回一个原始 timestamp + count。
-// 客户端：将 timestamp 格式化为 "2006-01-02"，映射到 30 天完整日期序列，
-// 无记录的日期补 0。
+// SQL side: WHERE created_at >= cutoff (timestamp computed in Go, passed via ent predicates),
+// GROUP BY created_at, COUNT(*). Each row returns a raw timestamp + count.
+// Client side: format the timestamp as "2006-01-02", map onto a full 30-day date series,
+// filling 0 for dates with no records.
 func (r *StockMoveLineRepo) MovementTrend(ctx context.Context) ([]*inventoryV1.MovementTrendPoint, error) {
 	cutoff := time.Now().AddDate(0, 0, -30)
 
@@ -106,7 +106,7 @@ func (r *StockMoveLineRepo) MovementTrend(ctx context.Context) ([]*inventoryV1.M
 		return nil, inventoryV1.ErrorInternalServerError("movement trend failed")
 	}
 
-	// 将查询结果映射到 30 天的完整日期序列，无记录的日期补 0。
+	// Map the query result onto a full 30-day date series, filling 0 for dates with no records.
 	countByDate := make(map[string]int64, len(rows))
 	for _, row := range rows {
 		if row.CreatedAt == nil {
@@ -129,11 +129,11 @@ func (r *StockMoveLineRepo) MovementTrend(ctx context.Context) ([]*inventoryV1.M
 	return points, nil
 }
 
-// CogsByMonth 按月汇总出库 move-line 的 COGS（executed_quantity × unit_cost）。
-// 调用方（FinanceReportService）先取 OUTGOING 拣货单 ID 列表，传入此处。
-// SQL 端按 created_at 分组并 SUM(executed_quantity * unit_cost)，Go 侧将
-// 时间戳格式化为 YYYY-MM 做月度分桶。不使用任何日期函数，保证 PostgreSQL
-// 兼容。
+// CogsByMonth Aggregate COGS of outbound move lines by month (executed_quantity x unit_cost).
+// The caller (FinanceReportService) first gets the list of OUTGOING picking IDs and passes it here.
+// The SQL side groups by created_at and SUM(executed_quantity * unit_cost); the Go side formats
+// timestamps as YYYY-MM for monthly bucketing. No date functions are used, ensuring PostgreSQL
+// compatibility.
 type CogsRow struct {
 	Month string
 	Total int64
@@ -179,8 +179,8 @@ func (r *StockMoveLineRepo) CogsByMonth(ctx context.Context, pickingIDs []uint32
 	return out, nil
 }
 
-// cogsSumExpr 生成 SUM(executed_quantity * unit_cost) 的原始 SQL 表达式，
-// 用 s.C 拼接带引号列名（借鉴 payable 的 outstandingBalanceSum 模式）。
+// cogsSumExpr Generate the raw SQL expression SUM(executed_quantity * unit_cost),
+// assembling quoted column names with s.C (modeled after payable's outstandingBalanceSum pattern).
 func cogsSumExpr(s *sql.Selector) string {
 	return fmt.Sprintf("SUM(COALESCE(%s,0) * COALESCE(%s,0))",
 		s.C(stockmoveline.FieldExecutedQuantity), s.C(stockmoveline.FieldUnitCost))

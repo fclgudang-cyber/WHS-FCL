@@ -44,11 +44,11 @@ export type FormFieldOptions = Partial<
 >;
 
 export interface FormShape {
-  /** 默认值 */
+  /** Default value */
   default?: any;
-  /** 字段名 */
+  /** Field name */
   fieldName: string;
-  /** 是否必填 */
+  /** Whether it is required */
   required?: boolean;
   rules?: ZodTypeAny;
 }
@@ -90,40 +90,40 @@ type FormItemDependenciesConditionWithProps = (
 
 export interface FormItemDependencies {
   /**
-   * 组件参数
-   * @returns 组件参数
+   * Component props
+   * @returns Component props
    */
   componentProps?: FormItemDependenciesConditionWithProps;
   /**
-   * 是否禁用
-   * @returns 是否禁用
+   * Whether it is disabled
+   * @returns Whether it is disabled
    */
   disabled?: boolean | FormItemDependenciesCondition;
   /**
-   * 是否渲染（删除dom）
-   * @returns 是否渲染
+   * Whether to render (delete DOM)
+   * @returns Whether to render
    */
   if?: boolean | FormItemDependenciesCondition;
   /**
-   * 是否必填
-   * @returns 是否必填
+   * Whether it is required
+   * @returns Whether it is required
    */
   required?: FormItemDependenciesCondition;
   /**
-   * 字段规则
+   * Field rules
    */
   rules?: FormItemDependenciesConditionWithRules;
   /**
-   * 是否隐藏(Css)
-   * @returns 是否隐藏
+   * Whether it is hidden (CSS)
+   * @returns Whether it is hidden
    */
   show?: boolean | FormItemDependenciesCondition;
   /**
-   * 任意触发都会执行
+   * Executes on any trigger
    */
   trigger?: FormItemDependenciesCondition<void>;
   /**
-   * 触发字段
+   * Trigger field
    */
   triggerFields: string[];
 }
@@ -137,58 +137,58 @@ type ComponentProps =
 
 export interface FormCommonConfig {
   /**
-   * 所有表单项的props
+   * Props of all form items
    */
   componentProps?: ComponentProps;
   /**
-   * 所有表单项的控件样式
+   * Control styles of all form items
    */
   controlClass?: string;
   /**
-   * 所有表单项的禁用状态
+   * Disabled states of all form items
    * @default false
    */
   disabled?: boolean;
   /**
-   * 是否禁用所有表单项的change事件监听
+   * Whether to disable change event listeners for all form items
    * @default false
    */
   disabledOnChangeListener?: boolean;
   /**
-   * 所有表单项的空状态值,默认都是undefined，naive-ui的空状态值是null
+   * Empty state values of all form items, default is undefined; naive-ui uses null
    */
   emptyStateValue?: null | undefined;
   /**
-   * 所有表单项的控件样式
+   * Control styles of all form items
    * @default {}
    */
   formFieldProps?: FormFieldOptions;
   /**
-   * 所有表单项的栅格布局
+   * Grid layout of all form items
    * @default ""
    */
   formItemClass?: string;
   /**
-   * 隐藏所有表单项label
+   * Hide labels of all form items
    * @default false
    */
   hideLabel?: boolean;
   /**
-   * 是否隐藏必填标记
+   * Whether to hide the required marker
    * @default false
    */
   hideRequiredMark?: boolean;
   /**
-   * 所有表单项的label样式
+   * Label styles of all form items
    * @default ""
    */
   labelClass?: string;
   /**
-   * 所有表单项的label宽度
+   * Label widths of all form items
    */
   labelWidth?: number;
   /**
-   * 所有表单项的wrapper样式
+   * Wrapper styles of all form items
    */
   wrapperClass?: string;
 }
@@ -215,27 +215,27 @@ export type FieldMappingTime = [
 export interface FormSchema<
   T extends BaseFormComponentType = BaseFormComponentType,
 > extends FormCommonConfig {
-  /** 组件 */
+  /** Component */
   component: Component | T;
-  /** 组件参数 */
+  /** Component props */
   componentProps?: ComponentProps;
-  /** 默认值 */
+  /** Default value */
   defaultValue?: any;
-  /** 依赖 */
+  /** Dependencies */
   dependencies?: FormItemDependencies;
-  /** 描述 */
+  /** Description */
   description?: string;
-  /** 字段名 */
+  /** Field name */
   fieldName: string;
-  /** 帮助信息 */
+  /** Help text */
   help?: string;
-  /** 表单项 */
+  /** Form item */
   label?: string;
-  // 自定义组件内部渲染
+  // Internal rendering of custom components
   renderComponentContent?: RenderComponentContentType;
-  /** 字段规则 */
+  /** Field rules */
   rules?: FormSchemaRuleType;
-  /** 后缀 */
+  /** Suffix */
   suffix?: CustomRenderType;
 }
 
@@ -247,49 +247,49 @@ export interface FormRenderProps<
   T extends BaseFormComponentType = BaseFormComponentType,
 > {
   /**
-   * 是否展开，在showCollapseButton=true下生效
+   * Whether it is expanded, effective when showCollapseButton=true
    */
   collapsed?: boolean;
   /**
-   * 折叠时保持行数
+   * Number of rows to keep when collapsed
    * @default 1
    */
   collapsedRows?: number;
   /**
-   * 是否触发resize事件
+   * Whether to trigger the resize event
    * @default false
    */
   collapseTriggerResize?: boolean;
   /**
-   * 表单项通用后备配置，当子项目没配置时使用这里的配置，子项目配置优先级高于此配置
+   * Common fallback config for form items; used when child items are not configured, child config takes precedence
    */
   commonConfig?: FormCommonConfig;
   /**
-   * 组件v-model事件绑定
+   * Component v-model event binding
    */
   componentBindEventMap?: Partial<Record<BaseFormComponentType, string>>;
   /**
-   * 组件集合
+   * Component collection
    */
   componentMap: Record<BaseFormComponentType, Component>;
   /**
-   * 表单实例
+   * Form instance
    */
   form?: FormContext<GenericObject>;
   /**
-   * 表单项布局
+   * Form item layout
    */
   layout?: FormLayout;
   /**
-   * 表单定义
+   * Form definition
    */
   schema?: FormSchema<T>[];
   /**
-   * 是否显示展开/折叠
+   * Whether to show expand/collapse
    */
   showCollapseButton?: boolean;
   /**
-   * 表单栅格布局
+   * Form grid layout
    * @default "grid-cols-1"
    */
   wrapperClass?: WrapperClassType;
@@ -308,52 +308,52 @@ export interface VbenFormProps<
     'componentBindEventMap' | 'componentMap' | 'form'
   > {
   /**
-   * 操作按钮是否反转（提交按钮前置）
+   * Whether to reverse the action buttons (submit button first)
    */
   actionButtonsReverse?: boolean;
   /**
-   * 表单操作区域class
+   * CSS class of the form action area
    */
   actionWrapperClass?: ClassType;
   /**
-   * 表单字段映射成时间格式
+   * Map form fields to time format
    */
   fieldMappingTime?: FieldMappingTime;
   /**
-   * 表单重置回调
+   * Form reset callback
    */
   handleReset?: HandleResetFn;
   /**
-   * 表单提交回调
+   * Form submit callback
    */
   handleSubmit?: HandleSubmitFn;
   /**
-   * 表单值变化回调
+   * Form value change callback
    */
   handleValuesChange?: (values: Record<string, any>) => void;
   /**
-   * 重置按钮参数
+   * Reset button props
    */
   resetButtonOptions?: ActionButtonOptions;
   /**
-   * 是否显示默认操作按钮
+   * Whether to show the default action buttons
    * @default true
    */
   showDefaultActions?: boolean;
 
   /**
-   * 提交按钮参数
+   * Submit button props
    */
   submitButtonOptions?: ActionButtonOptions;
 
   /**
-   * 是否在字段值改变时提交表单
+   * Whether to submit the form when a field value changes
    * @default false
    */
   submitOnChange?: boolean;
 
   /**
-   * 是否在回车时提交表单
+   * Whether to submit the form on Enter
    * @default false
    */
   submitOnEnter?: boolean;

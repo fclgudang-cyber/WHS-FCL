@@ -31,11 +31,11 @@ import UserDrawer from './user-drawer.vue';
 const userViewStore = useUserViewStore();
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: true,
-  // 控制表单是否显示折叠按钮
+  // Controls whether the form shows the collapse button
   showCollapseButton: true,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when pressing Enter
   submitOnEnter: true,
   schema: [
     {
@@ -168,7 +168,7 @@ const gridOptions: VxeGridProps<User> = {
       if (field === 'roleNames') {
         return `${row[field]}`;
       }
-      // 其余的单元格使用默认行为
+      // Other cells use the default behavior
       return null;
     },
   },
@@ -250,18 +250,18 @@ const [Grid, gridApi] = useVbenVxeGrid({
 });
 
 const [Drawer, drawerApi] = useVbenDrawer({
-  // 连接抽离的组件
+  // Connect the extracted component
   connectedComponent: UserDrawer,
 
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      // 关闭时，重载表格数据
+      // Reload grid data when closed
       gridApi.reload();
     }
   },
 });
 
-/* 打开模态窗口 */
+/* Open the modal */
 function openDrawer(create: boolean, row?: any) {
   drawerApi.setData({
     create,
@@ -423,7 +423,7 @@ async function handleDelete(row: any) {
   }
 }
 
-/* 详情 */
+/* Details */
 function handleDetail(row: any) {
   router.push(`/opm/users/detail/${row.id}`);
 }
@@ -457,9 +457,9 @@ function handleDetail(row: any) {
           :key="role"
           class="mb-1 mr-1"
           :style="{
-            backgroundColor: getRandomColor(role), // 随机背景色
-            color: '#333', // 深色文字（适配浅色背景）
-            border: 'none', // 可选：去掉边框更美观
+            backgroundColor: getRandomColor(role), // Random background color
+            color: '#333', // Dark text (suited for a light background)
+            border: 'none', // Optional: remove the border for a cleaner look
           }"
         >
           {{ role }}
@@ -473,9 +473,9 @@ function handleDetail(row: any) {
           :key="position"
           class="mb-1 mr-1"
           :style="{
-            backgroundColor: getRandomColor(position), // 随机背景色
-            color: '#333', // 深色文字（适配浅色背景）
-            border: 'none', // 可选：去掉边框更美观
+            backgroundColor: getRandomColor(position), // Random background color
+            color: '#333', // Dark text (suited for a light background)
+            border: 'none', // Optional: remove the border for a cleaner look
           }"
         >
           {{ position }}

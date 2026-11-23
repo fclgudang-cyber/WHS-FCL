@@ -3,7 +3,7 @@ export class StateHandler {
   private rejectCondition: (() => void) | null = null;
   private resolveCondition: (() => void) | null = null;
 
-  // 清理 resolve/reject 函数
+  // Clear the resolve/reject functions
   private clearPromises() {
     this.resolveCondition = null;
     this.rejectCondition = null;
@@ -18,7 +18,7 @@ export class StateHandler {
     this.clearPromises();
   }
 
-  // 触发状态为 false 时，reject
+  // Reject when the trigger state is false
   setConditionFalse() {
     this.condition = false;
     if (this.rejectCondition) {
@@ -27,7 +27,7 @@ export class StateHandler {
     }
   }
 
-  // 触发状态为 true 时，resolve
+  // Resolve when the trigger state is true
   setConditionTrue() {
     this.condition = true;
     if (this.resolveCondition) {
@@ -36,11 +36,11 @@ export class StateHandler {
     }
   }
 
-  // 返回一个 Promise，等待 condition 变为 true
+  // Return a Promise that waits for the condition to become true
   waitForCondition(): Promise<void> {
     return new Promise((resolve, reject) => {
       if (this.condition) {
-        resolve(); // 如果 condition 已经为 true，立即 resolve
+        resolve(); // If the condition is already true, resolve immediately
       } else {
         this.resolveCondition = resolve;
         this.rejectCondition = reject;

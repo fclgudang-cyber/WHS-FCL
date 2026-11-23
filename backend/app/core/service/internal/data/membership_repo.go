@@ -88,7 +88,7 @@ func (r *MembershipRepo) AssignTenantMembershipWith(ctx context.Context, data *i
 	return r.AssignTenantMembershipWithTx(ctx, tx, data)
 }
 
-// AssignTenantMembershipWithTx 使用 Membership 数据为用户分配租户
+// AssignTenantMembershipWithTx Assign a tenant to a user using Membership data
 func (r *MembershipRepo) AssignTenantMembershipWithTx(ctx context.Context, tx *ent.Tx, data *identityV1.Membership) (err error) {
 	var entity *ent.Membership
 	entity, err = r.upsertMembership(ctx, tx, data)
@@ -232,7 +232,7 @@ func (r *MembershipRepo) AssignMembershipRoles(ctx context.Context,
 	return nil
 }
 
-// AssignMembershipPositions 分配职位给用户
+// AssignMembershipPositions Assign positions to a user
 func (r *MembershipRepo) AssignMembershipPositions(
 	ctx context.Context,
 	userID uint32,
@@ -271,7 +271,7 @@ func (r *MembershipRepo) AssignMembershipPositions(
 	return nil
 }
 
-// AssignMembershipOrgUnits 分配组织单元给用户
+// AssignMembershipOrgUnits Assign org units to a user
 func (r *MembershipRepo) AssignMembershipOrgUnits(ctx context.Context,
 	userID uint32,
 	datas []*identityV1.MembershipOrgUnit,
@@ -309,15 +309,15 @@ func (r *MembershipRepo) AssignMembershipOrgUnits(ctx context.Context,
 	return nil
 }
 
-// SetUserOrgUnitID 设置用户的组织单元 ID
-// 如果只是单一一个组织，可以直接在 Membership 表中设置 org_unit_id 字段。
+// SetUserOrgUnitID Set a user's org unit ID
+// If there is only a single org unit, the org_unit_id field can be set directly in the Membership table.
 func (r *MembershipRepo) SetUserOrgUnitID(ctx context.Context, userID uint32, orgUnitID uint32) error {
 	up := r.entClient.Client().Membership.
 		Update().
 		Where(
 			membership.UserIDEQ(userID),
 		)
-	// 租户作用域：仅允许更新本租户成员关系，避免跨租户改他人 org_unit 绑定
+	// Tenant scope: only allow updating the current tenant's memberships to avoid changing other tenants' org_unit bindings
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		up.Where(membership.TenantIDEQ(tid))
 	}
@@ -337,15 +337,15 @@ func (r *MembershipRepo) SetUserOrgUnitID(ctx context.Context, userID uint32, or
 	return nil
 }
 
-// SetUserRoleID 设置用户的角色 ID
-// 如果只是单一一个角色，可以直接在 Membership 表中设置 role_id 字段。
+// SetUserRoleID Set a user's role ID
+// If there is only a single role, the role_id field can be set directly in the Membership table.
 func (r *MembershipRepo) SetUserRoleID(ctx context.Context, userID uint32, roleID uint32) error {
 	up := r.entClient.Client().Membership.
 		Update().
 		Where(
 			membership.UserIDEQ(userID),
 		)
-	// 租户作用域：仅允许更新本租户成员关系，避免跨租户改他人 role 绑定
+	// Tenant scope: only allow updating the current tenant's memberships to avoid changing other tenants' role bindings
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		up.Where(membership.TenantIDEQ(tid))
 	}
@@ -365,15 +365,15 @@ func (r *MembershipRepo) SetUserRoleID(ctx context.Context, userID uint32, roleI
 	return nil
 }
 
-// SetUserPositionID 设置用户的职位 ID
-// 如果只是单一个职位，可以直接在 Membership 表中设置 position_id 字段。
+// SetUserPositionID Set a user's position ID
+// If there is only a single position, the position_id field can be set directly in the Membership table.
 func (r *MembershipRepo) SetUserPositionID(ctx context.Context, userID uint32, positionID uint32) error {
 	up := r.entClient.Client().Membership.
 		Update().
 		Where(
 			membership.UserIDEQ(userID),
 		)
-	// 租户作用域：仅允许更新本租户成员关系，避免跨租户改他人 position 绑定
+	// Tenant scope: only allow updating the current tenant's memberships to avoid changing other tenants' position bindings
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		up.Where(membership.TenantIDEQ(tid))
 	}
@@ -393,14 +393,14 @@ func (r *MembershipRepo) SetUserPositionID(ctx context.Context, userID uint32, p
 	return nil
 }
 
-// SetUserStatus 设置用户的状态
+// SetUserStatus Set a user's status
 func (r *MembershipRepo) SetUserStatus(ctx context.Context, userID uint32, status *identityV1.Membership_Status) error {
 	up := r.entClient.Client().Membership.
 		Update().
 		Where(
 			membership.UserIDEQ(userID),
 		)
-	// 租户作用域：仅允许更新本租户成员关系，避免跨租户改他人状态
+	// Tenant scope: only allow updating the current tenant's memberships to avoid changing other tenants' status
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		up.Where(membership.TenantIDEQ(tid))
 	}
@@ -420,14 +420,14 @@ func (r *MembershipRepo) SetUserStatus(ctx context.Context, userID uint32, statu
 	return nil
 }
 
-// SetUserEndAt 设置用户的结束时间
+// SetUserEndAt Set a user's end time
 func (r *MembershipRepo) SetUserEndAt(ctx context.Context, userID uint32, endAt *time.Time) error {
 	up := r.entClient.Client().Membership.
 		Update().
 		Where(
 			membership.UserIDEQ(userID),
 		)
-	// 租户作用域：仅允许更新本租户成员关系，避免跨租户改他人 end_at
+	// Tenant scope: only allow updating the current tenant's memberships to avoid changing other tenants' end_at
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		up.Where(membership.TenantIDEQ(tid))
 	}
@@ -447,7 +447,7 @@ func (r *MembershipRepo) SetUserEndAt(ctx context.Context, userID uint32, endAt 
 	return nil
 }
 
-// GetMembershipID 获取 Membership ID
+// GetMembershipID Get the Membership ID
 func (r *MembershipRepo) GetMembershipID(ctx context.Context, userID uint32) (membershipID uint32, err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -471,7 +471,7 @@ func (r *MembershipRepo) GetMembershipID(ctx context.Context, userID uint32) (me
 	return r.queryMembershipID(ctx, tx, userID)
 }
 
-// GetMembershipByUserTenant 获取用户在租户下的 Membership 记录
+// GetMembershipByUserTenant Get a user's Membership record in a tenant
 func (r *MembershipRepo) GetMembershipByUserTenant(ctx context.Context, userID uint32) (*identityV1.Membership, error) {
 	now := time.Now()
 	builder := r.entClient.Client().Membership.Query()
@@ -494,7 +494,7 @@ func (r *MembershipRepo) GetMembershipByUserTenant(ctx context.Context, userID u
 	return dto, nil
 }
 
-// GetUserActiveMemberships 获取用户所有有效的 Membership 列表
+// GetUserActiveMemberships Get all active Membership records of a user
 func (r *MembershipRepo) GetUserActiveMemberships(ctx context.Context, userID uint32) ([]*identityV1.Membership, error) {
 	now := time.Now()
 	builder := r.entClient.Client().Membership.Query()
@@ -520,7 +520,7 @@ func (r *MembershipRepo) GetUserActiveMemberships(ctx context.Context, userID ui
 	return dtos, nil
 }
 
-// ListMembershipRoleIDs 获取 Membership 关联的角色 ID 列表
+// ListMembershipRoleIDs Get the role IDs associated with a Membership
 func (r *MembershipRepo) ListMembershipRoleIDs(ctx context.Context, userID uint32) (roleIDs []uint32, err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -551,12 +551,12 @@ func (r *MembershipRepo) ListMembershipRoleIDs(ctx context.Context, userID uint3
 	return r.membershipRoleRepo.ListRoleIDs(ctx, membershipID, false)
 }
 
-// GetRoleIDsByMembership 根据 Membership ID 获取关联的角色 ID 列表
+// GetRoleIDsByMembership Get the role IDs associated with a Membership ID
 func (r *MembershipRepo) GetRoleIDsByMembership(ctx context.Context, membershipID uint32) (roleIDs []uint32, err error) {
 	return r.membershipRoleRepo.ListRoleIDs(ctx, membershipID, false)
 }
 
-// ListMembershipOrgUnitIDs 获取 Membership 关联的组织单元 ID 列表
+// ListMembershipOrgUnitIDs Get the org unit IDs associated with a Membership
 func (r *MembershipRepo) ListMembershipOrgUnitIDs(ctx context.Context, userID uint32) (orgUnitIDs []uint32, err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -586,7 +586,7 @@ func (r *MembershipRepo) ListMembershipOrgUnitIDs(ctx context.Context, userID ui
 	return r.membershipOrgUnitRepo.ListOrgUnitIDs(ctx, membershipID, false)
 }
 
-// ListMembershipPositionIDs 获取 Membership 关联的职位 ID 列表
+// ListMembershipPositionIDs Get the position IDs associated with a Membership
 func (r *MembershipRepo) ListMembershipPositionIDs(ctx context.Context, userID uint32) (positionIDs []uint32, err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -616,13 +616,13 @@ func (r *MembershipRepo) ListMembershipPositionIDs(ctx context.Context, userID u
 	return r.membershipPositionRepo.ListPositionIDs(ctx, membershipID, false)
 }
 
-// GetMembershipIDByUserID 获取 Membership ID By User ID
+// GetMembershipIDByUserID Get the Membership ID by user ID
 func (r *MembershipRepo) GetMembershipIDByUserID(ctx context.Context, userID uint32) (membershipID uint32, err error) {
 	now := time.Now()
 
-	// membership 按 (tenant_id, user_id) 维度组织，一对多租户模式下同一 user_id 可能
-	// 在多个租户存在 membership 记录。按 user_id 单独 .Only() 会因多行返回 not singular，
-	// 且会跨租户返回错误租户的 membership。必须限定租户范围。
+	// Memberships are organized by (tenant_id, user_id); in a multi-tenant model the same user_id may
+	// have membership records in multiple tenants. Calling .Only() with only user_id returns `not singular` due to multiple rows,
+	// and would return a membership from the wrong tenant. The tenant scope must be specified.
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	if !hasTenant {
 		return 0, identityV1.ErrorBadRequest("tenant scope required to query membership by user id")
@@ -655,27 +655,27 @@ func (r *MembershipRepo) GetMembershipIDByUserID(ctx context.Context, userID uin
 	return
 }
 
-// ListMembershipRelationIDs 获取 Membership 关联的角色、职位、组织单元 ID 列表
+// ListMembershipRelationIDs Get the role, position, and org unit IDs associated with a Membership
 func (r *MembershipRepo) ListMembershipRelationIDs(ctx context.Context, userID uint32) (roleIDs []uint32, positionIDs []uint32, orgUnitIDs []uint32, err error) {
-	// 获取 Membership ID
+	// Get the Membership ID
 	var membershipID uint32
 	if membershipID, err = r.GetMembershipIDByUserID(ctx, userID); err != nil {
 		return nil, nil, nil, err
 	}
 
-	// 获取关联的角色、职位、组织单元 ID 列表
+	// Get the associated role, position, and org unit ID lists
 	roleIDs, err = r.membershipRoleRepo.ListRoleIDs(ctx, membershipID, false)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 
-	// 获取关联的组织单元 ID 列表
+	// Get the associated org unit ID list
 	orgUnitIDs, err = r.membershipOrgUnitRepo.ListOrgUnitIDs(ctx, membershipID, false)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 
-	// 获取关联的职位 ID 列表
+	// Get the associated position ID list
 	positionIDs, err = r.membershipPositionRepo.ListPositionIDs(ctx, membershipID, false)
 	if err != nil {
 		return nil, nil, nil, err
@@ -684,12 +684,12 @@ func (r *MembershipRepo) ListMembershipRelationIDs(ctx context.Context, userID u
 	return
 }
 
-// createMembership 创建 Membership 记录
+// createMembership Create a Membership record
 func (r *MembershipRepo) createMembership(ctx context.Context, tx *ent.Tx, data *identityV1.Membership) (*ent.Membership, error) {
 	return r.upsertMembership(ctx, tx, data)
 }
 
-// upsertMembership 更新或插入 Membership 记录
+// upsertMembership Update or insert a Membership record
 func (r *MembershipRepo) upsertMembership(ctx context.Context, tx *ent.Tx, data *identityV1.Membership) (*ent.Membership, error) {
 	now := time.Now()
 
@@ -730,16 +730,16 @@ func (r *MembershipRepo) upsertMembership(ctx context.Context, tx *ent.Tx, data 
 	}
 }
 
-// queryMembershipID 查询 Membership ID
+// queryMembershipID Query the Membership ID
 func (r *MembershipRepo) queryMembershipID(
 	ctx context.Context, tx *ent.Tx,
 	userID uint32,
 ) (uint32, error) {
 	now := time.Now()
 
-	// membership 按 (tenant_id, user_id) 维度组织，一对多租户模式下同一 user_id 可能
-	// 在多个租户存在 membership 记录。按 user_id 单独 .OnlyID() 会因多行返回 not singular，
-	// 且会跨租户返回错误租户的 membership（后续删/改会误伤其他租户）。必须限定租户范围。
+	// Memberships are organized by (tenant_id, user_id); in a multi-tenant model the same user_id may
+	// have membership records in multiple tenants. Calling .OnlyID() with only user_id returns `not singular` due to multiple rows,
+	// and would return a membership from the wrong tenant (later deletes/updates would affect other tenants). The tenant scope must be specified.
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	if !hasTenant {
 		return 0, identityV1.ErrorBadRequest("tenant scope required to query membership by user id")
@@ -762,7 +762,7 @@ func (r *MembershipRepo) queryMembershipID(
 	return membershipID, nil
 }
 
-// ListUserIDs 获取 Membership ID 关联的用户 ID 列表
+// ListUserIDs Get the user IDs associated with a Membership ID
 func (r *MembershipRepo) ListUserIDs(ctx context.Context, membershipID uint32, excludeExpired bool) ([]uint32, error) {
 	q := r.entClient.Client().Membership.Query().
 		Where(
@@ -794,7 +794,7 @@ func (r *MembershipRepo) ListUserIDs(ctx context.Context, membershipID uint32, e
 
 }
 
-// ListUserIDsByMembershipIDs 获取 Membership ID 列表关联的用户 ID 列表
+// ListUserIDsByMembershipIDs Get the user IDs associated with a list of Membership IDs
 func (r *MembershipRepo) ListUserIDsByMembershipIDs(ctx context.Context, membershipIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	q := r.entClient.Client().Membership.Query().
 		Where(
@@ -824,7 +824,7 @@ func (r *MembershipRepo) ListUserIDsByMembershipIDs(ctx context.Context, members
 	return ids, nil
 }
 
-// ListUserIDsByOrgUnitID 获取组织单元关联的用户 ID 列表
+// ListUserIDsByOrgUnitID Get the user IDs associated with an org unit
 func (r *MembershipRepo) ListUserIDsByOrgUnitID(ctx context.Context, orgUnitID uint32, excludeExpired bool) ([]uint32, error) {
 	membershipIDs, err := r.membershipOrgUnitRepo.ListMembershipIDs(ctx, orgUnitID, excludeExpired)
 	if err != nil {
@@ -834,7 +834,7 @@ func (r *MembershipRepo) ListUserIDsByOrgUnitID(ctx context.Context, orgUnitID u
 	return r.ListUserIDsByMembershipIDs(ctx, membershipIDs, excludeExpired)
 }
 
-// ListUserIDsByOrgUnitIDs 获取多个组织单元关联的用户 ID 列表
+// ListUserIDsByOrgUnitIDs Get the user IDs associated with multiple org units
 func (r *MembershipRepo) ListUserIDsByOrgUnitIDs(ctx context.Context, orgUnitIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	membershipIDs, err := r.membershipOrgUnitRepo.ListMembershipIDsByOrgUnitIDs(ctx, orgUnitIDs, excludeExpired)
 	if err != nil {
@@ -844,7 +844,7 @@ func (r *MembershipRepo) ListUserIDsByOrgUnitIDs(ctx context.Context, orgUnitIDs
 	return r.ListUserIDsByMembershipIDs(ctx, membershipIDs, excludeExpired)
 }
 
-// ListUserIDsByPositionID 获取职位关联的用户 ID 列表
+// ListUserIDsByPositionID Get the user IDs associated with a position
 func (r *MembershipRepo) ListUserIDsByPositionID(ctx context.Context, positionID uint32, excludeExpired bool) ([]uint32, error) {
 	membershipIDs, err := r.membershipPositionRepo.ListMembershipIDs(ctx, positionID, excludeExpired)
 	if err != nil {
@@ -854,7 +854,7 @@ func (r *MembershipRepo) ListUserIDsByPositionID(ctx context.Context, positionID
 	return r.ListUserIDsByMembershipIDs(ctx, membershipIDs, excludeExpired)
 }
 
-// ListUserIDsByPositionIDs 获取多个职位关联的用户 ID 列表
+// ListUserIDsByPositionIDs Get the user IDs associated with multiple positions
 func (r *MembershipRepo) ListUserIDsByPositionIDs(ctx context.Context, positionIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	membershipIDs, err := r.membershipPositionRepo.ListMembershipIDsByPositionIDs(ctx, positionIDs, excludeExpired)
 	if err != nil {
@@ -864,7 +864,7 @@ func (r *MembershipRepo) ListUserIDsByPositionIDs(ctx context.Context, positionI
 	return r.ListUserIDsByMembershipIDs(ctx, membershipIDs, excludeExpired)
 }
 
-// ListUserIDsByRoleID 获取角色关联的用户 ID 列表
+// ListUserIDsByRoleID Get the user IDs associated with a role
 func (r *MembershipRepo) ListUserIDsByRoleID(ctx context.Context, roleID uint32, excludeExpired bool) ([]uint32, error) {
 	membershipIDs, err := r.membershipRoleRepo.ListMembershipIDs(ctx, roleID, excludeExpired)
 	if err != nil {
@@ -874,7 +874,7 @@ func (r *MembershipRepo) ListUserIDsByRoleID(ctx context.Context, roleID uint32,
 	return r.ListUserIDsByMembershipIDs(ctx, membershipIDs, excludeExpired)
 }
 
-// ListUserIDsByRoleIDs 获取多个角色关联的用户 ID 列表
+// ListUserIDsByRoleIDs Get the user IDs associated with multiple roles
 func (r *MembershipRepo) ListUserIDsByRoleIDs(ctx context.Context, roleIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	membershipIDs, err := r.membershipRoleRepo.ListMembershipIDsByRoleIDs(ctx, roleIDs, excludeExpired)
 	if err != nil {
@@ -884,7 +884,7 @@ func (r *MembershipRepo) ListUserIDsByRoleIDs(ctx context.Context, roleIDs []uin
 	return r.ListUserIDsByMembershipIDs(ctx, membershipIDs, excludeExpired)
 }
 
-// CleanRelationsByUserID 清理用户关联的所有关系数据
+// CleanRelationsByUserID Clear all relation data associated with a user
 func (r *MembershipRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx, userID uint32) error {
 	if userID == 0 {
 		return nil

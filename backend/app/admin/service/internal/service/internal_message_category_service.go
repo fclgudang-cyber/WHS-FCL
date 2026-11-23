@@ -47,7 +47,7 @@ func (s *InternalMessageCategoryService) Create(ctx context.Context, req *intern
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -63,7 +63,7 @@ func (s *InternalMessageCategoryService) Update(ctx context.Context, req *intern
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

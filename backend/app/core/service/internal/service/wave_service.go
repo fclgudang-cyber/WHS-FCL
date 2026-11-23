@@ -20,7 +20,7 @@ import (
 	waveV1 "github.com/Mikdad-Force/Ghost/api/gen/go/wave/service/v1"
 )
 
-// WaveService 波次服务：订单分析 SKU → Wave → cek stok → Lepaskan → 拣货任务。
+// WaveService wave service: order analysis SKU → Wave → cek stok → Lepaskan → picking task.
 type WaveService struct {
 	waveV1.UnimplementedWaveServiceServer
 
@@ -60,7 +60,7 @@ func (s *WaveService) Count(ctx context.Context, req *paginationV1.PagingRequest
 	return &waveV1.CountWaveResponse{Count: uint64(count)}, nil
 }
 
-// Get 波次详情（含 SKU 行）。
+// Get wave details (including SKU rows).
 func (s *WaveService) Get(ctx context.Context, req *waveV1.GetWaveRequest) (*waveV1.Wave, error) {
 	id := req.GetId()
 	if id == 0 {
@@ -81,7 +81,7 @@ func (s *WaveService) Get(ctx context.Context, req *waveV1.GetWaveRequest) (*wav
 	return dto, nil
 }
 
-// Create 兼容旧版：从 picking_ids 创建波次（保留旧流程）。
+// Create legacy compatibility: create a wave from picking_ids (keeps the old flow).
 func (s *WaveService) Create(ctx context.Context, req *waveV1.CreateWaveRequest) (*emptypb.Empty, error) {
 	if req == nil || len(req.GetPickingIds()) == 0 {
 		return nil, waveV1.ErrorBadRequest("picking_ids are required")
@@ -93,7 +93,7 @@ func (s *WaveService) Create(ctx context.Context, req *waveV1.CreateWaveRequest)
 	return &emptypb.Empty{}, nil
 }
 
-// AddSkus 把订单里的 SKU 加进波次（自动取/建 tenant 当前草稿波次）。
+// AddSkus add SKUs from an order to a wave (automatically finds/creates the tenant's current draft wave).
 func (s *WaveService) AddSkus(ctx context.Context, req *waveV1.AddSkusRequest) (*waveV1.AddSkusResponse, error) {
 	if req == nil || len(req.GetItems()) == 0 {
 		return nil, waveV1.ErrorBadRequest("items are required")
@@ -101,7 +101,7 @@ func (s *WaveService) AddSkus(ctx context.Context, req *waveV1.AddSkusRequest) (
 
 	tid := tenantIDFromContext(ctx)
 
-	// 找或建 tenant 草稿波次
+	// Find or create the tenant's draft wave
 	var target *ent.Wave
 	if id := req.GetWaveId(); id != 0 {
 		targetEntity, err := s.waveRepo.GetEntity(ctx, id)
@@ -155,8 +155,8 @@ func (s *WaveService) AddSkus(ctx context.Context, req *waveV1.AddSkusRequest) (
 	}, nil
 }
 
-// CheckWave cek stok 每个 SKU（跨 lokasi 合计 + 扣除其他波次已预留量），
-// 更新 SKU 行 + 波次状态；所有 SKU 可用 → READY_TO_RELEASE。
+// CheckWave cek stok each SKU (total across lokasi + deduct amounts reserved by other waves),
+// update SKU rows + wave status; all SKUs available → READY_TO_RELEASE.
 func (s *WaveService) Check(ctx context.Context, req *waveV1.CheckWaveRequest) (*waveV1.CheckWaveResponse, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, waveV1.ErrorBadRequest("invalid parameter")
@@ -172,14 +172,14 @@ func (s *WaveService) Check(ctx context.Context, req *waveV1.CheckWaveRequest) (
 		return nil, waveV1.ErrorBadRequest("wave has no items")
 	}
 
-	// 1) 每个 SKU：查库的存量合计，扣除其他波次已预留量
+	// 1) For each SKU: total the stock on hand, deducting amounts reserved by other waves
 	type alloc struct {
 		id         uint32
 		sku        string
 		productName string
 		required   int64
 		allocated  int64
-		// 单 lokasi 分配（最大的 lokasi 优先）
+		// Single lokasi allocation (largest lokasi first)
 		locationID   *uint32
 		locationName string
 	}
@@ -237,7 +237,7 @@ func (s *WaveService) Check(ctx context.Context, req *waveV1.CheckWaveRequest) (
 	}
 
 	_ = bestLocLocationName
-	// 2) 写回每个 SKU 行（含 status）+ reserve 库存
+	// 2) Write back each SKU row (including status) + reserve stock
 	readyToRelease := true
 	results := make([]*waveV1.WaveItem, 0, len(preps))
 
@@ -330,13 +330,13 @@ func locationIDStrPtr(id *uint32) *string {
 	return trans.Ptr(fmt.Sprintf("%d", *id))
 }
 
-// Release lepaskan 波次 → 生成拣货任务（READY_TO_RELEASE → RELEASED）。
+// Release lepaskan a wave → generate a picking task (READY_TO_RELEASE → RELEASED).
 func (s *WaveService) Release(ctx context.Context, req *waveV1.ReleaseWaveRequest) (*waveV1.ReleaseWaveResponse, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, waveV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 必须是 READY_TO_RELEASE
+	// Must be READY_TO_RELEASE
 	t, err := s.waveRepo.Get(ctx, req.GetId())
 	if err != nil {
 		return nil, err
@@ -389,7 +389,7 @@ func (s *WaveService) Release(ctx context.Context, req *waveV1.ReleaseWaveReques
 	}, nil
 }
 
-// Cancel 取消波次（释放 reservasi 的 SKU 行也清零）。
+// Cancel cancel a wave (also clear reserved quantities on SKU rows).
 func (s *WaveService) Cancel(ctx context.Context, req *waveV1.CancelWaveRequest) (*emptypb.Empty, error) {
 	if req == nil || req.GetId() == 0 {
 		return nil, waveV1.ErrorBadRequest("invalid parameter")
@@ -404,7 +404,7 @@ func (s *WaveService) Cancel(ctx context.Context, req *waveV1.CancelWaveRequest)
 
 	if err = s.waveRepo.TransitionStatusTx(ctx, tx, req.GetId(),
 		wave.StatusDraft, wave.StatusCancelled); err != nil {
-		// 尝试其他合法迁移态
+		// Try other valid state transitions
 		if cerr := s.waveRepo.TransitionStatusTx(ctx, tx, req.GetId(),
 			wave.StatusChecked, wave.StatusCancelled); cerr == nil {
 			// ok
@@ -417,7 +417,7 @@ func (s *WaveService) Cancel(ctx context.Context, req *waveV1.CancelWaveRequest)
 		}
 	}
 
-	// 释放 SKU 行的 allocated_qty
+	// Release allocated_qty on SKU rows
 	if err = s.waveRepo.ResetAllocatedTx(ctx, tx, req.GetId()); err != nil {
 		txErr = err
 		return nil, txErr

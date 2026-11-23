@@ -96,7 +96,7 @@ func NewGrpcServer(
 
 	_ *service.DemoDataService,
 
-	// register:grpc-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)
+	// register:grpc-param ── append new module service parameters after this line (anchor for the make register tool, do not delete)
 ) (*grpc.Server, error) {
 	cfg := ctx.GetConfig()
 
@@ -161,7 +161,7 @@ func NewGrpcServer(
 	internalMessageV1.RegisterInternalMessageCategoryServiceServer(srv, internalMessageCategoryService)
 	internalMessageV1.RegisterInternalMessageRecipientServiceServer(srv, internalMessageRecipientService)
 
-	// register:grpc-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)
+	// register:grpc-route ── register new module service routes after this line (anchor for the make register tool, do not delete)
 
 	return srv, nil
 }

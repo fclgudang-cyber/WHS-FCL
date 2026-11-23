@@ -109,7 +109,7 @@ func (r *MenuRepo) buildMenuTree(items []*permissionV1.Menu, parentId uint32) []
 	var tree []*permissionV1.Menu
 	for _, item := range items {
 		if item.GetParentId() == parentId {
-			// 递归查找子节点
+			// Recursively find child nodes
 			children := r.buildMenuTree(items, item.GetId())
 			item.Children = children
 			tree = append(tree, item)
@@ -137,14 +137,14 @@ func (r *MenuRepo) List(ctx context.Context, req *paginationV1.PagingRequest, tr
 		return nil, permissionV1.ErrorInternalServerError("query menu list failed")
 	}
 
-	// 转换所有实体为 DTO
+	// Convert all entities to DTOs
 	dtos := make([]*permissionV1.Menu, 0, len(entities))
 	for _, entity := range entities {
 		dto := r.mapper.ToDTO(entity)
 		dtos = append(dtos, dto)
 	}
 
-	// 构建树形结构
+	// Build the tree structure
 	if treeTravel {
 		dtos = pagination.BuildTree(
 			dtos,
@@ -236,7 +236,7 @@ func (r *MenuRepo) Update(ctx context.Context, req *permissionV1.UpdateMenuReque
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -260,7 +260,7 @@ func (r *MenuRepo) Update(ctx context.Context, req *permissionV1.UpdateMenuReque
 	}
 
 	builder := r.entClient.Client().Debug().Menu.Update()
-	// 租户作用域：仅更新本租户菜单，避免跨租户改他人菜单
+	// Tenant scope: only update the current tenant's menus to avoid modifying other tenants' menus
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(menu.TenantIDEQ(tid))
 	}
@@ -278,7 +278,7 @@ func (r *MenuRepo) Update(ctx context.Context, req *permissionV1.UpdateMenuReque
 				SetNillableStatus(r.statusConverter.ToEntity(req.Data.Status)).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -298,12 +298,12 @@ func (r *MenuRepo) Update(ctx context.Context, req *permissionV1.UpdateMenuReque
 func (r *MenuRepo) updateMetaField(builder *ent.MenuUpdate, meta *permissionV1.MenuMeta, metaPaths []string) {
 	//builder.SetMeta(meta)
 
-	// 删除空值
+	// Remove nil values
 	nullUpdater := entgoUpdate.SetJsonFieldValueUpdateBuilder(menu.FieldMeta, meta, metaPaths, false)
 	if nullUpdater != nil {
 		builder.Modify(nullUpdater)
 	}
-	// 更新字段
+	// Update fields
 	setUpdater := entgoUpdate.SetJsonNullFieldUpdateBuilder(menu.FieldMeta, meta, metaPaths)
 	if setUpdater != nil {
 		builder.Modify(setUpdater)
@@ -336,7 +336,7 @@ func (r *MenuRepo) Delete(ctx context.Context, req *permissionV1.DeleteMenuReque
 			s.Where(sql.In(menu.FieldID, ids...))
 		},
 	}
-	// 租户作用域：仅删除本租户的菜单节点，避免递归 CTE 跨租户误删
+	// Tenant scope: only delete the current tenant's menu nodes to avoid cross-tenant deletion by the recursive CTE
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	if hasTenant {
 		deletePreds = append(deletePreds, menu.TenantIDEQ(tid))

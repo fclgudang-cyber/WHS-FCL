@@ -100,12 +100,12 @@ function setI18nLanguage(locale: Locale) {
 
 async function setupI18n(app: App, options: LocaleSetupOptions = {}) {
   const { defaultLocale = 'en-US' } = options;
-  // app可以自行扩展一些第三方库和组件库的国际化
+  // Apps can extend the i18n of third-party libraries and component libraries on their own
   loadMessages = options.loadMessages || (async () => ({}));
   app.use(i18n);
   await loadLocaleMessages(defaultLocale);
 
-  // 在控制台打印警告
+  // Print a warning in the console
   i18n.global.setMissingHandler((locale, key) => {
     if (options.missingWarn && key.includes('.')) {
       console.warn(

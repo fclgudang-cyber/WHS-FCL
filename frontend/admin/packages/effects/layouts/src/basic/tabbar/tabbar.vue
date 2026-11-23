@@ -40,7 +40,7 @@ const menus = computed(() => {
   });
 });
 
-// 刷新后如果不保持tab状态，关闭其他tab
+// If tab state is not persisted after a refresh, close the other tabs
 if (!preferences.tabbar.persist) {
   tabbarStore.closeOtherTabs(route);
 }

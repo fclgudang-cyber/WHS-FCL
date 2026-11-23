@@ -32,7 +32,7 @@ function useMixedMenu() {
   const menus = computed(() => accessStore.accessMenus);
 
   /**
-   * 头部菜单
+   * Header menu
    */
   const headerMenus = computed(() => {
     if (!needSplit.value) {
@@ -47,21 +47,21 @@ function useMixedMenu() {
   });
 
   /**
-   * 侧边菜单
+   * Side menu
    */
   const sidebarMenus = computed(() => {
     return needSplit.value ? splitSideMenus.value : menus.value;
   });
 
   /**
-   * 侧边菜单激活路径
+   * Side menu active path
    */
   const sidebarActive = computed(() => {
     return (route?.meta?.activePath as string) ?? route.path;
   });
 
   /**
-   * 头部菜单激活路径
+   * Header menu active path
    */
   const headerActive = computed(() => {
     if (!needSplit.value) {
@@ -71,9 +71,9 @@ function useMixedMenu() {
   });
 
   /**
-   * 菜单点击事件处理
-   * @param key 菜单路径
-   * @param mode 菜单模式
+   * Menu click event handler
+   * @param key Menu path
+   * @param mode Menu mode
    */
   const handleMenuSelect = (key: string, mode?: string) => {
     if (!needSplit.value || mode === 'vertical') {
@@ -90,8 +90,8 @@ function useMixedMenu() {
   };
 
   /**
-   * 计算侧边菜单
-   * @param path 路由路径
+   * Compute the side menus
+   * @param path Route path
    */
   function calcSideMenus(path: string = route.path) {
     let { rootMenu } = findRootMenuByPath(menus.value, path);
@@ -111,7 +111,7 @@ function useMixedMenu() {
     { immediate: true },
   );
 
-  // 初始化计算侧边菜单
+  // Initialize and compute the side menus
   onBeforeMount(() => {
     calcSideMenus(route.meta?.activePath || route.path);
   });

@@ -32,7 +32,7 @@ async function getShimsUrl(provide: string) {
     // unpkg: `https://unpkg.com/es-module-shims@${version}/${shimsSubpath}`,
     jsdelivr: `https://cdn.jsdelivr.net/npm/es-module-shims@${version}/${shimsSubpath}`,
 
-    // 下面两个CDN不稳定，暂时不用
+    // 下面两pcsCDN不稳定，暂时不用
     'jspm.io': `https://ga.jspm.io/npm:es-module-shims@${version}/${shimsSubpath}`,
   };
 

@@ -4,38 +4,38 @@ import type { Component } from 'vue';
 
 interface RouteMeta {
   /**
-   * 激活图标（菜单/tab）
+   * Active icon (menu/tab)
    */
   activeIcon?: string;
   /**
-   * 当前激活的菜单，有时候不想激活现有菜单，需要激活父级菜单时使用
+   * The currently active menu; used when you don't want to activate the current menu but a parent menu
    */
   activePath?: string;
   /**
-   * 是否固定标签页
+   * Whether the tab is pinned
    * @default false
    */
   affixTab?: boolean;
   /**
-   * 固定标签页的顺序
+   * The order of pinned tabs
    * @default 0
    */
   affixTabOrder?: number;
   /**
-   * 需要特定的角色标识才可以访问
+   * Requires a specific role identifier to access
    * @default []
    */
   authority?: string[];
   /**
-   * 徽标
+   * Badge
    */
   badge?: string;
   /**
-   * 徽标类型
+   * Badge type
    */
   badgeType?: 'dot' | 'normal';
   /**
-   * 徽标颜色
+   * Badge color
    */
   badgeVariants?:
     | 'default'
@@ -45,78 +45,78 @@ interface RouteMeta {
     | 'warning'
     | string;
   /**
-   * 当前路由的子级在菜单中不展现
+   * Children of the current route are not shown in the menu
    * @default false
    */
   hideChildrenInMenu?: boolean;
   /**
-   * 当前路由在面包屑中不展现
+   * The current route is not shown in the breadcrumb
    * @default false
    */
   hideInBreadcrumb?: boolean;
   /**
-   * 当前路由在菜单中不展现
+   * The current route is not shown in the menu
    * @default false
    */
   hideInMenu?: boolean;
   /**
-   * 当前路由在标签页不展现
+   * The current route is not shown in tabs
    * @default false
    */
   hideInTab?: boolean;
   /**
-   * 图标（菜单/tab）
+   * Icon (menu/tab)
    */
   icon?: Component | string;
   /**
-   * iframe 地址
+   * iframe URL
    */
   iframeSrc?: string;
   /**
-   * 忽略权限，直接可以访问
+   * Ignore permissions and allow direct access
    * @default false
    */
   ignoreAccess?: boolean;
   /**
-   * 开启KeepAlive缓存
+   * Enable KeepAlive caching
    */
   keepAlive?: boolean;
   /**
-   * 外链-跳转路径
+   * External link - redirect path
    */
   link?: string;
   /**
-   * 路由是否已经加载过
+   * Whether the route has been loaded
    */
   loaded?: boolean;
   /**
-   * 标签页最大打开数量
+   * Maximum number of open tabs
    * @default -1
    */
   maxNumOfOpenTab?: number;
   /**
-   * 菜单可以看到，但是访问会被重定向到403
+   * Visible in the menu, but access is redirected to 403
    */
   menuVisibleWithForbidden?: boolean;
   /**
-   * 在新窗口打开
+   * Open in a new window
    */
   openInNewWindow?: boolean;
   /**
-   * 用于路由->菜单排序
+   * Used for route -> menu sorting
    */
   order?: number;
   /**
-   * 菜单所携带的参数
+   * Parameters carried by the menu
    */
   query?: Recordable;
   /**
-   * 标题名称
+   * Title name
    */
   title: string;
 }
 
-// 定义递归类型以将 RouteRecordRaw 的 component 属性更改为 string
+// Define a recursive type to change the component property of RouteRecordRaw to string
 type RouteRecordStringComponent<T = string> = {
   children?: RouteRecordStringComponent<T>[];
   component: T;

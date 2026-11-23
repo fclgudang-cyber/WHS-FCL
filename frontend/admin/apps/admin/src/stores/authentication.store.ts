@@ -25,8 +25,8 @@ import { globalSSEClient } from '#/transport/sse';
 
 type RefreshTokenFunc = () => Promise<string> | string;
 
-const ACCESS_TOKEN_REFRESH_INTERVAL = 90 * 60 * 1000; // 1.5 小时
-const REFRESH_TOKEN_REFRESH_INTERVAL = 12 * 60 * 60 * 1000; // 12 小时
+const ACCESS_TOKEN_REFRESH_INTERVAL = 90 * 60 * 1000; // 1.5 hours
+const REFRESH_TOKEN_REFRESH_INTERVAL = 12 * 60 * 60 * 1000; // 12 hours
 
 let refreshTimer: null | ReturnType<typeof setTimeout> = null;
 let refreshCallback: null | RefreshTokenFunc = null;
@@ -34,7 +34,7 @@ let refreshCallback: null | RefreshTokenFunc = null;
 let isReauthenticating = false;
 
 /**
- * 认证状态Manage
+ * Authentication state management
  */
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -43,10 +43,10 @@ export const useAuthStore = defineStore('auth', () => {
   const loginLoading = ref(false);
 
   /**
-   * 加密数据
-   * @param data 待加密数据
-   * @param key 密钥
-   * @param iv 初始向量
+   * Encrypt data
+   * @param data Data to be encrypted
+   * @param key Encryption key
+   * @param iv Initialization vector
    */
   function encryptData(data: string, key: string, iv: string): string {
     const keyHex = CryptoJS.enc.Utf8.parse(key);
@@ -60,8 +60,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 加密密码
-   * @param password 明文密码
+   * Encrypt the password
+   * @param password Plaintext password
    */
   function encryptPassword(password: string): string {
     const key = import.meta.env.VITE_AES_KEY;
@@ -72,21 +72,21 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 异步处理登录操作
+   * Handle the login operation asynchronously
    * Asynchronously handle the login process
-   * @param params 登录表单数据
+   * @param params Login form data
    * @param onSuccess
    */
   async function authLogin(
     params: Recordable<any>,
     onSuccess?: () => Promise<void> | void,
   ): Promise<{ userInfo: null | UserInfo } | null> {
-    // 异步处理用户登录操作并获取 accessToken
+    // Asynchronously handle the user login operation and obtain the accessToken
     let userInfo: null | UserInfo = null;
     try {
       loginLoading.value = true;
 
-      // 若表单携带验证码，先设置一次性 Header（由 transport.unary 消费）
+      // If the form carries a captcha, first set the one-time Header (consumed by transport.unary)
       if (params.captchaId && params.captchaValue) {
         setCaptchaHeaders(params.captchaId, params.captchaValue);
       }
@@ -115,7 +115,7 @@ export const useAuthStore = defineStore('auth', () => {
           ? Date.now() + REFRESH_TOKEN_REFRESH_INTERVAL
           : Date.now() + Math.floor(refreshExpiresAtSec * 1000);
 
-      // 如果成功获取到 accessToken
+      // If the accessToken was obtained successfully
       if (accessToken) {
         accessStore.setAccessToken(accessToken);
         accessStore.setAccessTokenExpireTime(expiresAt);
@@ -126,7 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
           startRefreshTimer();
         }
 
-        // 获取用户信息并存储到 accessStore 中
+        // Fetch user information and store it in accessStore
         const [fetchUserInfoResult, fetchAccessCodeResult] = await Promise.all([
           fetchUserInfo(),
           fetchAccessCodes(),
@@ -161,8 +161,8 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (error) {
       await _doLogout();
 
-      // 处理登录错误
-      // request() 方法可能抛出 Error 实例或纯响应数据对象（含 message 字段）
+      // Handle login errors
+      // request() may throw an Error instance or a plain response data object (with a message field)
       const errorMsg =
         error instanceof Error
           ? error.message
@@ -183,8 +183,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 用户登出
-   * @param redirect 是否重定向到登录页
+   * User logout
+   * @param redirect Whether to redirect to the login page
    */
   async function logout(redirect: boolean = true) {
     try {
@@ -192,39 +192,39 @@ export const useAuthStore = defineStore('auth', () => {
         await logoutMutation.execute(undefined);
       }
     } catch {
-      // 忽略错误
+      // Ignore errors
     }
 
     await _doLogout(redirect);
   }
 
   /**
-   * 执行登出操作
-   * @param redirect 是否重定向到登录页
+   * Perform the logout operation
+   * @param redirect Whether to redirect to the login page
    */
   async function _doLogout(redirect: boolean = true) {
-    // 停止定时刷新
+    // Stop the scheduled refresh
     _stopRefreshTimer();
 
     resetAllStores();
 
-    // resetAllStores 可能从持久化中恢复 token，必须再次清除
+    // resetAllStores may restore the token from persistence, so it must be cleared again
     accessStore.setAccessToken(null);
     accessStore.setRefreshToken(null);
     accessStore.setLoginExpired(false);
 
-    // 清除 queryClient 缓存，防止登出期间被缓存污染的查询结果
-    // （如 getMe 因 401 返回 null 被 fetchQuery 缓存）导致重新登录时命中脏数据
+    // Clear the queryClient cache to prevent query results polluted during logout
+    // (e.g. getMe returning null due to 401 being cached by fetchQuery) from hitting stale data on the next login
     queryClient.clear();
 
     globalSSEClient.close();
 
     loginLoading.value = false;
 
-    // 如果当前页是登录页，则不处理
+    // If the current page is the login page, do nothing
     if (router.currentRoute.value.path === LOGIN_PATH) return;
 
-    // 回登录页带上当前路由地址
+    // Include the current route address when redirecting to the login page
     await router.replace({
       path: LOGIN_PATH,
       query: redirect
@@ -236,7 +236,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 刷新访问令牌
+   * Refresh the access token
    */
   async function refreshToken(): Promise<string> {
     if (!accessStore.refreshToken) {
@@ -273,7 +273,7 @@ export const useAuthStore = defineStore('auth', () => {
       accessStore.setAccessToken(newAccessToken ?? null);
       accessStore.setRefreshToken(newRefreshToken ?? null);
 
-      // token 刷新成功后，使用新 token 重连 SSE
+      // After the token is refreshed successfully, reconnect SSE with the new token
       _reconnectSSEServer();
 
       return newAccessToken ?? '';
@@ -285,7 +285,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 重新认证
+   * Re-authenticate
    */
   async function reauthenticate(): Promise<void> {
     if (isReauthenticating) {
@@ -296,12 +296,12 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       console.warn('Access token or refresh token is invalid or expired.');
 
-      // 停止定时刷新并清理回调，防止继续触发刷新请求
+      // Stop the scheduled refresh and clear the callback to prevent further refresh requests
       _stopRefreshTimer();
 
-      // 先记录进入时是否已完成访问检查，用于决定后续弹窗/登出策略。
-      // 必须在 setIsAccessChecked(false) 之前读取，否则条件恒为 false，
-      // 导致 modal 模式分支成为死代码，过期会话一律走 _doLogout。
+      // First record whether the access check was completed on entry, to decide the subsequent modal/logout strategy.
+      // It must be read before setIsAccessChecked(false), otherwise the condition is always false,
+      // making the modal-mode branch dead code and causing all expired sessions to go through _doLogout.
       const wasAccessChecked = accessStore.isAccessChecked;
 
       accessStore.setAccessToken(null);
@@ -312,9 +312,9 @@ export const useAuthStore = defineStore('auth', () => {
       if (preferences.app.loginExpiredMode === 'modal' && wasAccessChecked) {
         accessStore.setLoginExpired(true);
       } else {
-        // 非 modal 模式直接清理并跳转登录页
-        // 注意：不调用 logout()，因为 logout() 会调后端 logout API，
-        // 但此时 token 已过期，后端会返回 401 又触发一轮拦截器循环
+        // In non-modal mode, clean up directly and redirect to the login page
+        // Note: do not call logout(), because logout() calls the backend logout API,
+        // but the token is already expired, so the backend returns 401 and triggers another interceptor loop
         await _doLogout();
       }
     } finally {
@@ -323,7 +323,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 拉取用户信息
+   * Fetch user information
    */
   async function fetchUserInfo() {
     try {
@@ -336,15 +336,15 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 获取用户权限码
+   * Get user permission codes
    */
   async function fetchAccessCodes() {
     return await fetchMyPermissionCode();
   }
 
   /**
-   * 启动定时刷新
-   * @param cb 刷新回调函数
+   * Start the scheduled refresh
+   * @param cb Refresh callback function
    */
   function _startRefreshTimer(cb?: RefreshTokenFunc): void {
     _stopRefreshTimer();
@@ -352,9 +352,9 @@ export const useAuthStore = defineStore('auth', () => {
     if (cb) refreshCallback = cb;
     if (!refreshCallback) return;
 
-    const SAFETY_BUFFER_MS = 5 * 60 * 1000; // 在 access 到期前 5 分钟开始刷新
-    const MIN_INTERVAL_MS = 3 * 1000; // 最小 3s（避免立即重试风暴）
-    const MAX_INTERVAL_MS = ACCESS_TOKEN_REFRESH_INTERVAL; // 上限
+    const SAFETY_BUFFER_MS = 5 * 60 * 1000; // Start refreshing 5 minutes before the access token expires
+    const MIN_INTERVAL_MS = 3 * 1000; // Minimum 3s (avoid an immediate retry storm)
+    const MAX_INTERVAL_MS = ACCESS_TOKEN_REFRESH_INTERVAL; // Upper limit
 
     const computeNextInterval = (): number => {
       const now = Date.now();
@@ -362,26 +362,26 @@ export const useAuthStore = defineStore('auth', () => {
       const accessExpire = accessStore.accessTokenExpireTime ?? 0;
       const refreshExpire = accessStore.refreshTokenExpireTime ?? 0;
 
-      // 如果 refresh token 已过期或快到期，优先走 reauthenticate（尽快处理）
+      // If the refresh token has expired or is about to expire, prefer reauthenticate (handle it as soon as possible)
       const refreshRemaining = refreshExpire - now;
       if (refreshExpire && refreshRemaining <= SAFETY_BUFFER_MS) {
-        // 让 schedule 触发短延迟以处理 reauthenticate（或直接 reauthenticate）
+        // Let schedule trigger a short delay to handle reauthenticate (or reauthenticate directly)
         return MIN_INTERVAL_MS;
       }
 
-      // 基于 access token 计算下一次刷新
+      // Calculate the next refresh based on the access token
       const accessRemaining = accessExpire - now;
       if (!accessExpire || accessRemaining <= 0) {
-        // access 已过期或缺失 -> 立刻重认证
+        // access token expired or missing -> re-authenticate immediately
         return MIN_INTERVAL_MS;
       }
 
-      // 如果 access 在安全缓冲内 (<= SAFETY_BUFFER_MS)，尽快刷新
+      // If the access token is within the safety buffer (<= SAFETY_BUFFER_MS), refresh as soon as possible
       if (accessRemaining <= SAFETY_BUFFER_MS) {
         return MIN_INTERVAL_MS;
       }
 
-      // 否则，选择在剩余时间的某个比例处触发（例如剩余时间去掉缓冲后 80% 的时间）
+      // Otherwise, choose to trigger at a fraction of the remaining time (e.g. 80% of the remaining time after subtracting the buffer)
       return Math.floor(
         Math.max(
           MIN_INTERVAL_MS,
@@ -392,9 +392,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     const schedule = async () => {
       try {
-        // 在每次触发前再做两个检查：
-        // 1) 是否还有 refresh token（没有则 reauthenticate）
-        // 2) 如果 refresh token 快过期，直接 reauthenticate
+        // Do two more checks before each trigger:
+        // 1) Is there still a refresh token (if not, reauthenticate)
+        // 2) If the refresh token is about to expire, reauthenticate directly
         const now = Date.now();
         const refreshExpire = accessStore.refreshTokenExpireTime ?? 0;
         if (!accessStore.refreshToken) {
@@ -402,16 +402,16 @@ export const useAuthStore = defineStore('auth', () => {
           return;
         }
         if (refreshExpire && refreshExpire - now <= SAFETY_BUFFER_MS) {
-          // refresh token 在缓冲期内或过期 -> 重新认证处理
+          // refresh token within the buffer period or expired -> handle by re-authenticating
           await reauthenticate();
           return;
         }
 
-        // 尝试刷新 access token
+        // Try to refresh the access token
         await refreshCallback?.();
       } catch (error) {
         console.error('scheduled refreshToken refresh failed', error);
-        // refresh 失败后，refreshToken() 内通常会调用 reauthenticate()
+        // After a refresh failure, reauthenticate() is usually called inside refreshToken()
       } finally {
         if (refreshCallback) {
           const next = computeNextInterval();
@@ -420,18 +420,18 @@ export const useAuthStore = defineStore('auth', () => {
       }
     };
 
-    // 首次 schedule（基于当前 access 到期时间）
+    // First schedule (based on the current access token expiration time)
     refreshTimer = globalThis.setTimeout(schedule, computeNextInterval());
   }
 
   /**
-   * 停止定时器
+   * Stop the timer
    */
   function _stopRefreshTimer(): void {
     if (refreshTimer !== null) {
       globalThis.clearTimeout(refreshTimer);
       refreshTimer = null;
-      // 清除回调，防止后续意外触发
+      // Clear the callback to prevent accidental triggers later
       refreshCallback = null;
     }
   }
@@ -488,8 +488,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 连接 SSE 服务器
-   * 将 accessToken 注入请求头，不再通过 URL 查询参数传递
+   * Connect to the SSE server
+   * Inject the accessToken into the request header instead of passing it via URL query parameters
    */
   function _connectSSEServer() {
     const targetSseUrl = `${import.meta.env.VITE_GLOB_SSE_URL}?stream=${encodeURIComponent(accessStore.accessToken ?? '')}`;
@@ -500,8 +500,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 使用新 token 重连 SSE（关闭旧连接 → 更新凭证 → 重新连接）
-   * 适用于 token 刷新后 SSE 连接携带的凭证已过期的场景
+   * Reconnect SSE with the new token (close the old connection → update credentials → reconnect)
+   * Applies to scenarios where the credentials carried by the SSE connection have expired after a token refresh
    */
   function _reconnectSSEServer(): void {
     const accessStore = useAccessStore();

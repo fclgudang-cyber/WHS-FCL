@@ -5,7 +5,7 @@ import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 
-// 初始化 Monaco Editor Workers
+// Initialize Monaco Editor workers
 export function initMonacoWorkers() {
   (window as any).MonacoEnvironment = {
     getWorker(_moduleId: string, label: string) {

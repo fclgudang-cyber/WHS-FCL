@@ -20,7 +20,7 @@ import (
 	pickingTaskV1 "github.com/Mikdad-Force/Ghost/api/gen/go/picking_task/service/v1"
 )
 
-// PickingTaskRepo 拣货任务仓储。
+// PickingTaskRepo Picking task repository.
 type PickingTaskRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -58,7 +58,7 @@ func (r *PickingTaskRepo) FinishTx(tx *ent.Tx, err error) {
 	}
 }
 
-// CreateTx 创建任务（WAITING）。
+// CreateTx Create a task (WAITING).
 func (r *PickingTaskRepo) CreateTx(ctx context.Context, tx *ent.Tx, waveID uint32, createdBy *uint32) (*ent.PickingTask, error) {
 	taskNumber := "TASK" + time.Now().Format("20060102150405")[2:] + time.Now().Format("_1504")
 	taskNumber = time.Now().Format("20060102150405")[2:]
@@ -79,7 +79,7 @@ func (r *PickingTaskRepo) CreateTx(ctx context.Context, tx *ent.Tx, waveID uint3
 	return t, nil
 }
 
-// allocCodeFromWaveItem 从波次行推导 lokasi 扫码编码（LOK{id}）。
+// allocCodeFromWaveItem Derive the location scan code (LOK{id}) from a wave line.
 func allocCodeFromWaveItem(it *ent.WaveItem) *string {
 	if it == nil || it.AllocatedLocationID == nil || *it.AllocatedLocationID == "" {
 		return nil
@@ -88,7 +88,7 @@ func allocCodeFromWaveItem(it *ent.WaveItem) *string {
 	return &code
 }
 
-// CreateItemsFromWaveItemsTx 波次 SKU 行 → 任务明细。
+// CreateItemsFromWaveItemsTx Wave SKU lines -> task items.
 func (r *PickingTaskRepo) CreateItemsFromWaveItemsTx(ctx context.Context, tx *ent.Tx, taskID uint32, items []*ent.WaveItem, createdBy *uint32) error {
 	for _, it := range items {
 		if it == nil {
@@ -114,7 +114,7 @@ func (r *PickingTaskRepo) CreateItemsFromWaveItemsTx(ctx context.Context, tx *en
 	return nil
 }
 
-// List 任务列表（分页）。
+// List Task list (paginated).
 func (r *PickingTaskRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*pickingTaskV1.ListPickingTaskResponse, error) {
 	if req == nil {
 		return nil, pickingTaskV1.ErrorBadRequest("invalid parameter")
@@ -122,7 +122,7 @@ func (r *PickingTaskRepo) List(ctx context.Context, req *paginationV1.PagingRequ
 
 	builder := r.entClient.Client().PickingTask.Query()
 
-	// 兜底默认排序
+	// Fallback default ordering
 	builder.Order(ent.Desc(pickingtask.FieldCreatedAt))
 
 	page := int(req.GetPage())
@@ -152,7 +152,7 @@ func (r *PickingTaskRepo) List(ctx context.Context, req *paginationV1.PagingRequ
 	items := make([]*pickingTaskV1.PickingTask, 0, len(rows))
 	for _, row := range rows {
 		dto := toTaskDTO(row)
-		// attach 明细
+		// Attach items
 		taskItems, err := r.GetItems(ctx, row.ID)
 		if err == nil {
 			dto.Items = make([]*pickingTaskV1.PickingTaskItem, 0, len(taskItems))
@@ -203,7 +203,7 @@ func (r *PickingTaskRepo) GetItems(ctx context.Context, taskID uint32) ([]*ent.P
 	return rows, nil
 }
 
-// SetStatus 条件更新状态。
+// SetStatus Conditionally update the status.
 func (r *PickingTaskRepo) SetStatus(ctx context.Context, id uint32, from []pickingtask.Status, to pickingtask.Status) error {
 	builder := r.entClient.Client().PickingTask.UpdateOneID(id)
 	if len(from) != 0 {

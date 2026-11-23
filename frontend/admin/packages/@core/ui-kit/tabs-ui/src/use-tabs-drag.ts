@@ -10,7 +10,7 @@ import {
   useSortable,
 } from '@vben-core/composables';
 
-// 可能会找到拖拽的子元素，这里需要确保拖拽的dom时tab元素
+// A child element of the drag target may be found; make sure the dragged DOM is the tab element
 function findParentElement(element: HTMLElement) {
   const parentCls = 'group';
   return element.classList.contains(parentCls)
@@ -84,7 +84,7 @@ export function useTabsDrag(props: TabsProps, emit: EmitType) {
         if (parent?.classList.contains('draggable') && props.draggable) {
           const isCurrentAffix = evt.dragged.classList.contains('affix-tab');
           const isRelatedAffix = evt.related.classList.contains('affix-tab');
-          // 不允许在固定的tab和非固定的tab之间互相拖拽
+          // Do not allow dragging between fixed and non-fixed tabs
           return isCurrentAffix === isRelatedAffix;
         } else {
           return false;
@@ -103,7 +103,7 @@ export function useTabsDrag(props: TabsProps, emit: EmitType) {
   async function init() {
     const { isMobile } = useIsMobile();
 
-    // 移动端下tab不需要拖拽
+    // Tabs do not need to be draggable on mobile
     if (isMobile.value) {
       return;
     }

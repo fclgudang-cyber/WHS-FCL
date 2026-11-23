@@ -52,7 +52,7 @@ func (s *TaskService) Create(ctx context.Context, req *taskV1.CreateTaskRequest)
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ func (s *TaskService) Update(ctx context.Context, req *taskV1.UpdateTaskRequest)
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -90,22 +90,22 @@ func (s *TaskService) Delete(ctx context.Context, req *taskV1.DeleteTaskRequest)
 	return s.taskServiceClient.Delete(ctx, req)
 }
 
-// ControlTask 控制调度任务
+// ControlTask controls scheduled tasks
 func (s *TaskService) ControlTask(ctx context.Context, req *taskV1.ControlTaskRequest) (*emptypb.Empty, error) {
 	return s.taskServiceClient.ControlTask(ctx, req)
 }
 
-// StopAllTask 停止所有的调度任务
+// StopAllTask stops all scheduled tasks
 func (s *TaskService) StopAllTask(ctx context.Context, req *emptypb.Empty) (*emptypb.Empty, error) {
 	return s.taskServiceClient.StopAllTask(ctx, req)
 }
 
-// StartAllTask 启动所有的调度任务
+// StartAllTask starts all scheduled tasks
 func (s *TaskService) StartAllTask(ctx context.Context, req *emptypb.Empty) (*emptypb.Empty, error) {
 	return s.taskServiceClient.StartAllTask(ctx, req)
 }
 
-// RestartAllTask 重启所有的调度任务
+// RestartAllTask restarts all scheduled tasks
 func (s *TaskService) RestartAllTask(ctx context.Context, req *emptypb.Empty) (*taskV1.RestartAllTaskResponse, error) {
 	return s.taskServiceClient.RestartAllTask(ctx, req)
 }

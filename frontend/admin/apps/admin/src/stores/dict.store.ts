@@ -15,7 +15,7 @@ export const useDictStore = defineStore('dict', () => {
   const dictEntryCache = ref<Record<string, dictservicev1_DictEntry[]>>({});
 
   /**
-   * 获取所有字典项
+   * Get all dictionary entries
    */
   async function fetchAllDictEntries() {
     if (
@@ -47,7 +47,7 @@ export const useDictStore = defineStore('dict', () => {
   }
 
   /**
-   * 获取并缓存指定 typeCode 的字典项列表
+   * Get and cache the list of dictionary entries for the specified typeCode
    */
   function getDictEntriesByTypeCode(typeCode: string) {
     if (dictEntryCache.value[typeCode]) {
@@ -77,7 +77,7 @@ export const useDictStore = defineStore('dict', () => {
 });
 
 /**
- * 获取字典项标签
+ * Get the dictionary entry label
  */
 export function getDictEntryLabel(row: dictservicev1_DictEntry) {
   const currentI18n = row.i18n?.[i18n.global.locale.value];
@@ -88,7 +88,7 @@ export function getDictEntryLabel(row: dictservicev1_DictEntry) {
 }
 
 /**
- * 通过字典项值获取字典项标签
+ * Get the dictionary entry label by dictionary entry value
  * @param value
  * @param dictEntries
  */

@@ -30,11 +30,11 @@ import TableExportButton from '#/components/TableExportButton.vue';
 import PositionDrawer from './position-drawer.vue';
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Whether to show the collapse button on the form
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when Enter is pressed
   submitOnEnter: true,
   schema: [
     {
@@ -156,12 +156,12 @@ const exportFetcher = (page: number, pageSize: number) =>
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
 const [Drawer, drawerApi] = useVbenDrawer({
-  // 连接抽离的组件
+  // Connect the extracted component
   connectedComponent: PositionDrawer,
 
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      // 关闭时，重载表格数据
+      // Reload the table data when closed
       gridApi.reload();
     }
   },
@@ -207,7 +207,7 @@ async function handleDelete(row: any) {
   }
 }
 
-/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* Action column descriptors: edit inline, delete with Popconfirm confirmation (≤3 all inline; the convention is enforced uniformly by TableActions) */
 function buildRowActions(): TableAction[] {
   return [
     {

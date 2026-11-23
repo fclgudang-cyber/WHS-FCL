@@ -96,7 +96,7 @@ func (r *RoleRepo) init() {
 	r.mapper.AppendConverters(r.typeConverter.NewConverterPair())
 }
 
-// Count 统计角色数量
+// Count Count the number of roles
 func (r *RoleRepo) count(ctx context.Context, whereCond []func(s *sql.Selector)) (int, error) {
 	builder := r.entClient.Client().Role.Query()
 	if len(whereCond) != 0 {
@@ -129,7 +129,7 @@ func (r *RoleRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (
 	return count, nil
 }
 
-// IsExist 判断角色是否存在
+// IsExist Check whether a role exists
 func (r *RoleRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
 	exist, err := r.entClient.Client().Role.Query().
 		Where(role.IDEQ(id)).
@@ -141,7 +141,7 @@ func (r *RoleRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
 	return exist, nil
 }
 
-// List 列表角色信息
+// List List role information
 func (r *RoleRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*permissionV1.ListRoleResponse, error) {
 	if req == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -167,7 +167,7 @@ func (r *RoleRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*
 	}, nil
 }
 
-// fillPermissionIDs 填充角色权限ID列表
+// fillPermissionIDs Fill in the role's permission ID list
 func (r *RoleRepo) fillPermissionIDs(ctx context.Context, dto *permissionV1.Role) error {
 	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDs(ctx, dto.GetId())
 	if err != nil {
@@ -178,7 +178,7 @@ func (r *RoleRepo) fillPermissionIDs(ctx context.Context, dto *permissionV1.Role
 	return nil
 }
 
-// ListRoleCodesByIds 通过角色ID列表获取角色编码列表
+// ListRoleCodesByIds Get role codes by role ID list
 func (r *RoleRepo) ListRoleCodesByIds(ctx context.Context, roleIDs []uint32) ([]string, error) {
 	if len(roleIDs) == 0 {
 		return []string{}, nil
@@ -202,14 +202,14 @@ func (r *RoleRepo) ListRoleCodesByIds(ctx context.Context, roleIDs []uint32) ([]
 	return codes, nil
 }
 
-// ListRolesByRoleCodes 通过角色编码列表获取角色列表
+// ListRolesByRoleCodes Get roles by role code list
 func (r *RoleRepo) ListRolesByRoleCodes(ctx context.Context, codes []string) ([]*permissionV1.Role, error) {
 	if len(codes) == 0 {
 		return []*permissionV1.Role{}, nil
 	}
 
-	// role.code 仅在 (tenant_id, code) 维度唯一，平台上下文(tid=0)下按 code 列表查询
-	// 会跨租户返回所有匹配角色，造成跨租户角色/权限泄露。仅允许在具名租户上下文(tid>0)下查询。
+	// role.code is unique only per (tenant_id, code). Querying by a code list in a platform context (tid=0)
+	// returns all matching roles across tenants, leaking roles/permissions across tenants. Only allow queries within a named tenant context (tid>0).
 	if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 		return nil, permissionV1.ErrorBadRequest("tenant scope required to query roles by codes")
 	}
@@ -235,7 +235,7 @@ func (r *RoleRepo) ListRolesByRoleCodes(ctx context.Context, codes []string) ([]
 	return dtos, nil
 }
 
-// ListRolesByRoleIds 通过角色ID列表获取角色列表
+// ListRolesByRoleIds Get roles by role ID list
 func (r *RoleRepo) ListRolesByRoleIds(ctx context.Context, ids []uint32) ([]*permissionV1.Role, error) {
 	if len(ids) == 0 {
 		return []*permissionV1.Role{}, nil
@@ -262,7 +262,7 @@ func (r *RoleRepo) ListRolesByRoleIds(ctx context.Context, ids []uint32) ([]*per
 	return dtos, nil
 }
 
-// ListRoleCodesByRoleIds 通过角色ID列表获取角色编码列表
+// ListRoleCodesByRoleIds Get role codes by role ID list
 func (r *RoleRepo) ListRoleCodesByRoleIds(ctx context.Context, ids []uint32) ([]string, error) {
 	if len(ids) == 0 {
 		return []string{}, nil
@@ -286,14 +286,14 @@ func (r *RoleRepo) ListRoleCodesByRoleIds(ctx context.Context, ids []uint32) ([]
 	return codes, nil
 }
 
-// ListRoleIDsByRoleCodes 通过角色编码列表获取角色ID列表
+// ListRoleIDsByRoleCodes Get role IDs by role code list
 func (r *RoleRepo) ListRoleIDsByRoleCodes(ctx context.Context, codes []string) ([]uint32, error) {
 	if len(codes) == 0 {
 		return []uint32{}, nil
 	}
 
-	// role.code 仅在 (tenant_id, code) 维度唯一，平台上下文(tid=0)下按 code 列表查询
-	// 会跨租户返回所有匹配角色 ID，造成跨租户角色/权限泄露。仅允许在具名租户上下文(tid>0)下查询。
+	// role.code is unique only per (tenant_id, code). Querying by a code list in a platform context (tid=0)
+	// returns all matching role IDs across tenants, leaking roles/permissions across tenants. Only allow queries within a named tenant context (tid>0).
 	if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 		return nil, permissionV1.ErrorBadRequest("tenant scope required to query role ids by codes")
 	}
@@ -315,7 +315,7 @@ func (r *RoleRepo) ListRoleIDsByRoleCodes(ctx context.Context, codes []string) (
 	return ids, nil
 }
 
-// Get 获取角色信息
+// Get Get role information
 func (r *RoleRepo) Get(ctx context.Context, req *permissionV1.GetRoleRequest) (*permissionV1.Role, error) {
 	if req == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -329,16 +329,16 @@ func (r *RoleRepo) Get(ctx context.Context, req *permissionV1.GetRoleRequest) (*
 	case *permissionV1.GetRoleRequest_Id:
 		whereCond = append(whereCond, role.IDEQ(req.GetId()))
 	case *permissionV1.GetRoleRequest_Name:
-		// role.name 连租户内都不唯一，平台上下文(tid=0)下按 name 查询必然跨租户匹配多行，
-		// .Only() 会报 not singular。仅允许在具名租户上下文(tid>0)下按 name 查询。
+		// role.name is not unique even within a tenant; querying by name in a platform context (tid=0) always matches rows across tenants,
+		// causing .Only() to report `not singular`. Only allow querying by name within a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, permissionV1.ErrorBadRequest("tenant scope required to query role by name")
 		}
 		whereCond = append(whereCond, role.NameEQ(req.GetName()))
 	case *permissionV1.GetRoleRequest_Code:
-		// role.code 仅在 (tenant_id, code) 维度唯一，平台上下文(tid=0)下按 code 查询
-		// 会跨租户匹配多行导致 .Only() 报 not singular。模板角色查询请用 GetTemplateRole。
-		// 仅允许在具名租户上下文(tid>0)下按 code 查询。
+		// role.code is unique only per (tenant_id, code). Querying by code in a platform context (tid=0)
+		// would match rows across tenants, causing .Only() to report `not singular`. Use GetTemplateRole for template role queries.
+		// Only allow querying by code within a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, permissionV1.ErrorBadRequest("tenant scope required to query role by code")
 		}
@@ -355,8 +355,8 @@ func (r *RoleRepo) Get(ctx context.Context, req *permissionV1.GetRoleRequest) (*
 	return dto, err
 }
 
-// GetTenantRoleByCode 在指定租户内按 code 查找角色。
-// 使用显式 tenantID 而非 viewer context，用于注册流程中为新用户查找其租户的默认角色。
+// GetTenantRoleByCode Find a role by code within the given tenant.
+// Uses an explicit tenantID instead of the viewer context, for finding a new user's default role in their tenant during registration.
 func (r *RoleRepo) GetTenantRoleByCode(ctx context.Context, tenantID uint32, code string) (*permissionV1.Role, error) {
 	if tenantID == 0 || code == "" {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -379,7 +379,7 @@ func (r *RoleRepo) GetTenantRoleByCode(ctx context.Context, tenantID uint32, cod
 	return ret, err
 }
 
-// GetTemplateRole 获取角色模板信息
+// GetTemplateRole Get template role information
 func (r *RoleRepo) GetTemplateRole(ctx context.Context, templateCode string) (*permissionV1.Role, error) {
 	if templateCode == "" {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -407,11 +407,11 @@ func (r *RoleRepo) GetTemplateRole(ctx context.Context, templateCode string) (*p
 	return dto, err
 }
 
-// CreateTenantRoleFromTemplate 从模版创建租户角色
+// CreateTenantRoleFromTemplate Create a tenant role from a template
 func (r *RoleRepo) CreateTenantRoleFromTemplate(ctx context.Context, tx *ent.Tx, tenantID, operatorID uint32) (dto *permissionV1.Role, err error) {
-	// 通过专门的 GetTemplateRole 查询模板角色（tenant_id=0 的受保护模板），
-	// 它自带 TenantIDIsNil/TenantIDEQ(0) 过滤，避免通用 Get(Code) 在平台上下文下
-	// 跨租户匹配多行或误中非模板角色。
+	// Query the template role (a protected template with tenant_id=0) through the dedicated GetTemplateRole,
+	// which already includes TenantIDIsNil/TenantIDEQ(0) filters, avoiding the generic Get(Code) in a platform context
+	// matching rows across tenants or hitting a non-template role.
 	roleTemplate, err := r.GetTemplateRole(ctx, constants.TenantAdminRoleCode)
 	if err != nil {
 		return nil, err
@@ -438,7 +438,7 @@ func (r *RoleRepo) CreateTenantRoleFromTemplate(ctx context.Context, tx *ent.Tx,
 	return dto, nil
 }
 
-// Create 创建角色
+// Create Create a role
 func (r *RoleRepo) Create(ctx context.Context, req *permissionV1.CreateRoleRequest) (err error) {
 	if req == nil || req.Data == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
@@ -467,7 +467,7 @@ func (r *RoleRepo) Create(ctx context.Context, req *permissionV1.CreateRoleReque
 	return err
 }
 
-// CreateWithTx 创建角色
+// CreateWithTx Create a role
 func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissionV1.Role) (dto *permissionV1.Role, err error) {
 	if data == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -495,7 +495,7 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 		return nil, permissionV1.ErrorInternalServerError("insert role failed")
 	}
 
-	// 创建角色元数据
+	// Create role metadata
 	var isTemplate bool
 	var scope *permissionV1.RoleMetadata_Scope
 	switch data.GetType() {
@@ -525,7 +525,7 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 		return nil, permissionV1.ErrorInternalServerError("create role metadata failed")
 	}
 
-	// 分配权限到角色
+	// Assign permissions to the role
 	if len(data.Permissions) > 0 {
 		if err = r.assignPermissionsToRole(ctx, tx,
 			data.GetTenantId(), data.GetCreatedBy(),
@@ -538,13 +538,13 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 	return r.mapper.ToDTO(ret), nil
 }
 
-// Update 更新角色信息
+// Update Update role information
 func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleRequest) (err error) {
 	if req == nil || req.Data == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -577,10 +577,10 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 		}
 	}()
 
-	// permissions 是关联字段（存于 sys_role_permissions），并非 sys_roles 表的列。
-	// 若留在 updateMask 中，当其为空时会被当作 nil 字段生成 SET permissions=NULL 的 SQL，触发列不存在错误。
-	// 关联关系由下方的 ReplacePermissions 单独维护。
-	// 同时记录是否需要处理权限（用户在表单中提交了权限项，含清空场景）。
+	// permissions is a relation field (stored in sys_role_permissions), not a column of sys_roles.
+	// If left in updateMask, an empty value is treated as a nil field and generates `SET permissions=NULL` SQL, causing a column-not-found error.
+	// Relations are maintained separately by ReplacePermissions below.
+	// Also record whether permissions need processing (the user submitted permission items in the form, including the clear case).
 	updatePermissions := req.UpdateMask != nil && hasPath("permissions", req.UpdateMask)
 	if req.UpdateMask != nil {
 		req.UpdateMask.Paths = utils.FilterBlacklist(req.UpdateMask.GetPaths(), []string{
@@ -590,7 +590,7 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 
 	var entity *permissionV1.Role
 	builder := tx.Role.UpdateOneID(req.GetId())
-	// 租户作用域：仅更新本租户角色，避免跨租户改他人角色（系统角色 tenant 为 nil，按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's roles to avoid modifying other tenants' roles (system roles have nil tenant, added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(role.TenantIDEQ(tid))
 	}
@@ -606,7 +606,7 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 				SetNillableStatus(r.statusConverter.ToEntity(req.Data.Status)).
 				SetNillableDescription(req.Data.Description).
 				SetUpdatedAt(time.Now())
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -620,14 +620,14 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 		return permissionV1.ErrorInternalServerError("update role failed")
 	}
 
-	// 升级角色元数据模板版本
+	// Upgrade the role metadata template version
 	if err = r.roleMetadataRepo.UpgradeTemplateVersion(ctx, tx, req.GetId()); err != nil {
 		r.log.Errorf("upgrade role metadata template version failed: %s", err.Error())
 		return permissionV1.ErrorInternalServerError("upgrade role metadata template version failed")
 	}
 
-	// 处理权限关联：只要用户提交了权限项（含清空场景），即整体替换角色的权限。
-	// 使用 entity.GetTenantId() 避免 SYSTEM 角色（TenantId 为 nil）解引用 panic。
+	// Handle permission relations: whenever the user submitted permission items (including the clear case), replace the role's permissions as a whole.
+	// Use entity.GetTenantId() to avoid a nil dereference panic for the SYSTEM role (TenantId is nil).
 	if updatePermissions {
 		if err = r.rolePermissionRepo.ReplacePermissions(ctx, tx,
 			entity.GetTenantId(), req.Data.GetUpdatedBy(),
@@ -640,7 +640,7 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 	return nil
 }
 
-// Delete 删除角色
+// Delete Delete a role
 func (r *RoleRepo) Delete(ctx context.Context, req *permissionV1.DeleteRoleRequest) (err error) {
 	if req == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
@@ -666,7 +666,7 @@ func (r *RoleRepo) Delete(ctx context.Context, req *permissionV1.DeleteRoleReque
 	}()
 
 	roleQuery := tx.Role.Query().Where(role.IDEQ(req.GetId()))
-	// 租户作用域：仅查询本租户角色，避免跨租户删他人角色（系统角色 tenant 为 nil，按 hasTenant 条件加）
+	// Tenant scope: only query the current tenant's roles to avoid deleting other tenants' roles (system roles have nil tenant, added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		roleQuery.Where(role.TenantIDEQ(tid))
 	}
@@ -676,12 +676,12 @@ func (r *RoleRepo) Delete(ctx context.Context, req *permissionV1.DeleteRoleReque
 		return permissionV1.ErrorInternalServerError("get role failed")
 	}
 
-	// 保护角色禁止删除
+	// Protected roles cannot be deleted
 	if ret.IsProtected != nil && *ret.IsProtected {
 		return permissionV1.ErrorForbidden("protected role cannot be deleted")
 	}
 
-	// 删除角色记录
+	// Delete the role record
 	roleDel := tx.Role.Delete().Where(role.IDEQ(req.GetId()))
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		roleDel.Where(role.TenantIDEQ(tid))
@@ -698,12 +698,12 @@ func (r *RoleRepo) Delete(ctx context.Context, req *permissionV1.DeleteRoleReque
 	return nil
 }
 
-// ListPermissionIDsByRoleIDs 通过角色ID列表获取权限ID列表
+// ListPermissionIDsByRoleIDs Get permission IDs by role ID list
 func (r *RoleRepo) ListPermissionIDsByRoleIDs(ctx context.Context, roleIDs []uint32) ([]uint32, error) {
 	return r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
 }
 
-// ListPermissionIDsByRoleCodes 通过角色编码列表获取权限ID列表
+// ListPermissionIDsByRoleCodes Get permission IDs by role code list
 func (r *RoleRepo) ListPermissionIDsByRoleCodes(ctx context.Context, roleCodes []string) ([]uint32, error) {
 	roleIDs, err := r.ListRoleIDsByRoleCodes(ctx, roleCodes)
 	if err != nil {
@@ -722,7 +722,7 @@ func (r *RoleRepo) ListPermissionIDsByUserID(ctx context.Context, userID uint32)
 	return r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
 }
 
-// assignPermissionCodesToRole 分配权限编码给角色
+// assignPermissionCodesToRole Assign permission codes to a role
 func (r *RoleRepo) assignPermissionCodesToRole(ctx context.Context, tx *ent.Tx,
 	tenantID, operatorID uint32,
 	roleID uint32,
@@ -736,7 +736,7 @@ func (r *RoleRepo) assignPermissionCodesToRole(ctx context.Context, tx *ent.Tx,
 	return r.rolePermissionRepo.AssignPermissions(ctx, tx, tenantID, operatorID, roleID, ids)
 }
 
-// assignPermissionsToRole 分配权限给角色
+// assignPermissionsToRole Assign permissions to a role
 func (r *RoleRepo) assignPermissionsToRole(ctx context.Context, tx *ent.Tx,
 	tenantID, operatorID uint32,
 	roleID uint32,
@@ -745,7 +745,7 @@ func (r *RoleRepo) assignPermissionsToRole(ctx context.Context, tx *ent.Tx,
 	return r.rolePermissionRepo.AssignPermissions(ctx, tx, tenantID, operatorID, roleID, permissionIDs)
 }
 
-// GetRolePermissionApiIDs 获取角色关联的权限API资源ID列表
+// GetRolePermissionApiIDs Get the permission API resource IDs associated with a role
 func (r *RoleRepo) GetRolePermissionApiIDs(ctx context.Context, roleID uint32) ([]uint32, error) {
 	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDs(ctx, roleID)
 	if err != nil {
@@ -760,7 +760,7 @@ func (r *RoleRepo) GetRolePermissionApiIDs(ctx context.Context, roleID uint32) (
 	return apiIDs, nil
 }
 
-// GetRolePermissionMenuIDs 获取角色关联的权限菜单ID列表
+// GetRolePermissionMenuIDs Get the permission menu IDs associated with a role
 func (r *RoleRepo) GetRolePermissionMenuIDs(ctx context.Context, roleID uint32) ([]uint32, error) {
 	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDs(ctx, roleID)
 	if err != nil {
@@ -775,7 +775,7 @@ func (r *RoleRepo) GetRolePermissionMenuIDs(ctx context.Context, roleID uint32) 
 	return menuIDs, nil
 }
 
-// GetRolesPermissionMenuIDs 获取多个角色关联的权限菜单ID列表
+// GetRolesPermissionMenuIDs Get the permission menu IDs associated with multiple roles
 func (r *RoleRepo) GetRolesPermissionMenuIDs(ctx context.Context, roleIDs []uint32) ([]uint32, error) {
 	permissionIDs, err := r.rolePermissionRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
 	if err != nil {
@@ -790,16 +790,16 @@ func (r *RoleRepo) GetRolesPermissionMenuIDs(ctx context.Context, roleIDs []uint
 	return menuIDs, nil
 }
 
-// CanAssignRole 判断角色是否可以被分配（非保护且启用状态）
+// CanAssignRole Check whether a role can be assigned (not protected and enabled)
 func (r *RoleRepo) CanAssignRole(ctx context.Context, roleID uint32) (bool, error) {
 	aRole, err := r.Get(ctx, &permissionV1.GetRoleRequest{QueryBy: &permissionV1.GetRoleRequest_Id{Id: roleID}})
 	if err != nil {
 		return false, err
 	}
 
-	// 确认角色是否为开启状态
+	// Check whether the role is enabled
 	if aRole.GetStatus() != permissionV1.Role_ON {
-		return false, permissionV1.ErrorForbidden("角色未启用，禁止分配")
+		return false, permissionV1.ErrorForbidden("Role is disabled; assignment is not allowed")
 	}
 
 	metadata, err := r.roleMetadataRepo.Get(ctx, roleID)
@@ -807,19 +807,19 @@ func (r *RoleRepo) CanAssignRole(ctx context.Context, roleID uint32) (bool, erro
 		return false, err
 	}
 
-	// 确认角色是否为模板角色
+	// Check whether the role is a template role
 	if metadata.GetIsTemplate() {
-		return false, permissionV1.ErrorForbidden("角色模板不可分配")
+		return false, permissionV1.ErrorForbidden("Role templates cannot be assigned")
 	}
 
-	// 确认角色是否为阻断同步角色
+	// Check whether the role is a sync-blocking role
 	if metadata.GetSyncPolicy() == permissionV1.RoleMetadata_BLOCKED {
-		return false, permissionV1.ErrorForbidden("该角色为阻断同步角色，禁止分配")
+		return false, permissionV1.ErrorForbidden("This role blocks synchronization and cannot be assigned")
 	}
 
-	// 确认角色是否为平台管理员模板角色
+	// Check whether the role is a platform admin template role
 	if metadata.GetTemplateFor() == constants.PlatformAdminRoleCode {
-		return false, permissionV1.ErrorForbidden("平台管理员模板角色禁止分配")
+		return false, permissionV1.ErrorForbidden("The platform administrator template role cannot be assigned")
 	}
 
 	return true, nil

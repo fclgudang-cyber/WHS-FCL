@@ -48,7 +48,7 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		return
 	}
 
-	// 获取错误码和是否成功
+	// Get the status code and success flag
 	_, reason, success := getStatusCode(middleErr)
 
 	loginAuditLog := &auditV1.LoginAuditLog{}
@@ -80,10 +80,10 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		}
 	}
 
-	// 用户设备信息
+	// User device information
 	loginAuditLog.DeviceInfo = fillDeviceInfo(htr, ut)
 
-	// 获取客户端ID
+	// Get the client ID
 	loginAuditLog.RequestId = trans.Ptr(getRequestId(htr.Request()))
 
 	loginAuditLog.FailureReason = trans.Ptr(reason)
@@ -94,27 +94,27 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 		loginAuditLog.Status = trans.Ptr(auditV1.LoginAuditLog_FAILED)
 	}
 
-	// 计算风险分数和风险等级
+	// Compute the risk score and risk level
 	riskScore := l.computeRiskScore(loginAuditLog)
 	loginAuditLog.RiskScore = trans.Ptr(riskScore)
 	loginAuditLog.RiskLevel = trans.Ptr(l.levelFromScore(riskScore))
 
-	// 计算风险因素
+	// Compute risk factors
 	loginAuditLog.RiskFactors = l.computeRiskFactors(loginAuditLog)
 
-	// 计算哈希和签名
+	// Compute the hash and signature
 	loginAuditLog.LogHash = trans.Ptr(l.hashLog(loginAuditLog))
 	loginAuditLog.Signature = l.signature(loginAuditLog)
 
-	// 写入日志
+	// Write the log
 	if l.op.writeLoginLogFunc != nil {
 		ctx = appViewer.NewSystemViewerContext(ctx)
 		_ = l.op.writeLoginLogFunc(ctx, loginAuditLog)
 	}
 }
 
-// hashLog 计算日志的 SHA256 哈希（十六进制小写字符串）
-// 规则：排除 log_hash 和 signature 字段，Protobuf 确定性序列化后哈希
+// hashLog computes the SHA256 hash of the log (lowercase hexadecimal string)
+// Rule: exclude the log_hash and signature fields, hash after deterministic Protobuf serialization
 func (l *LoginAuditLogMiddleware) hashLog(loginAuditLog *auditV1.LoginAuditLog) string {
 	if loginAuditLog == nil {
 		return ""
@@ -133,9 +133,9 @@ func (l *LoginAuditLogMiddleware) hashLog(loginAuditLog *auditV1.LoginAuditLog) 
 	return hex.EncodeToString(hash[:])
 }
 
-// signature 生成日志的 ECDSA 数字签名
-// 签名内容：tenant_id + user_id + created_at（原始时间戳） + log_hash
-// 返回：ECDSA 签名字节数组（r+s 拼接，DER 格式）
+// signature generates an ECDSA digital signature for the log
+// Signed content: tenant_id + user_id + created_at (raw timestamp) + log_hash
+// Returns: ECDSA signature bytes (r+s concatenated, DER format)
 func (l *LoginAuditLogMiddleware) signature(loginAuditLog *auditV1.LoginAuditLog) []byte {
 	if loginAuditLog == nil || l.op.ecPrivateKey == nil {
 		return nil
@@ -151,8 +151,8 @@ func (l *LoginAuditLogMiddleware) signature(loginAuditLog *auditV1.LoginAuditLog
 		TenantID uint32 `json:"tenant_id"`
 		UserID   uint32 `json:"user_id"`
 		Username string `json:"username"`
-		Sec      int64  `json:"sec"`   // createdAt 秒数
-		Nanos    int32  `json:"nanos"` // createdAt 纳秒数
+		Sec      int64  `json:"sec"`   // seconds of createdAt
+		Nanos    int32  `json:"nanos"` // nanoseconds of createdAt
 		LogHash  string `json:"log_hash"`
 	}
 	sc := signContent{
@@ -189,7 +189,7 @@ func (l *LoginAuditLogMiddleware) signature(loginAuditLog *auditV1.LoginAuditLog
 	return signBytes
 }
 
-// computeRiskScore 计算登录审计日志的风险分数（0-100）
+// computeRiskScore computes the risk score of a login audit log (0-100)
 func (l *LoginAuditLogMiddleware) computeRiskScore(loginAuditLog *auditV1.LoginAuditLog) uint32 {
 	if loginAuditLog == nil {
 		return 0
@@ -197,12 +197,12 @@ func (l *LoginAuditLogMiddleware) computeRiskScore(loginAuditLog *auditV1.LoginA
 
 	score := 0
 
-	// 失败登录权重较高
+	// Failed logins carry a higher weight
 	if loginAuditLog.GetStatus() == auditV1.LoginAuditLog_FAILED {
 		score += 50
 	}
 
-	// userId 不存在时增加风险（登录失败常见）
+	// Increase risk when userId is missing (common for failed logins)
 	if loginAuditLog.GetUserId() == 0 {
 		if loginAuditLog.GetUsername() != "" {
 			score += 10
@@ -211,12 +211,12 @@ func (l *LoginAuditLogMiddleware) computeRiskScore(loginAuditLog *auditV1.LoginA
 		}
 	}
 
-	// clientId 缺失增风险
+	// Increase risk when clientId is missing
 	if di := loginAuditLog.GetDeviceInfo(); di == nil || di.GetClientId() == "" {
 		score += 10
 	}
 
-	// IP 为空增风险；内网 IP 适度降低风险
+	// Increase risk when the IP is empty; slightly reduce risk for internal IPs
 	ip := loginAuditLog.GetIpAddress()
 	if ip == "" {
 		score += 5
@@ -226,7 +226,7 @@ func (l *LoginAuditLogMiddleware) computeRiskScore(loginAuditLog *auditV1.LoginA
 		}
 	}
 
-	// 截断到 0-100
+	// Clamp to 0-100
 	if score < 0 {
 		score = 0
 	}
@@ -237,9 +237,9 @@ func (l *LoginAuditLogMiddleware) computeRiskScore(loginAuditLog *auditV1.LoginA
 	return uint32(score)
 }
 
-// levelFromScore 根据 risk_score 映射到 risk_level，阈值可按需调整。
+// levelFromScore maps risk_score to risk_level; thresholds can be adjusted as needed.
 func (l *LoginAuditLogMiddleware) levelFromScore(score uint32) auditV1.LoginAuditLog_RiskLevel {
-	// 常见阈值：0-30 -> LOW；31-70 -> MEDIUM；71-100 -> HIGH
+	// Common thresholds: 0-30 -> LOW; 31-70 -> MEDIUM; 71-100 -> HIGH
 	switch {
 	case score <= 30:
 		return auditV1.LoginAuditLog_LOW
@@ -250,7 +250,7 @@ func (l *LoginAuditLogMiddleware) levelFromScore(score uint32) auditV1.LoginAudi
 	}
 }
 
-// risk factor 常量定义
+// Risk factor constant definitions
 const (
 	RiskFactorFailedLogin      = "FAILED_LOGIN"
 	RiskFactorUnknownUser      = "UNKNOWN_USER"
@@ -270,7 +270,7 @@ const (
 	RiskFactorLowRiskScore     = "LOW_RISK_SCORE"
 )
 
-// computeRiskFactors 基于 LoginAuditLog 的若干字段，使用无状态启发式规则返回风险因素列表（去重、排序）。
+// computeRiskFactors returns a list of risk factors based on several LoginAuditLog fields using stateless heuristics (deduplicated and sorted).
 func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) []string {
 	if la == nil {
 		return nil
@@ -279,7 +279,7 @@ func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) 
 	set := map[string]struct{}{}
 	add := func(s string) { set[s] = struct{}{} }
 
-	// 登录结果
+	// Login result
 	if la.GetStatus() == auditV1.LoginAuditLog_FAILED {
 		add(RiskFactorFailedLogin)
 	}
@@ -293,12 +293,12 @@ func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) 
 		}
 	}
 
-	// 设备 / client id
+	// Device / client id
 	if di := la.GetDeviceInfo(); di == nil || di.GetClientId() == "" {
 		add(RiskFactorUnknownDevice)
 	}
 
-	// MFA 状态
+	// MFA status
 	mfa := strings.ToUpper(strings.TrimSpace(la.GetMfaStatus()))
 	if mfa != "" {
 		if strings.Contains(mfa, "FAILED") {
@@ -309,7 +309,7 @@ func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) 
 		}
 	}
 
-	// IP / 内外网判断
+	// IP / internal vs external determination
 	ip := strings.TrimSpace(la.GetIpAddress())
 	if ip == "" {
 		add(RiskFactorIpMissing)
@@ -321,7 +321,7 @@ func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) 
 		}
 	}
 
-	// 失败原因关键词
+	// Failure reason keywords
 	if fr := strings.ToLower(strings.TrimSpace(la.GetFailureReason())); fr != "" {
 		if strings.Contains(fr, "password") ||
 			strings.Contains(fr, "pwd") ||
@@ -341,7 +341,7 @@ func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) 
 		add(RiskFactorNoRequestID)
 	}
 
-	// 基于 risk_score 的衍生因子
+	// Derived factors based on risk_score
 	switch s := la.GetRiskScore(); {
 	case s >= 71:
 		add(RiskFactorHighRiskScore)
@@ -353,7 +353,7 @@ func (l *LoginAuditLogMiddleware) computeRiskFactors(la *auditV1.LoginAuditLog) 
 		}
 	}
 
-	// 收集并返回稳定顺序的切片
+	// Collect and return a slice in stable order
 	out := make([]string, 0, len(set))
 	for k := range set {
 		out = append(out, k)

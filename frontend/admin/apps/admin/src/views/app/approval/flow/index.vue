@@ -27,7 +27,7 @@ const roleOptions = ref<{ label: string; value: string }[]>([]);
 const modalOpen = ref(false);
 const editingId = ref<number | null>(null);
 const form = ref({ bizType: '', name: '' });
-// 级编辑行：seq 由数组顺序隐含（提交时 1..N 重排）
+// Hierarchy edit rows: seq is implied by the array order (reordered 1..N on submit)
 const stepRows = ref<{ name: string; roleCode: string }[]>([]);
 const saving = ref(false);
 
@@ -45,7 +45,7 @@ async function loadRoles() {
         value: r.code,
       }));
   } catch {
-    // 角色拉取失败时下拉为空，保存仍可用（手输不可行则重进页面）
+    // If role fetching fails, the dropdown is empty but saving still works (if manual input isn't possible, re-enter the page)
   }
 }
 

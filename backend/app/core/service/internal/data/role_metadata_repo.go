@@ -92,7 +92,7 @@ func (r *RoleMetadataRepo) Create(ctx context.Context, tx *ent.Tx, data *permiss
 	return err
 }
 
-// Upsert 插入或更新角色元数据
+// Upsert Insert or update role metadata
 func (r *RoleMetadataRepo) Upsert(ctx context.Context, data *permissionV1.RoleMetadata) error {
 	now := time.Now()
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
@@ -115,7 +115,7 @@ func (r *RoleMetadataRepo) Upsert(ctx context.Context, data *permissionV1.RoleMe
 		AddTemplateVersion(1).
 		SetUpdatedAt(now)
 
-	// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+	// updated_by is derived from the server-side viewer context; ignore the client-provided value
 	if hasUser {
 		builder.SetUpdatedBy(callerUserID)
 	}
@@ -137,7 +137,7 @@ func (r *RoleMetadataRepo) Upsert(ctx context.Context, data *permissionV1.RoleMe
 	return err
 }
 
-// Get 获取角色元数据
+// Get Get role metadata
 func (r *RoleMetadataRepo) Get(ctx context.Context, roleID uint32) (*permissionV1.RoleMetadata, error) {
 	rm, err := r.entClient.Client().RoleMetadata.Query().
 		Where(
@@ -152,7 +152,7 @@ func (r *RoleMetadataRepo) Get(ctx context.Context, roleID uint32) (*permissionV
 	return dto, nil
 }
 
-// IsExistByRoleID 判断角色元数据是否存在
+// IsExistByRoleID Check whether role metadata exists
 func (r *RoleMetadataRepo) IsExistByRoleID(ctx context.Context, roleID uint32) (bool, error) {
 	count, err := r.entClient.Client().RoleMetadata.Query().
 		Where(
@@ -165,7 +165,7 @@ func (r *RoleMetadataRepo) IsExistByRoleID(ctx context.Context, roleID uint32) (
 	return count > 0, nil
 }
 
-// IsTemplateRole 判断角色是否是模版角色
+// IsTemplateRole Check whether a role is a template role
 func (r *RoleMetadataRepo) IsTemplateRole(ctx context.Context, roleID uint32) (bool, error) {
 	rm, err := r.entClient.Client().RoleMetadata.Query().
 		Where(
@@ -182,7 +182,7 @@ func (r *RoleMetadataRepo) IsTemplateRole(ctx context.Context, roleID uint32) (b
 	return isTemplate, nil
 }
 
-// UpgradeTemplateVersion 升级模版版本号
+// UpgradeTemplateVersion Upgrade the template version number
 func (r *RoleMetadataRepo) UpgradeTemplateVersion(ctx context.Context, tx *ent.Tx, roleID uint32) error {
 	updBuilder := tx.RoleMetadata.Update().
 		Where(

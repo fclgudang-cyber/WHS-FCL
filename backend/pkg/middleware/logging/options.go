@@ -11,14 +11,14 @@ type WriteApiLogFunc func(ctx context.Context, data *auditV1.ApiAuditLog) error
 type WriteLoginLogFunc func(ctx context.Context, data *auditV1.LoginAuditLog) error
 
 type options struct {
-	writeApiLogFunc   WriteApiLogFunc   // 写入API审计日志函数
-	writeLoginLogFunc WriteLoginLogFunc // 写入登录审计日志函数
+	writeApiLogFunc   WriteApiLogFunc   // function to write API audit logs
+	writeLoginLogFunc WriteLoginLogFunc // function to write login audit logs
 
-	loginOperation  string // 登录操作名称
-	logoutOperation string // 登出操作名称
+	loginOperation  string // login operation name
+	logoutOperation string // logout operation name
 
-	ecPrivateKey *ecdsa.PrivateKey // 私钥（加密存储）
-	ecPublicKey  *ecdsa.PublicKey  // 公钥（可公开）
+	ecPrivateKey *ecdsa.PrivateKey // private key (stored encrypted)
+	ecPublicKey  *ecdsa.PublicKey  // public key (can be public)
 }
 
 type Option func(*options)

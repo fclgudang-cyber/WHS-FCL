@@ -44,8 +44,8 @@ function extendProxyOption(
       params,
       {
         /**
-         * 开启toolbarConfig.refresh功能
-         * 点击刷新按钮 这里的值为PointerEvent 会携带错误参数
+         * Enable the toolbarConfig.refresh feature
+         * When the refresh button is clicked, this value is a PointerEvent and carries incorrect arguments
          */
         ...(customValues instanceof PointerEvent ? {} : customValues),
         ...formValues,

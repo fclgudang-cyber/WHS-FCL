@@ -1,10 +1,10 @@
 /**
- * 临时存放登录请求需要携带的验证码 Header。
+ * Temporarily store the captcha Header that needs to be carried with login requests.
  *
- * 后端登录通过 HTTP Header（X-Captcha-Id / X-Captcha-Value）校验验证码，
- * 而生成的 ApiClient 无法携带 per-request header。此处用一个模块级持有器
- * 作为旁路：由 auth store 在调用 loginMutation.execute 前设置，
- * transport.unary 消费后即清除（一次性）。
+ * Backend login validates the captcha via HTTP headers (X-Captcha-Id / X-Captcha-Value),
+ * but the generated ApiClient cannot carry per-request headers. A module-level holder
+ * is used here as a side channel: it is set by the auth store before calling loginMutation.execute,
+ * and cleared as soon as transport.unary consumes it (one-time use).
  */
 let pendingCaptchaHeaders: Record<string, string> | null = null;
 

@@ -1,6 +1,6 @@
 /**
- * 通用组件共同的使用的基础组件，原先放在 adapter/form 内部，限制了使用范围，这里提取出来，方便其他地方使用
- * 可用于 vben-form、vben-modal、vben-drawer 等组件使用,
+ * Base components shared by common components. Originally located inside adapter/form, which limited their scope; extracted here for use elsewhere
+ * Can be used by vben-form, vben-modal, vben-drawer, and other components,
  */
 
 import type { BaseFormComponentType } from '@vben/common-ui';
@@ -49,7 +49,7 @@ const withDefaultPlaceholder = <T extends Component>(
   };
 };
 
-// 这里需要自行根据业务组件库进行适配，需要用到的组件都需要在这里类型说明
+// Adapt this according to your business component library; all components used must be typed here
 export type ComponentType =
   | 'ApiSelect'
   | 'ApiTree'
@@ -82,7 +82,7 @@ export type ComponentType =
 
 async function initComponentAdapter() {
   const components: Partial<Record<ComponentType, Component>> = {
-    // 如果你的组件体积比较大，可以使用异步加载
+    // If your component is large, you can use async loading
     // Button: () =>
     // import('xxx').then((res) => res.Button),
 
@@ -122,9 +122,9 @@ async function initComponentAdapter() {
     Checkbox,
     CheckboxGroup,
     DatePicker,
-    // 自定义默认按钮
+    // Custom default button
     DefaultButton: (props, { attrs, slots }) => {
-      // type 放 props 后：允许调用方（如搜索栏重置钮 type:'text'）覆盖默认值
+      // Placing type after props allows callers (e.g. search bar reset button type:'text') to override the default
       return h(Button, { type: 'default', ...props, attrs }, slots);
     },
     Divider,
@@ -139,7 +139,7 @@ async function initComponentAdapter() {
     InputNumber: withDefaultPlaceholder(InputNumber, 'input'),
     InputPassword: withDefaultPlaceholder(InputPassword, 'input'),
     Mentions: withDefaultPlaceholder(Mentions, 'input'),
-    // 自定义主要按钮
+    // Custom primary button
     PrimaryButton: (props, { attrs, slots }) => {
       return h(Button, { ...props, attrs, type: 'primary' }, slots);
     },
@@ -158,12 +158,12 @@ async function initComponentAdapter() {
     ApiTree,
   };
 
-  // 将组件注册到全局共享状态中
+  // Register components in the global shared state
   globalShareState.setComponents(components);
 
-  // 定义全局共享状态中的消息提示
+  // Define message notifications in the global shared state
   globalShareState.defineMessage({
-    // 复制成功消息提示
+    // Copy success message notification
     copyPreferencesSuccess: (title, content) => {
       notification.success({
         description: content,

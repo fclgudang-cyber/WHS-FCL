@@ -47,7 +47,7 @@ func (s *DictTypeService) Create(ctx context.Context, req *dictV1.CreateDictType
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -67,7 +67,7 @@ func (s *DictTypeService) Update(ctx context.Context, req *dictV1.UpdateDictType
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

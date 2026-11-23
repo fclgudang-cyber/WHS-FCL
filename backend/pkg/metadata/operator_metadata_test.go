@@ -13,7 +13,7 @@ import (
 )
 
 func TestNewContext_FromContext_RoundTrip(t *testing.T) {
-	// 使用空的 OperatorMetadata 做回环测试
+	// Round-trip test with an empty OperatorMetadata
 	info := &authenticationV1.OperatorMetadata{}
 	b, err := EncodeOperatorMetadata(info)
 	ctx2 := metadata.NewServerContext(context.Background(), metadata.Metadata{
@@ -25,18 +25,18 @@ func TestNewContext_FromContext_RoundTrip(t *testing.T) {
 }
 
 func TestFromContext_MissingOrInvalid(t *testing.T) {
-	// 丢失 header
+	// Missing header
 	got, err := FromServerContext(context.Background())
 	assert.Error(t, err)
 	assert.Nil(t, got)
 
-	// 无效 base64
+	// Invalid base64
 	ctx := metadata.AppendToClientContext(context.Background(), mdOperatorKey, "not-base64")
 	got, err = FromServerContext(ctx)
 	assert.Error(t, err)
 	assert.Nil(t, got)
 
-	// 有效 base64 但不是有效的 proto bytes
+	// Valid base64 but not valid proto bytes
 	bad := base64.RawStdEncoding.EncodeToString([]byte("not-proto-bytes"))
 	ctx = metadata.AppendToClientContext(context.Background(), mdOperatorKey, bad)
 	got, err = FromServerContext(ctx)
@@ -45,7 +45,7 @@ func TestFromContext_MissingOrInvalid(t *testing.T) {
 }
 
 func TestNewContext_FromContext_InvalidData(t *testing.T) {
-	// 使用空的 OperatorMetadata 做回环测试
+	// Round-trip test with an empty OperatorMetadata
 	info := &authenticationV1.OperatorMetadata{
 		UserId:    uint64(123),
 		TenantId:  uint64(456),
@@ -69,7 +69,7 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 }
 
 func TestNewContext_FromServerContext_RoundTrip(t *testing.T) {
-	// NewContext 写入 server context，FromServerContext 应读回相同的操作员字段。
+	// NewContext writes to the server context; FromServerContext should read back the same operator fields.
 	info := &authenticationV1.OperatorMetadata{
 		UserId:    uint64(123),
 		TenantId:  uint64(456),
@@ -91,7 +91,7 @@ func TestNewContext_FromServerContext_RoundTrip(t *testing.T) {
 }
 
 func TestNewContext_PreservesExistingServerMetadata(t *testing.T) {
-	// NewContext 采用合并语义：不得覆盖 server context 中已有的其它元数据键。
+	// NewContext uses merge semantics: it must not overwrite other metadata keys already in the server context.
 	pre := metadata.NewServerContext(context.Background(), metadata.Metadata{
 		"x-md-global-other": []string{"keep"},
 	})

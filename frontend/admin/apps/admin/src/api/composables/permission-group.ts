@@ -21,7 +21,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 权限分组管理
+// Permission group management
 // ==============================
 
 export function useListPermissionGroups(
@@ -102,7 +102,7 @@ export function useDeletePermissionGroup(
 }
 
 // ==============================
-// 权限分组枚举与工具函数
+// Permission group enums and utility functions
 // ==============================
 
 export function travelPermissionGroupChild(

@@ -13,7 +13,7 @@ import (
 	pickingTaskV1 "github.com/Mikdad-Force/Ghost/api/gen/go/picking_task/service/v1"
 )
 
-// PickingTaskService 拣货任务 BFF facade（管理后台）。
+// PickingTaskService picking task BFF facade (admin backend).
 type PickingTaskService struct {
 	adminV1.PickingTaskServiceHTTPServer
 

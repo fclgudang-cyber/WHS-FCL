@@ -22,7 +22,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 订单管理
+// Order management
 // ==============================
 
 export function useListOrders(

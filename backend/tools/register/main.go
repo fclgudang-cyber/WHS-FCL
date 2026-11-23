@@ -1,18 +1,20 @@
-// register 将新 CRUD 模块的登记代码一次性注入手写装配文件,替代原 Wire 时代的
-// "改 wire set + make wire" 自动化。注入点为各文件中的 register:* 锚点注释:
+// register injects the registration code for a new CRUD module into the hand-written wiring
+// files in one pass, replacing the old Wire-era "edit wire set + make wire" automation.
+// Injection points are the register:* anchor comments in each file:
 //
-//	领域服务(BFF 无仓储形态亦支持): cmd/server/wiring.go            仓储(服务客户端)行 / 服务行 / 服务实参
-//	                                   internal/server/{grpc,rest}*.go 服务形参 / 路由注册调用
+//	Domain service (BFF without a repo is also supported): cmd/server/wiring.go  repo (service client) line / service line / service argument
+//	                                   internal/server/{grpc,rest}*.go  service parameter / route registration call
 //
-// 仅覆盖标准形态(data.New<Ent>Repo(ctx, entClient) /
-// service.New<Ent>Service(ctx, <ent>Repo);BFF 形态为 data/client 的
-// New<Ent>ServiceClient 与对应 HTTP 注册);依赖更多的模块请手工调整注入行。
+// Only the standard form is covered (data.New<Ent>Repo(ctx, entClient) /
+// service.New<Ent>Service(ctx, <ent>Repo); the BFF form uses data/client's
+// New<Ent>ServiceClient and the corresponding HTTP registration); modules with more
+// dependencies need their injected lines adjusted manually.
 //
-// 用法:
+// Usage:
 //
-//	go run ./tools/register -entity sprint -svc kanban          # 仓储+服务+gRPC 注册
-//	go run ./tools/register -entity me -svc front               # BFF 客户端+服务+REST 注册
-//	go run ./tools/register -entity collection -svc app -pkg contentV1   # 指定路由包别名
+//	go run ./tools/register -entity sprint -svc kanban          # repo + service + gRPC registration
+//	go run ./tools/register -entity me -svc front               # BFF client + service + REST registration
+//	go run ./tools/register -entity collection -svc app -pkg contentV1   # specify route package alias
 package main
 
 import (
@@ -26,17 +28,17 @@ import (
 )
 
 type patch struct {
-	path    string   // 目标文件
-	anchors []string // [锚点行, 注入行] 成对;命中首个锚点后,在其后插入对应注入行
-	skipIf  string   // 文件已包含该片段(多值用 | 分隔)时跳过(幂等)
+	path    string   // target file
+	anchors []string // [anchor line, injected line] pairs; after the first anchor is hit, insert the corresponding line below it
+	skipIf  string   // skip if the file already contains this fragment (multiple values separated by |) for idempotency
 }
 
 var reRouteAlias = regexp.MustCompile(`([A-Za-z0-9_]+)\.Register[A-Za-z0-9_]*Service(?:Server|HTTPServer)\(`)
 
 func main() {
-	entity := flag.String("entity", "", "模块名:sprint / dict_entry / dictEntry 均可")
-	svc := flag.String("svc", "", "目标服务目录名:kanban / front / dict ...")
-	pkg := flag.String("pkg", "", "路由包别名;缺省从既有 Register 调用自动探测")
+	entity := flag.String("entity", "", "Module name: sprint / dict_entry / dictEntry all work")
+	svc := flag.String("svc", "", "Target service directory: kanban / front / dict ...")
+	pkg := flag.String("pkg", "", "Route package alias; auto-detected from existing Register calls by default")
 	flag.Parse()
 
 	if *entity == "" || *svc == "" {
@@ -45,7 +47,7 @@ func main() {
 	}
 	base := filepath.Join("app", *svc, "service")
 	if _, err := os.Stat(base); err != nil {
-		fmt.Fprintf(os.Stderr, "register: 服务目录 %s 不存在(-svc 取 app/<名字> 的 <名字>)\n", base)
+		fmt.Fprintf(os.Stderr, "register: service directory %s does not exist(-svc takes <name> from app/<name>)\n", base)
 		os.Exit(2)
 	}
 
@@ -53,14 +55,14 @@ func main() {
 	name := lowerName(typ)
 	wiringPath := filepath.Join(base, "cmd", "server", "wiring.go")
 
-	// 服务端文件:含 register:{grpc,rest}-param 锚点的那个
+	// Server file: the one containing the register:{grpc,rest}-param anchor
 	serverPath, flavor, err := findServerFile(base)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "register:", err)
 		os.Exit(1)
 	}
 
-	// 路由包别名:优先 -pkg,否则从既有 Register 调用探测
+	// Route package alias: prefer -pkg; otherwise detect it from existing Register calls
 	routePkg := *pkg
 	if routePkg == "" {
 		routePkg, err = detectRoutePkg(serverPath)
@@ -75,23 +77,23 @@ func main() {
 		registerFn = "Register" + typ + "ServiceHTTPServer"
 	}
 	routeLine := "\t" + routePkg + "." + registerFn + "(srv, " + name + "Service)"
-	argAnchor := "// register:grpc-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)"
-	paramAnchor := "// register:grpc-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)"
+	argAnchor := "// register:grpc-arg ── append new module service arguments after this line(make register tool anchor; do not delete)"
+	paramAnchor := "// register:grpc-param ── append new module service parameters after this line(make register tool anchor; do not delete)"
 	if flavor == "rest" {
-		argAnchor = "// register:rest-arg ── 新模块服务实参在此行后追加(make register 工具锚点,勿删)"
-		paramAnchor = "// register:rest-param ── 新模块服务形参在此行后追加(make register 工具锚点,勿删)"
+		argAnchor = "// register:rest-arg ── append new module service arguments after this line(make register tool anchor; do not delete)"
+		paramAnchor = "// register:rest-param ── append new module service parameters after this line(make register tool anchor; do not delete)"
 	}
 
-	// 仓储行(领域服务)与服务客户端行(BFF)二选一,由 wiring.go 里的锚点决定
-	repoAnchor := "// ── register:repo ── 新模块仓储在此行后注册(make register 工具锚点,勿删)"
-	clientAnchor := "// ── register:client ── 新模块服务客户端在此行后注册(make register 工具锚点,勿删)"
+	// Either the repo line (domain service) or the service client line (BFF), decided by the anchors in wiring.go
+	repoAnchor := "// ── register:repo ── register new module repositories after this line(make register tool anchor; do not delete)"
+	clientAnchor := "// ── register:client ── register new module service clients after this line(make register tool anchor; do not delete)"
 	repoLine := "\t" + name + "Repo := data.New" + typ + "Repo(ctx, entClient)"
 	repoSkip := "data.New" + typ + "Repo("
 	clientLine := "\t" + name + "ServiceClient := data.New" + typ + "ServiceClient(ctx, discovery)"
 	clientSkip := "data.New" + typ + "ServiceClient("
 
 	if err := apply(
-		// 仓储(服务客户端)构造行:注入到仓储(客户端)小节末尾
+		// Repo (service client) construction line: injected at the end of the repo (client) section
 		patch{
 			path: wiringPath,
 			anchors: []string{
@@ -99,16 +101,16 @@ func main() {
 			},
 			skipIf: repoSkip + "|" + clientSkip,
 		},
-		// 服务构造行:注入到服务层小节末尾
+		// Service construction line: injected at the end of the service section
 		patch{
 			path: wiringPath,
 			anchors: []string{
-				"// ── register:service ── 新模块服务在此行后注册(make register 工具锚点,勿删)",
+				"// ── register:service ── register new module services after this line(make register tool anchor; do not delete)",
 				serviceLine(name, typ, hasAnchor(wiringPath, repoAnchor)),
 			},
 			skipIf: "service.New" + typ + "Service(",
 		},
-		// 服务实参(NewGrpcServer / NewRestServer 调用内)
+		// Service argument (inside the NewGrpcServer / NewRestServer call)
 		patch{
 			path: wiringPath,
 			anchors: []string{
@@ -117,7 +119,7 @@ func main() {
 			},
 			skipIf: "\t\t" + name + "Service,",
 		},
-		// server 文件形参
+		// Server file parameters
 		patch{
 			path: serverPath,
 			anchors: []string{
@@ -126,7 +128,7 @@ func main() {
 			},
 			skipIf: name + "Service *service." + typ + "Service,",
 		},
-		// server 文件路由注册
+		// Server file route registration
 		patch{
 			path: serverPath,
 			anchors: []string{
@@ -140,15 +142,15 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Printf("已登记 %s(%s):\n"+
-		"  %s (repo|client / service / 实参)\n"+
+	fmt.Printf("Registered %s(%s):\n"+
+		"  %s (repo|client / service / arguments)\n"+
 		"  %s (param / route)\n"+
-		"下一步: 实现 internal/data/%s_repo.go 与 internal/service/%s_service.go,然后 go build。\n",
+		"Next: implement internal/data/%s_repo.go and internal/service/%s_service.go, then run go build.\n",
 		typ, *svc, wiringPath, serverPath, lowerName(typ), lowerName(typ))
 }
 
-// serviceLine 生成服务构造行:领域服务依赖仓储,BFF 依赖服务客户端。
-// 两种形态的构造在 wiring.go 中各自小节锚点处注入,这里按锚点存在性判断。
+// serviceLine generates the service construction line: domain services depend on a repo, BFFs on a service client.
+// Both forms are injected at their respective section anchors in wiring.go; here we decide based on anchor presence.
 func serviceLine(name, typ string, hasRepo bool) string {
 	if hasRepo {
 		return "\t" + name + "Service := service.New" + typ + "Service(ctx, " + name + "Repo)"
@@ -158,13 +160,13 @@ func serviceLine(name, typ string, hasRepo bool) string {
 
 func routeAnchor(flavor string) string {
 	if flavor == "rest" {
-		return "// register:rest-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)"
+		return "// register:rest-route ── register new module service routes after this line(make register tool anchor; do not delete)"
 	}
-	return "// register:grpc-route ── 新模块服务路由在此行后注册(make register 工具锚点,勿删)"
+	return "// register:grpc-route ── register new module service routes after this line(make register tool anchor; do not delete)"
 }
 
-// findServerFile 在 internal/server 下找含 register:param 锚点的服务端文件,
-// 并据锚点判断注册风格(grpc / rest)。
+// findServerFile finds the server file under internal/server that contains the register:param anchor,
+// and determines the registration flavor (grpc / rest) from the anchor.
 func findServerFile(base string) (path, flavor string, err error) {
 	dir := filepath.Join(base, "internal", "server")
 	entries, err := os.ReadDir(dir)
@@ -195,15 +197,15 @@ func findServerFile(base string) (path, flavor string, err error) {
 		hits, flavor = restHits, "rest"
 	}
 	if len(hits) == 0 {
-		return "", "", fmt.Errorf("在 %s 下未找到 register:param 锚点文件", dir)
+		return "", "", fmt.Errorf("register:param anchor file not found under %s", dir)
 	}
 	if len(hits) > 1 {
-		fmt.Fprintf(os.Stderr, "register: 多个候选文件 %v,取第一个\n", hits)
+		fmt.Fprintf(os.Stderr, "register: multiple candidate files %v,using the first\n", hits)
 	}
 	return hits[0], flavor, nil
 }
 
-// detectRoutePkg 从服务端文件既有 Register 调用探测路由包别名。
+// detectRoutePkg detects the route package alias from existing Register calls in the server file.
 func detectRoutePkg(serverPath string) (string, error) {
 	raw, err := os.ReadFile(serverPath)
 	if err != nil {
@@ -211,7 +213,7 @@ func detectRoutePkg(serverPath string) (string, error) {
 	}
 	m := reRouteAlias.FindStringSubmatch(string(raw))
 	if m == nil {
-		return "", fmt.Errorf("%s: 未探测到路由包别名,请用 -pkg 指定", serverPath)
+		return "", fmt.Errorf("%s: route package alias not detected; specify it with -pkg", serverPath)
 	}
 	return m[1], nil
 }
@@ -224,7 +226,7 @@ func hasAnchor(path, anchor string) bool {
 	return strings.Contains(string(raw), anchor)
 }
 
-// apply 依次应用各 patch;同文件多个 patch 顺序生效,幂等由 skipIf 保证。
+// apply applies each patch in order; multiple patches on the same file take effect sequentially, with idempotency guaranteed by skipIf.
 func apply(patches ...patch) error {
 	for _, p := range patches {
 		if err := applyOne(p); err != nil {
@@ -242,7 +244,7 @@ func applyOne(p patch) error {
 	content := string(raw)
 	for _, skip := range strings.Split(p.skipIf, "|") {
 		if skip != "" && strings.Contains(content, skip) {
-			return nil // 已登记,幂等跳过
+			return nil // already registered, skip for idempotency
 		}
 	}
 
@@ -264,7 +266,7 @@ func applyOne(p patch) error {
 		out = append(out, lines[at+1:]...)
 		return os.WriteFile(p.path, []byte(strings.Join(out, eol)), 0o644)
 	}
-	return fmt.Errorf("%s: 未找到注册锚点 %q,请检查锚点注释是否被移动或删除", p.path, p.anchors[0])
+	return fmt.Errorf("%s: registration anchor not found %q,check whether the anchor comment was moved or deleted", p.path, p.anchors[0])
 }
 
 func indexOfAnchor(lines []string, anchor string) int {
@@ -276,7 +278,7 @@ func indexOfAnchor(lines []string, anchor string) int {
 	return -1
 }
 
-// pascal 把 sprint / dict_entry / dictEntry 统一为 PascalCase 的实体名。
+// pascal normalizes sprint / dict_entry / dictEntry into a PascalCase entity name.
 func pascal(s string) string {
 	parts := strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 	var b strings.Builder

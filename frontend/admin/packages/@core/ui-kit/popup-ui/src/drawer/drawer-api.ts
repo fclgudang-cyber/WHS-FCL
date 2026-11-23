@@ -11,7 +11,7 @@ export class DrawerApi {
   // private prevState!: DrawerState;
   private state!: DrawerState;
 
-  // 共享数据
+  // Shared data
   public sharedData: Record<'payload', any> = {
     payload: {},
   };
@@ -74,18 +74,18 @@ export class DrawerApi {
     bindMethods(this);
   }
 
-  // 如果需要多次更新状态，可以使用 batch 方法
+  // Use the batch method if you need to update state multiple times
   batchStore(cb: () => void) {
     this.store.batch(cb);
   }
 
   /**
-   * 关闭弹窗
+   * Close the popup
    */
   close() {
-    // 通过 onBeforeClose 钩子函数来判断是否允许关闭弹窗
-    // 同步返回 false 不关闭；返回 Promise 时以 resolve 值决定（异步守卫，
-    // 如表单抽屉的脏数据确认，见 docs/form_drawer_close_guard.md）
+    // Use the onBeforeClose hook to determine whether closing is allowed
+    // Returning false synchronously prevents closing; when a Promise is returned, its resolved value decides (async guard,
+    // e.g. dirty-data confirmation for form drawers, see docs/form_drawer_close_guard.md)
     const allowClose = this.api.onBeforeClose?.() ?? true;
     if (allowClose instanceof Promise) {
       void allowClose.then((ok) => {
@@ -105,7 +105,7 @@ export class DrawerApi {
   }
 
   /**
-   * 取消操作
+   * Cancel the operation
    */
   onCancel() {
     if (this.api.onCancel) {
@@ -116,7 +116,7 @@ export class DrawerApi {
   }
 
   /**
-   * 确认操作
+   * Confirm the operation
    */
   onConfirm() {
     this.api.onConfirm?.();

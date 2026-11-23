@@ -54,30 +54,30 @@ func TestOpenAPI(t *testing.T) {
 	loader := openapi3.NewLoader()
 	doc, err := loader.LoadFromData(assets.OpenApiData)
 	if err != nil {
-		t.Fatalf("加载 OpenAPI 文档失败: %v", err)
+		t.Fatalf("Failed to load OpenAPI document: %v", err)
 	}
 
 	if doc == nil {
-		t.Fatal("OpenAPI 文档为空")
+		t.Fatal("OpenAPI document is empty")
 	}
 	if doc.Paths == nil {
-		t.Fatal("OpenAPI 文档的路径为空")
+		t.Fatal("OpenAPI document has no paths")
 	}
 
 	// Iterate over all paths and operations
 	for path, pathItem := range doc.Paths.Map() {
-		fmt.Printf("路径: %s\n", path)
+		fmt.Printf("Path: %s\n", path)
 		for method, operation := range pathItem.Operations() {
-			fmt.Printf("  方法: %s\n", method)
+			fmt.Printf("  Method: %s\n", method)
 			if operation.Summary != "" {
-				fmt.Printf("    摘要: %s\n", operation.Summary)
+				fmt.Printf("    Summary: %s\n", operation.Summary)
 			}
 			if operation.Description != "" {
-				fmt.Printf("    描述: %s\n", operation.Description)
+				fmt.Printf("    Description: %s\n", operation.Description)
 			}
 			if len(operation.Tags) > 0 {
 				tag := doc.Tags.Get(operation.Tags[0])
-				fmt.Printf("    服务: %s %s\n", tag.Name, tag.Description)
+				fmt.Printf("    Service: %s %s\n", tag.Name, tag.Description)
 			}
 		}
 	}

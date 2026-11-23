@@ -15,42 +15,42 @@ export interface TabsProps {
    */
   contentClass?: string;
   /**
-   * @zh_CN 右键菜单
+   * @zh_CN Context menu
    */
   contextMenus?: (data: any) => IContextMenuItem[];
   /**
-   * @zh_CN 是否可以拖拽
+   * @zh_CN Whether it is draggable
    */
   draggable?: boolean;
   /**
-   * @zh_CN 间隙
+   * @zh_CN Gap
    * @default 7
-   * 仅限 tabs-chrome
+   * Only for tabs-chrome
    */
   gap?: number;
   /**
-   * @zh_CN tab 最大宽度
-   * 仅限 tabs-chrome
+   * @zh_CN Maximum tab width
+   * Only for tabs-chrome
    */
   maxWidth?: number;
 
   /**
-   * @zh_CN tab最小宽度
-   * 仅限 tabs-chrome
+   * @zh_CN Minimum tab width
+   * Only for tabs-chrome
    */
   minWidth?: number;
 
   /**
-   * @zh_CN 是否显示图标
+   * @zh_CN Whether to show the icon
    */
   showIcon?: boolean;
   /**
-   * @zh_CN 标签页风格
+   * @zh_CN Tab style
    */
   styleType?: TabsStyleType;
 
   /**
-   * @zh_CN 选项卡数据
+   * @zh_CN Tab data
    */
   tabs?: TabDefinition[];
 }

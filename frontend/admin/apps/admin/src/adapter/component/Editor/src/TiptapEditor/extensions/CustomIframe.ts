@@ -1,9 +1,9 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 
 /**
- * 自定义 Iframe 扩展
- * - 支持嵌入外部页面
- * - 自定义宽、高、标题、全屏属性
+ * Custom Iframe extension
+ * - Supports embedding external pages
+ * - Customizable width, height, title, and fullscreen attributes
  */
 export const CustomIframe = Node.create({
   name: 'iframe',

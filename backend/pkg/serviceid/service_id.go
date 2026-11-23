@@ -1,12 +1,12 @@
 package serviceid
 
 const (
-	AdminService = "admin-service" // 后台服务
-	AppService   = "app-service"   // 前台服务
+	AdminService = "admin-service" // admin (backend) service
+	AppService   = "app-service"   // frontend service
 
-	CoreService = "core-service" // 核心服务
+	CoreService = "core-service" // core service
 
-	DTMService = "dtm-service" // DTM服务
+	DTMService = "dtm-service" // DTM service
 )
 
 var (

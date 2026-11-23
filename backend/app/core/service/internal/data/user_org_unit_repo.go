@@ -34,7 +34,7 @@ func NewUserOrgUnitRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*en
 	}
 }
 
-// CleanRelationsByUserID 清理用户组织单元关联
+// CleanRelationsByUserID clean a user's org unit associations
 func (r *UserOrgUnitRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx, userID uint32) error {
 	if userID == 0 {
 		return nil
@@ -51,7 +51,7 @@ func (r *UserOrgUnitRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx
 	return nil
 }
 
-// CleanRelationsByUserIDs 清理多个用户组织单元关联
+// CleanRelationsByUserIDs clean multiple users' org unit associations
 func (r *UserOrgUnitRepo) CleanRelationsByUserIDs(ctx context.Context, tx *ent.Tx, userIDs []uint32) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -68,7 +68,7 @@ func (r *UserOrgUnitRepo) CleanRelationsByUserIDs(ctx context.Context, tx *ent.T
 	return nil
 }
 
-// CleanRelationsByOrgUnitID 清理组织单元的用户关联
+// CleanRelationsByOrgUnitID clean an org unit's user associations
 func (r *UserOrgUnitRepo) CleanRelationsByOrgUnitID(ctx context.Context, tx *ent.Tx, orgUnitID uint32) error {
 	if orgUnitID == 0 {
 		return nil
@@ -85,7 +85,7 @@ func (r *UserOrgUnitRepo) CleanRelationsByOrgUnitID(ctx context.Context, tx *ent
 	return nil
 }
 
-// CleanRelationsByOrgUnitIDs 清理组织单元的用户关联
+// CleanRelationsByOrgUnitIDs clean org units' user associations
 func (r *UserOrgUnitRepo) CleanRelationsByOrgUnitIDs(ctx context.Context, tx *ent.Tx, orgUnitIDs []uint32) error {
 	if len(orgUnitIDs) == 0 {
 		return nil
@@ -102,7 +102,7 @@ func (r *UserOrgUnitRepo) CleanRelationsByOrgUnitIDs(ctx context.Context, tx *en
 	return nil
 }
 
-// RemoveOrgUnitsFromUser 从用户移除组织单元
+// RemoveOrgUnitsFromUser remove org units from a user
 func (r *UserOrgUnitRepo) RemoveOrgUnitsFromUser(ctx context.Context, userID uint32, orgUnitIDs []uint32) error {
 	if len(orgUnitIDs) == 0 || userID == 0 {
 		return nil
@@ -123,7 +123,7 @@ func (r *UserOrgUnitRepo) RemoveOrgUnitsFromUser(ctx context.Context, userID uin
 	return nil
 }
 
-// AssignUserOrgUnit 分配组织单元给用户
+// AssignUserOrgUnit assign an org unit to a user
 func (r *UserOrgUnitRepo) AssignUserOrgUnit(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -157,7 +157,7 @@ func (r *UserOrgUnitRepo) AssignUserOrgUnit(
 	return nil
 }
 
-// AssignUserOrgUnits 分配组织单元给用户
+// AssignUserOrgUnits assign org units to a user
 func (r *UserOrgUnitRepo) AssignUserOrgUnits(
 	ctx context.Context, tx *ent.Tx,
 	userID uint32,
@@ -169,7 +169,7 @@ func (r *UserOrgUnitRepo) AssignUserOrgUnits(
 
 	var err error
 
-	// 删除该角色的所有旧关联
+	// delete all old associations of the role
 	if err = r.CleanRelationsByUserID(ctx, tx, userID); err != nil {
 		return identityV1.ErrorInternalServerError("clean old user orgUnits failed")
 	}
@@ -206,7 +206,7 @@ func (r *UserOrgUnitRepo) AssignUserOrgUnits(
 	return nil
 }
 
-// ListOrgUnitIDs 列出角色关联的组织单元ID列表
+// ListOrgUnitIDs list the org unit IDs associated with a role
 func (r *UserOrgUnitRepo) ListOrgUnitIDs(ctx context.Context, userID uint32, excludeExpired bool) ([]uint32, error) {
 	if userID == 0 {
 		return []uint32{}, nil
@@ -241,7 +241,7 @@ func (r *UserOrgUnitRepo) ListOrgUnitIDs(ctx context.Context, userID uint32, exc
 	return ids, nil
 }
 
-// ListUserIDs 列出组织单元关联的用户ID列表
+// ListUserIDs list the user IDs associated with an org unit
 func (r *UserOrgUnitRepo) ListUserIDs(ctx context.Context, orgUnitID uint32, excludeExpired bool) ([]uint32, error) {
 	if orgUnitID == 0 {
 		return []uint32{}, nil
@@ -276,7 +276,7 @@ func (r *UserOrgUnitRepo) ListUserIDs(ctx context.Context, orgUnitID uint32, exc
 	return ids, nil
 }
 
-// ListUserIDsByOrgUnitIDs 列出多个组织单元关联的用户ID列表
+// ListUserIDsByOrgUnitIDs list the user IDs associated with multiple org units
 func (r *UserOrgUnitRepo) ListUserIDsByOrgUnitIDs(ctx context.Context, orgUnitIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	if len(orgUnitIDs) == 0 {
 		return nil, nil

@@ -83,7 +83,7 @@ func (s *PermissionService) init() {
 }
 
 func (s *PermissionService) List(ctx context.Context, req *paginationV1.PagingRequest) (*permissionV1.ListPermissionResponse, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func (s *PermissionService) List(ctx context.Context, req *paginationV1.PagingRe
 
 		limitPermissionIDs = limitPermissionResp.PermissionIds
 
-		// 没有任何 permission 可访问，直接返回空列表
+		// If no permissions are accessible, return an empty list directly
 		if len(limitPermissionIDs) == 0 {
 			return &permissionV1.ListPermissionResponse{
 				Items: []*permissionV1.Permission{},
@@ -151,7 +151,7 @@ func (s *PermissionService) List(ctx context.Context, req *paginationV1.PagingRe
 }
 
 func (s *PermissionService) Get(ctx context.Context, req *permissionV1.GetPermissionRequest) (*permissionV1.Permission, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -191,7 +191,7 @@ func (s *PermissionService) Create(ctx context.Context, req *permissionV1.Create
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -207,7 +207,7 @@ func (s *PermissionService) Update(ctx context.Context, req *permissionV1.Update
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -227,15 +227,15 @@ func (s *PermissionService) Delete(ctx context.Context, req *permissionV1.Delete
 	return s.permissionServiceClient.Delete(ctx, req)
 }
 
-// SyncPermissions 同步权限点
+// SyncPermissions synchronizes permission points
 func (s *PermissionService) SyncPermissions(ctx context.Context, req *emptypb.Empty) (*emptypb.Empty, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	// 查询所有启用的菜单
+	// Query all enabled menus
 	menus, err := s.menuServiceClient.List(ctx, &paginationV1.PagingRequest{
 		NoPaging: trans.Ptr(true),
 		FilteringType: &paginationV1.PagingRequest_Query{
@@ -258,7 +258,7 @@ func (s *PermissionService) SyncPermissions(ctx context.Context, req *emptypb.Em
 	var mapPermissions = make(map[string][]*permissionV1.Permission)
 
 	permissionGroups = append(permissionGroups, &permissionV1.PermissionGroup{
-		Name:      trans.Ptr("未分类"),
+		Name:      trans.Ptr("Uncategorized"),
 		Module:    trans.Ptr(constants.UncategorizedPermissionGroup),
 		Status:    trans.Ptr(permissionV1.PermissionGroup_ON),
 		SortOrder: trans.Ptr(uint32(len(permissionGroups) + 1)),
@@ -283,7 +283,7 @@ func (s *PermissionService) SyncPermissions(ctx context.Context, req *emptypb.Em
 
 		module := s.menuPermissionConverter.MenuPathToModuleName(menu.GetPath())
 
-		// 以目录类型的菜单作为权限组
+		// Use catalog-type menus as permission groups
 		if menu.GetType() == permissionV1.Menu_CATALOG {
 			permissionGroups = append(permissionGroups, &permissionV1.PermissionGroup{
 				Name:      trans.Ptr(title),

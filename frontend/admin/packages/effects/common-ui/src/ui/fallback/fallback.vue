@@ -116,7 +116,7 @@ const showRefresh = computed(() => {
 
 const { push } = useRouter();
 
-// 返回首页
+// Go back to home
 function back() {
   push(props.homePath);
 }

@@ -147,9 +147,9 @@ func (r *DictTypeRepo) Get(ctx context.Context, req *dictV1.GetDictTypeRequest) 
 	case *dictV1.GetDictTypeRequest_Id:
 		whereCond = append(whereCond, dicttype.IDEQ(req.GetId()))
 	case *dictV1.GetDictTypeRequest_Code:
-		// type_code 仅在 (tenant_id, type_code) 维度唯一，平台上下文(tid=0)下按 type_code 查询
-		// 会跨租户匹配多行导致 .Only() 报 not singular，且会泄露其他租户字典类型。
-		// 仅允许在具名租户上下文(tid>0)下按 type_code 查询。
+		// type_code is unique only per (tenant_id, type_code). Querying by type_code in a platform context (tid=0)
+		// would match rows across tenants, causing .Only() to report `not singular`, and would leak other tenants' dictionary types.
+		// Only allow querying by type_code within a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, dictV1.ErrorBadRequest("tenant scope required to query dict type by code")
 		}
@@ -214,7 +214,7 @@ func (r *DictTypeRepo) Update(ctx context.Context, req *dictV1.UpdateDictTypeReq
 		return dictV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		var exist bool
 		exist, err = r.IsExist(ctx, req.GetId())
@@ -249,7 +249,7 @@ func (r *DictTypeRepo) Update(ctx context.Context, req *dictV1.UpdateDictTypeReq
 	}()
 
 	builder := tx.DictType.UpdateOneID(req.GetId())
-	// 租户作用域：仅更新本租户字典类型，避免跨租户改他人数据（按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's dictionary types to avoid modifying other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(dicttype.TenantIDEQ(tid))
 	}
@@ -262,7 +262,7 @@ func (r *DictTypeRepo) Update(ctx context.Context, req *dictV1.UpdateDictTypeReq
 				SetNillableIsEnabled(req.Data.IsEnabled).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -303,14 +303,14 @@ func (r *DictTypeRepo) Delete(ctx context.Context, id uint32) (err error) {
 		}
 	}()
 
-	// 级联清理该类型下的所有字典项及其多语言数据
+	// Cascadingly clear all dictionary entries under the type and their i18n data
 	if err = r.dictEntryRepo.CleanByTypeID(ctx, tx, id); err != nil {
 		return err
 	}
 
-	// 删除字典类型本身（事务内）
+	// Delete the dictionary type itself (within the transaction)
 	delBuilder := tx.DictType.DeleteOneID(id)
-	// 租户作用域：仅删除本租户字典类型，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's dictionary types to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		delBuilder.Where(dicttype.TenantIDEQ(tid))
 	}
@@ -351,16 +351,16 @@ func (r *DictTypeRepo) BatchDelete(ctx context.Context, ids []uint32) (err error
 		}
 	}()
 
-	// 级联清理每个类型下的所有字典项及其多语言数据
+	// Cascadingly clear all dictionary entries under each type and their i18n data
 	for _, id := range ids {
 		if err = r.dictEntryRepo.CleanByTypeID(ctx, tx, id); err != nil {
 			return err
 		}
 	}
 
-	// 删除字典类型本身（事务内）
+	// Delete the dictionary type itself (within the transaction)
 	delBuilder := tx.DictType.Delete().Where(dicttype.IDIn(ids...))
-	// 租户作用域：仅删除本租户字典类型，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's dictionary types to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		delBuilder.Where(dicttype.TenantIDEQ(tid))
 	}

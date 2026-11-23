@@ -16,9 +16,9 @@ import (
 	"github.com/Mikdad-Force/Ghost/pkg/netutil"
 )
 
-// OrderService 订单管理 BFF facade（管理后台）。
-// Webhook 用于 Marketplace 平台回调：Header X-Marketplace-Token 与环境变量
-// ORDER_WEBHOOK_TOKEN 比对（缺省为开发默认值，生产必须覆盖）。
+// OrderService order management BFF facade (admin backend).
+// The Webhook handles Marketplace platform callbacks: compares the X-Marketplace-Token header with the
+// ORDER_WEBHOOK_TOKEN environment variable (defaults to a dev value; must be overridden in production).
 type OrderService struct {
 	adminV1.OrderServiceHTTPServer
 
@@ -81,8 +81,8 @@ func (s *OrderService) ImportMarketplace(ctx context.Context, req *orderV1.Impor
 	return s.orderServiceClient.ImportMarketplace(ctx, req)
 }
 
-// Webhook Marketplace 回调入口：校验 X-Marketplace-Token 后转发 core 导入。
-// source（来源渠道）由路由参数 {source} 携带（SHOPEE/TOKOPEDIA/LAZADA/TIKTOK/OTHER）。
+// Webhook Marketplace callback entry point: validates X-Marketplace-Token then forwards import to core.
+// The source (origin channel) is carried by the route parameter {source} (SHOPEE/TOKOPEDIA/LAZADA/TIKTOK/OTHER).
 func (s *OrderService) Webhook(ctx context.Context, req *orderV1.ImportMarketplaceRequest) (*orderV1.ImportMarketplaceResponse, error) {
 	token := netutil.HeaderFromContext(ctx).Get("X-Marketplace-Token")
 	expected := os.Getenv("ORDER_WEBHOOK_TOKEN")

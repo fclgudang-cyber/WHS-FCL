@@ -45,7 +45,7 @@ function getDefaultState(): VbenFormProps {
 }
 
 export class FormApi {
-  // 最后一次点击提交时的表单值
+  // Form values at the time of the last submit click
   private latestSubmissionValues: null | Recordable<any> = null;
   private prevState: null | VbenFormProps = null;
 
@@ -85,7 +85,7 @@ export class FormApi {
 
   private async getForm() {
     if (!this.isMounted) {
-      // 等待form挂载
+      // Wait for the form to mount
       await this.stateHandler.waitForCondition();
     }
     if (!this.form?.meta) {
@@ -97,7 +97,7 @@ export class FormApi {
   private updateState() {
     const currentSchema = this.state?.schema ?? [];
     const prevSchema = this.prevState?.schema ?? [];
-    // 进行了删除schema操作
+    // A schema deletion operation was performed
     if (currentSchema.length < prevSchema.length) {
       const currentFields = new Set(
         currentSchema.map((item) => item.fieldName),
@@ -112,7 +112,7 @@ export class FormApi {
     }
   }
 
-  // 如果需要多次更新状态，可以使用 batch 方法
+  // If you need to update the state multiple times, you can use the batch method
   batchStore(cb: () => void) {
     this.store.batch(cb);
   }
@@ -181,7 +181,7 @@ export class FormApi {
   }
 
   /**
-   * 根据字段名移除表单项
+   * Remove a form item by field name
    * @param fields
    */
   async removeSchemaByFields(fields: string[]) {
@@ -196,7 +196,7 @@ export class FormApi {
   }
 
   /**
-   * 重置表单
+   * Reset the form
    */
   async resetForm(
     state?: Partial<FormState<GenericObject>> | undefined,
@@ -238,9 +238,9 @@ export class FormApi {
   }
 
   /**
-   * 设置表单值
+   * Set form values
    * @param fields record
-   * @param filterFields 过滤不在schema中定义的字段 默认为true
+   * @param filterFields Filter out fields not defined in the schema, defaults to true
    * @param shouldValidate
    */
   async setValues(
@@ -255,10 +255,10 @@ export class FormApi {
     }
 
     /**
-     * 合并算法有待改进，目前的算法不支持object类型的值。
-     * antd的日期时间相关组件的值类型为dayjs对象
-     * element-plus的日期时间相关组件的值类型可能为Date对象
-     * 以上两种类型需要排除深度合并
+     * The merge algorithm needs improvement; the current algorithm does not support object-type values.
+     * antd date/time related components have values of type dayjs object
+     * element-plus date/time related components may have values of type Date object
+     * The above two types need to be excluded from deep merging
      */
     const fieldMergeFn = createMerge((obj, key, value) => {
       if (key in obj) {

@@ -8,10 +8,10 @@ import { message } from 'ant-design-vue';
 import { downloadTableFile, type TableExportFormat } from '#/utils/csv';
 
 /**
- * 列表导出按钮（CSV / Excel 下拉）：内置分页聚合（默认上限 1 万行），
- * 按列定义（title/field）生成文件并触发下载。
- * fetcher 契约：(page, pageSize) => Promise<{ items, total }>；
- * 页面侧用一行箭头把 PaginationQuery 拼好（如需 formValues 在闭包里带上）。
+ * Table export button (CSV / Excel dropdown): built-in pagination aggregation (default cap of 10,000 rows),
+ * generates a file from the column definitions (title/field) and triggers the download.
+ * fetcher contract: (page, pageSize) => Promise<{ items, total }>;
+ * the page side assembles the PaginationQuery in a one-line arrow function (include formValues in the closure if needed).
  */
 const props = withDefaults(
   defineProps<{

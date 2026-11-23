@@ -15,7 +15,7 @@ import (
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 )
 
-// Authorizer 权限管理器
+// Authorizer permission manager
 type Authorizer struct {
 	log *log.Helper
 
@@ -59,7 +59,7 @@ func (a *Authorizer) Engine() authzEngine.Engine {
 	return a.engine
 }
 
-// ResetPolicies 重置策略
+// ResetPolicies reset policies
 func (a *Authorizer) ResetPolicies(ctx context.Context) error {
 	//a.log.Info("*******************reset policies")
 
@@ -108,7 +108,7 @@ func (a *Authorizer) ResetPolicies(ctx context.Context) error {
 	return nil
 }
 
-// generateCasbinPolicies 生成 Casbin 策略
+// generateCasbinPolicies generate Casbin policies
 func (a *Authorizer) generateCasbinPolicies(data PermissionDataMap) (authzEngine.PolicyMap, error) {
 	var rules []casbin.PolicyRule
 
@@ -132,7 +132,7 @@ func (a *Authorizer) generateCasbinPolicies(data PermissionDataMap) (authzEngine
 	return policies, nil
 }
 
-// generateOpaPolicies 生成 OPA 策略
+// generateOpaPolicies generate OPA policies
 func (a *Authorizer) generateOpaPolicies(data PermissionDataMap) (authzEngine.PolicyMap, error) {
 	type OpaPolicyPath struct {
 		Pattern string `json:"pattern"`
@@ -159,7 +159,7 @@ func (a *Authorizer) generateOpaPolicies(data PermissionDataMap) (authzEngine.Po
 	return policies, nil
 }
 
-// newEngine 创建权限引擎
+// newEngine create the authorization engine
 func (a *Authorizer) newEngine(ctx context.Context, cfg *conf.Authorization) authzEngine.Engine {
 	if cfg == nil {
 		return nil
@@ -182,12 +182,12 @@ func (a *Authorizer) newEngine(ctx context.Context, cfg *conf.Authorization) aut
 	}
 }
 
-// newEngineZanzibar 创建 Zanzibar 引擎（未实现）
+// newEngineZanzibar create the Zanzibar engine (not implemented)
 func (a *Authorizer) newEngineZanzibar(_ context.Context) authzEngine.Engine {
 	return nil
 }
 
-// newEngineNoop 创建 Noop 引擎
+// newEngineNoop create the Noop engine
 func (a *Authorizer) newEngineNoop(ctx context.Context) authzEngine.Engine {
 	state, err := noop.NewEngine(ctx)
 	if err != nil {
@@ -197,7 +197,7 @@ func (a *Authorizer) newEngineNoop(ctx context.Context) authzEngine.Engine {
 	return state
 }
 
-// newEngineCasbin 创建 Casbin 引擎
+// newEngineCasbin create the Casbin engine
 func (a *Authorizer) newEngineCasbin(ctx context.Context) authzEngine.Engine {
 	state, err := casbin.NewEngine(ctx)
 	if err != nil {
@@ -207,7 +207,7 @@ func (a *Authorizer) newEngineCasbin(ctx context.Context) authzEngine.Engine {
 	return state
 }
 
-// newEngineOPA 创建 OPA 引擎
+// newEngineOPA create the OPA engine
 func (a *Authorizer) newEngineOPA(ctx context.Context) authzEngine.Engine {
 	modelName := "rbac.rego"
 	models := a.provider.ProvideModels("opa")

@@ -41,7 +41,7 @@ async function runDepcheck() {
         ignorePatterns: ['dist', 'node_modules', 'public'],
       });
 
-      // 删除file:前缀的依赖提示，该依赖是本地依赖
+      // Deletefile:前缀的依赖提示，该依赖是本地依赖
       Reflect.deleteProperty(unused.missing, 'file:');
       Object.keys(unused.missing).forEach((key) => {
         unused.missing[key] = (unused.missing[key] || []).filter(

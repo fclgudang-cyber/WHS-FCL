@@ -9,27 +9,27 @@ type TabOption = BasicOption;
 
 interface BasicUserInfo {
   /**
-   * 头像
+   * Avatar
    */
   avatar: string;
   /**
-   * 用户id
+   * User id
    */
   id: number;
   /**
-   * 用户昵称
+   * User nickname
    */
   nickname: string;
   /**
-   * 用户真名
+   * User real name
    */
   realname: string;
   /**
-   * 用户角色
+   * User role
    */
   roles?: string[];
   /**
-   * 用户名
+   * Username
    */
   username: string;
 }

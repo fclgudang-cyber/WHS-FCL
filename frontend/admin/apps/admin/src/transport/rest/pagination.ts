@@ -1,4 +1,4 @@
-﻿// 全局通用分页查询类
+﻿// Global common pagination query class
 export class PaginationQuery {
   fieldMask?: null | string | string[];
   formValues?: null | Record<string, unknown>;
@@ -18,9 +18,9 @@ export class PaginationQuery {
   }
 
   /**
-   * 创建排序字符串
-   * @param orderBy - 排序字段数组
-   * @returns JSON 字符串或 undefined
+   * Create the sort string
+   * @param orderBy - Array of sort fields
+   * @returns JSON string or undefined
    */
   private static makeOrderBy(orderBy?: null | string[]): string | undefined {
     if (orderBy === undefined) {
@@ -33,10 +33,10 @@ export class PaginationQuery {
   }
 
   /**
-   * 创建列表查询 JSON 过滤字符串
-   * @param formValues - 查询表单值
-   * @param needCleanTenant - 是否需要清理租户字段
-   * @returns JSON 字符串或 undefined
+   * Create the JSON filter string for list queries
+   * @param formValues - Query form values
+   * @param needCleanTenant - Whether tenant fields need to be cleaned
+   * @returns JSON string or undefined
    */
   private static makeQueryString(
     formValues?: null | Record<string, unknown>,
@@ -46,29 +46,29 @@ export class PaginationQuery {
       return undefined;
     }
 
-    // 去除掉空值
+    // Remove empty values
     const cleaned = this.removeNullUndefined(formValues);
 
     if (cleaned === undefined) return undefined;
 
-    // 若是数组，直接按数组处理
+    // If it is an array, handle it directly as an array
     if (Array.isArray(cleaned)) {
       return cleaned.length === 0 ? undefined : JSON.stringify(cleaned);
     }
 
-    // 过滤掉空对象
+    // Filter out empty objects
     if (Object.keys(cleaned).length === 0) {
       return undefined;
     }
 
     if (needCleanTenant) {
-      // 删除租户相关字段 tenant_id 和 tenantId
+      // Remove tenant-related fields tenant_id and tenantId
       const { tenant_id, tenantId, ...rest } = cleaned as Record<
         string,
         unknown
       >;
 
-      // 过滤掉空对象
+      // Filter out empty objects
       if (Object.keys(rest).length === 0) {
         return undefined;
       }
@@ -76,14 +76,14 @@ export class PaginationQuery {
       return JSON.stringify(rest);
     }
 
-    // 默认返回整个 cleaned 对象的 JSON 字符串
+    // By default, return the JSON string of the entire cleaned object
     return JSON.stringify(cleaned);
   }
 
   /**
-   * 移除对象中的 null 和 undefined 值
-   * @param obj - 需要清理的对象
-   * @returns 清理后的对象
+   * Remove null and undefined values from an object
+   * @param obj - Object to be cleaned
+   * @returns The cleaned object
    */
   private static removeNullUndefined<T extends Record<string, unknown>>(
     obj: T,
@@ -95,7 +95,7 @@ export class PaginationQuery {
     ) as Partial<T>;
   }
 
-  // 直接生成后端需要的 pagination_PagingRequest
+  // Directly generate the pagination_PagingRequest required by the backend
   toRawParams() {
     return {
       page: this.paging?.page,
@@ -113,39 +113,39 @@ export class PaginationQuery {
     };
   }
 
-  // 自动格式化 fieldMask
+  // Automatically format fieldMask
   private get formattedFieldMask(): string | undefined {
     if (!this.fieldMask) return undefined;
 
-    // 数组 → 逗号分隔
+    // Array → comma-separated
     if (Array.isArray(this.fieldMask)) {
       return this.fieldMask.filter(Boolean).join(',');
     }
 
-    // 字符串直接返回
+    // Return strings directly
     return this.fieldMask.trim() || undefined;
   }
 
-  // 是否不分页
+  // Whether to disable pagination
   get noPaging(): boolean {
     return !this.paging?.page && !this.paging?.pageSize;
   }
 
-  // 生成 orderBy 字符串
+  // Generate the orderBy string
   get orderByString(): string | undefined {
     return PaginationQuery.makeOrderBy(this.orderBy);
   }
 
-  // 生成 query 字符串
+  // Generate the query string
   get queryString(): string | undefined {
     return PaginationQuery.makeQueryString(this.formValues, this.isTenantUser);
   }
 }
 
 /**
- * 分页查询结果类型
+ * Pagination query result type
  */
 export type PaginationResult<T> = {
-  items: T[]; // 数据项
-  total: number; // 总数
+  items: T[]; // Data items
+  total: number; // Total count
 };

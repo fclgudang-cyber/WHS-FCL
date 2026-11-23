@@ -1,5 +1,5 @@
 /**
- * 标签页枚举
+ * Tab enum
  */
 export enum TabEnum {
   API_AUDIT_LOG = 'apiAuditLog',

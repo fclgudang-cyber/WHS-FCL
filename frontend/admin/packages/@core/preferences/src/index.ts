@@ -2,22 +2,22 @@ import type { Preferences } from './types';
 
 import { preferencesManager } from './preferences';
 
-// 偏好设置（带有层级关系）
+// Preferences (with a hierarchical structure)
 const preferences: Preferences =
   preferencesManager.getPreferences.apply(preferencesManager);
 
-// 更新偏好设置
+// Update preferences
 const updatePreferences =
   preferencesManager.updatePreferences.bind(preferencesManager);
 
-// 重置偏好设置
+// Reset preferences
 const resetPreferences =
   preferencesManager.resetPreferences.bind(preferencesManager);
 
 const clearPreferencesCache =
   preferencesManager.clearCache.bind(preferencesManager);
 
-// 初始化偏好设置
+// Initialize preferences
 const initPreferences =
   preferencesManager.initPreferences.bind(preferencesManager);
 

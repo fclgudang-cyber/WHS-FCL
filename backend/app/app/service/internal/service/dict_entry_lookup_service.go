@@ -10,9 +10,9 @@ import (
 	dictV1 "github.com/Mikdad-Force/Ghost/api/gen/go/dict/service/v1"
 )
 
-// DictEntryLookup 是 app 侧字典只读查询 facade：仅暴露 ListByTypeCode，
-// 将请求委派给 core 的 DictEntryService gRPC 客户端。不持有写操作方法，
-// 因此即便 core 客户端支持 Create/Update/Delete，本 facade 也不对外提供。
+// DictEntryLookup is the app-side read-only dictionary query facade: exposes only ListByTypeCode,
+// delegating requests to the core DictEntryService gRPC client. It holds no write operations,
+// so even though the core client supports Create/Update/Delete, this facade does not expose them.
 type DictEntryLookup struct {
 	appV1.DictEntryLookupHTTPServer
 

@@ -13,7 +13,7 @@ import (
 	approvalV1 "github.com/Mikdad-Force/Ghost/api/gen/go/approval/service/v1"
 )
 
-// ApprovalFlowService 审批流模板（admin BFF facade，纯委派 core）。
+// ApprovalFlowService approval flow template (admin BFF facade, purely delegates to core).
 type ApprovalFlowService struct {
 	adminV1.ApprovalFlowServiceHTTPServer
 

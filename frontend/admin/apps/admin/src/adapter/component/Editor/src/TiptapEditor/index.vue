@@ -44,7 +44,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
 }>();
 
-// ---- 编辑器核心 ----
+// ---- Editor core ----
 const { editor, isDark, textColor, highlightColor } = useTiptapEditor({
   modelValue: toRef(props, 'modelValue'),
   disabled: toRef(props, 'disabled'),
@@ -58,7 +58,7 @@ const { editor, isDark, textColor, highlightColor } = useTiptapEditor({
   emit,
 });
 
-// ---- Modal 管理 ----
+// ---- Modal management ----
 const {
   linkModalVisible,
   linkUrl,
@@ -88,7 +88,7 @@ const {
   handleIframeCancel,
 } = useEditorModals(editor);
 
-// ---- 工具栏操作 ----
+// ---- Toolbar actions ----
 const fileInputRef = ref<HTMLInputElement>();
 const markdownInputRef = ref<HTMLInputElement>();
 
@@ -99,13 +99,13 @@ const toolbarActions = useToolbarActions(
   markdownInputRef,
 );
 
-// ---- 辅助 ----
+// ---- Helpers ----
 const isActive = (name: string, options?: any) => {
   if (!editor.value) return false;
   return editor.value.isActive(name, options);
 };
 
-// 状态栏计算
+// Status bar computation
 const statusInfo = computed(() => {
   if (!editor.value) return { chars: 0, words: 0, cursor: '0:0' };
 
@@ -140,7 +140,7 @@ const statusInfo = computed(() => {
   return { chars, words, cursor: `${line}:${col}` };
 });
 
-// 图片上传处理
+// Image upload handling
 const handleImageUpload = async (event: Event) => {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -161,7 +161,7 @@ const handleImageUpload = async (event: Event) => {
   }
 };
 
-// Markdown 导入处理
+// Markdown import handling
 const handleMarkdownImport = async (event: Event) => {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -171,9 +171,9 @@ const handleMarkdownImport = async (event: Event) => {
 
   try {
     const markdown = await file.text();
-    // 先剥离危险协议（javascript:/vbscript:/data:text/html），再交给 marked。
-    // 纵深防御（修复 AUD9-M2）：Tiptap schema 会过滤 <script>，但 link/iframe
-    // 扩展仍可能接受危险协议；C 端 ContentViewer 还会再 sanitize 一道。
+    // First strip dangerous protocols (javascript:/vbscript:/data:text/html), then hand off to marked.
+    // Defense in depth (fix for AUD9-M2): the Tiptap schema filters <script>, but link/iframe
+    // extensions may still accept dangerous protocols; the client-side ContentViewer sanitizes again.
     const sanitizedMarkdown = markdown.replace(
       /(javascript|vbscript|data:text\/html)\s*:/gi,
       'blocked:',
@@ -189,7 +189,7 @@ const handleMarkdownImport = async (event: Event) => {
   }
 };
 
-// 销毁清理
+// Cleanup on destroy
 onUnmounted(() => {
   editor.value?.destroy();
 });
@@ -226,7 +226,7 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- Status Bar (绝对定位) -->
+    <!-- Status Bar (absolutely positioned) -->
     <TiptapStatusBar
       v-if="showStatusBar"
       :is-dark="isDark"

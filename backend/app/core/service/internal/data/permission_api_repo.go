@@ -26,7 +26,7 @@ func NewPermissionApiRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*
 	}
 }
 
-// CleanApis 清理权限的所有API资源
+// CleanApis Clear all API resources of a permission
 func (r *PermissionApiRepo) CleanApis(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -43,7 +43,7 @@ func (r *PermissionApiRepo) CleanApis(
 	return nil
 }
 
-// CleanNotExistApis 清理权限中不存在的API资源
+// CleanNotExistApis Clear non-existent API resources from a permission
 func (r *PermissionApiRepo) CleanNotExistApis(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -65,7 +65,7 @@ func (r *PermissionApiRepo) CleanNotExistApis(
 	return nil
 }
 
-// AssignApis 给权限分配API资源
+// AssignApis Assign API resources to a permission
 func (r *PermissionApiRepo) AssignApis(
 	ctx context.Context,
 	permissionID uint32,
@@ -97,7 +97,7 @@ func (r *PermissionApiRepo) AssignApis(
 	return r.AssignApisWithTx(ctx, tx, permissionID, apiIDs)
 }
 
-// AssignApisWithTx 给权限分配API资源
+// AssignApisWithTx Assign API resources to a permission
 func (r *PermissionApiRepo) AssignApisWithTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -131,7 +131,7 @@ func (r *PermissionApiRepo) AssignApisWithTx(
 	return nil
 }
 
-// ListApiIDs 列出权限关联的API资源ID列表
+// ListApiIDs List the API resource IDs associated with a permission
 func (r *PermissionApiRepo) ListApiIDs(ctx context.Context, permissionIDs []uint32) ([]uint32, error) {
 	q := r.entClient.Client().PermissionApi.
 		Query().
@@ -154,7 +154,7 @@ func (r *PermissionApiRepo) ListApiIDs(ctx context.Context, permissionIDs []uint
 	return ids, nil
 }
 
-// Truncate 清空表数据
+// Truncate Clear table data
 func (r *PermissionApiRepo) Truncate(ctx context.Context) error {
 	builder := r.entClient.Client().PermissionApi.Delete().
 		Where(
@@ -169,7 +169,7 @@ func (r *PermissionApiRepo) Truncate(ctx context.Context) error {
 	return nil
 }
 
-// Delete 删除权限关联的API资源
+// Delete Delete the API resources associated with a permission
 func (r *PermissionApiRepo) Delete(ctx context.Context, permissionID uint32) error {
 	delBuilder := r.entClient.Client().PermissionApi.Delete().Where(permissionapi.PermissionIDEQ(permissionID))
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
@@ -194,8 +194,8 @@ func (r *PermissionApiRepo) DeleteByPermissionIDs(ctx context.Context, permissio
 	return nil
 }
 
-// CleanByPermissionIDs 事务级联清理：删除与给定权限关联的 permission_api 行。
-// 仅在权限删除事务中调用，保证与主删除一起提交/回滚。
+// CleanByPermissionIDs Transactional cascading cleanup: delete permission_api rows associated with the given permissions.
+// Only call within the permission deletion transaction to commit/roll back together with the main delete.
 func (r *PermissionApiRepo) CleanByPermissionIDs(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -215,7 +215,7 @@ func (r *PermissionApiRepo) CleanByPermissionIDs(
 	return nil
 }
 
-// AssignApi 给权限分配API资源
+// AssignApi Assign an API resource to a permission
 func (r *PermissionApiRepo) AssignApi(ctx context.Context, permissionID uint32, apiID uint32) error {
 	now := time.Now()
 	pm := r.entClient.Client().PermissionApi.

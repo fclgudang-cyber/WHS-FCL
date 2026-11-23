@@ -21,7 +21,7 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// LocationRepo 库存位置仓储（借鉴 Odoo stock.location）。
+// LocationRepo Inventory location repository (modeled after Odoo stock.location).
 type LocationRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -227,8 +227,8 @@ func (r *LocationRepo) Delete(ctx context.Context, req *inventoryV1.DeleteLocati
 	return nil
 }
 
-// GetLocationID 取仓库的接收位置ID（仓库创建时自动生成的 INTERNAL 位置）。
-// 不返回位置对象本身，只返回 ID——调用方只需要 ID 来设置 move/picking 的
+// GetLocationID Get a warehouse's receiving location ID (the INTERNAL location auto-created with the warehouse).
+// Return only the ID, not the location object - the caller only needs the ID to set the move/picking's
 // destination_location_id。
 func (r *LocationRepo) GetLocationID(ctx context.Context, warehouseCode string) (uint32, error) {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
@@ -247,8 +247,8 @@ func (r *LocationRepo) GetLocationID(ctx context.Context, warehouseCode string) 
 	return loc.ID, nil
 }
 
-// GetSupplierLocationID 取租户的供应商位置ID（入库 move 的 source location）。
-// 每租户仅一条 usage=SUPPLIER 的位置。
+// GetSupplierLocationID Get the tenant's supplier location ID (source location of inbound moves).
+// Exactly one location with usage=SUPPLIER per tenant.
 func (r *LocationRepo) GetSupplierLocationID(ctx context.Context) (uint32, error) {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	q := r.entClient.Client().StockLocation.Query().
@@ -266,8 +266,8 @@ func (r *LocationRepo) GetSupplierLocationID(ctx context.Context) (uint32, error
 	return loc.ID, nil
 }
 
-// GetCustomerLocationID 取租户的客户位置ID（出库 move 的 dest location）。
-// 每租户仅一条 usage=CUSTOMER 的位置。
+// GetCustomerLocationID Get the tenant's customer location ID (dest location of outbound moves).
+// Exactly one location with usage=CUSTOMER per tenant.
 func (r *LocationRepo) GetCustomerLocationID(ctx context.Context) (uint32, error) {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	q := r.entClient.Client().StockLocation.Query().
@@ -285,8 +285,8 @@ func (r *LocationRepo) GetCustomerLocationID(ctx context.Context) (uint32, error
 	return loc.ID, nil
 }
 
-// GetUsageTx 在事务内查位置的 usage 值。Validate 用此判断 source/dest
-// 是否为虚拟位置（SUPPLIER = 虚拟，无 quant，跳过该腿的 quant 回写）。
+// GetUsageTx Query a location's usage value within a transaction. Validate uses this to check whether source/dest
+// are virtual locations (SUPPLIER = virtual, no quant, skip quant write-back for that leg).
 func (r *LocationRepo) GetUsageTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -326,8 +326,8 @@ func (r *LocationRepo) GetUsageTx(
 		}
 }
 
-// GetInventoryLossLocationID 取租户的盘点虚拟位置ID。
-// 每租户仅一条 usage=INVENTORY_LOSS 的位置（盘盈的 source / 盘亏的 dest）。
+// GetInventoryLossLocationID Get the tenant's inventory adjustment virtual location ID.
+// Exactly one location with usage=INVENTORY_LOSS per tenant (source of stock gains / dest of stock losses).
 func (r *LocationRepo) GetInventoryLossLocationID(ctx context.Context) (uint32, error) {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	q := r.entClient.Client().StockLocation.Query().
@@ -345,9 +345,9 @@ func (r *LocationRepo) GetInventoryLossLocationID(ctx context.Context) (uint32, 
 	return loc.ID, nil
 }
 
-// GetWarehouseCodeTx 在事务内查位置的 warehouse_code（INTERNAL 位置的归属
-// 仓库编码）。SAGA 触发用此将 source locationID 解析回仓库编码，供
-// notifyProcurement 构建 biz_ref 和重新查 quant。
+// GetWarehouseCodeTx Query a location's warehouse_code within a transaction (the owning warehouse code of an INTERNAL
+// location). SAGA triggers use this to resolve a source location ID back to a warehouse code, so
+// notifyProcurement can build the biz_ref and re-query quant.
 func (r *LocationRepo) GetWarehouseCodeTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -372,8 +372,8 @@ func (r *LocationRepo) GetWarehouseCodeTx(
 	return *loc.WarehouseCode, nil
 }
 
-// CreateInternalLocation 为仓库创建其 INTERNAL 接收位置（仓库创建时调用）。
-// 返回新建位置的 ID，供调用方回填 warehouse.receiving_location_id。
+// CreateInternalLocation Create a warehouse's INTERNAL receiving location (called when the warehouse is created).
+// Return the new location's ID for the caller to backfill warehouse.receiving_location_id.
 func (r *LocationRepo) CreateInternalLocation(
 	ctx context.Context,
 	warehouseCode string,
@@ -395,8 +395,8 @@ func (r *LocationRepo) CreateInternalLocation(
 	return loc.ID, nil
 }
 
-// CreateSupplierLocation 为租户创建其 SUPPLIER 虚拟位置（租户初始化时调用）。
-// 每租户仅一条。
+// CreateSupplierLocation Create a tenant's SUPPLIER virtual location (called at tenant initialization).
+// Exactly one per tenant.
 func (r *LocationRepo) CreateSupplierLocation(ctx context.Context) error {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	if !hasTenant {
@@ -415,8 +415,8 @@ func (r *LocationRepo) CreateSupplierLocation(ctx context.Context) error {
 	return nil
 }
 
-// CreateCustomerLocation 为租户创建其 CUSTOMER 虚拟位置（租户初始化时调用）。
-// 每租户仅一条。镜像 CreateSupplierLocation。
+// CreateCustomerLocation Create a tenant's CUSTOMER virtual location (called at tenant initialization).
+// Exactly one per tenant. Mirrors CreateSupplierLocation.
 func (r *LocationRepo) CreateCustomerLocation(ctx context.Context) error {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	if !hasTenant {
@@ -435,8 +435,8 @@ func (r *LocationRepo) CreateCustomerLocation(ctx context.Context) error {
 	return nil
 }
 
-// CreateInventoryLossLocation 为租户创建其 INVENTORY_LOSS 盘点虚拟位置
-// （租户初始化时调用）。每租户仅一条。镜像 CreateSupplierLocation。
+// CreateInventoryLossLocation Create a tenant's INVENTORY_LOSS adjustment virtual location
+// (called at tenant initialization). Exactly one per tenant. Mirrors CreateSupplierLocation.
 func (r *LocationRepo) CreateInventoryLossLocation(ctx context.Context) error {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	if !hasTenant {

@@ -26,7 +26,7 @@ import { type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 拣货单（借鉴 Odoo stock.picking：一等文档，生命周期从子 moves 派生）
+// Stock picking (modeled after Odoo stock.picking: a first-class document whose lifecycle is derived from child moves)
 // ==============================
 
 export function useListStockPickings(
@@ -119,11 +119,11 @@ export function useDeleteStockPicking(
 }
 
 // ==============================
-// 退货（销售退货 / 采购退货 → 拣货单）
+// Returns (sales returns / purchase returns → stock picking)
 // ==============================
 
 // ==============================
-// 拣货类型 / 派生态 枚举与工具函数
+// Picking type / derived state enums and utility functions
 // ==============================
 
 export const pickingTypeList = computed(() => [

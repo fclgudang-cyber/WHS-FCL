@@ -19,7 +19,7 @@ defineOptions({ name: 'Register' });
 const router = useRouter();
 const loading = ref(false);
 
-// 验证码状态（与登录页同机制：注册是公开端点，后端强制校验验证码）
+// Captcha state (same mechanism as the login page: registration is a public endpoint, so the backend enforces captcha validation)
 const captchaId = ref('');
 const captchaImage = ref('');
 const captchaLoading = ref(false);
@@ -31,7 +31,7 @@ async function refreshCaptcha() {
     captchaId.value = resp.captchaId ?? '';
     captchaImage.value = resp.imageBase64 ?? '';
   } catch {
-    // 验证码获取失败不阻断页面
+    // Failure to fetch the captcha does not block the page
   } finally {
     captchaLoading.value = false;
   }
@@ -64,7 +64,7 @@ async function handleSubmit(values: Recordable<any>) {
       duration: 6,
     });
 
-    // 注册成功跳登录页，并预填租户编码方便立即登录
+    // After successful registration, redirect to the login page and prefill the tenant code for immediate login
     await router.push({
       path: '/auth/login',
     });

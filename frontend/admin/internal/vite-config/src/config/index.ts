@@ -15,7 +15,7 @@ function defineConfig(
 ) {
   let projectType = type;
 
-  // 根据包是否存在 index.html,自动判断类型
+  // 根据pack是否存在 index.html,自动判断类型
   if (projectType === 'auto') {
     const htmlPath = join(process.cwd(), 'index.html');
     projectType = existsSync(htmlPath) ? 'application' : 'library';

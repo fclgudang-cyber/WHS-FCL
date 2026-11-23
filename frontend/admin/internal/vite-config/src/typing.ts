@@ -18,12 +18,12 @@ interface PrintPluginOptions {
 
 interface NitroMockPluginOptions {
   /**
-   * mock server 包名
+   * mock server pack名
    */
   mockServerPackage?: string;
 
   /**
-   * mock 服务端口
+   * mock Service端口
    */
   port?: number;
 
@@ -87,7 +87,7 @@ interface CommonPluginOptions {
 }
 
 interface ApplicationPluginOptions extends CommonPluginOptions {
-  /** 开启后，会在打包dist同级生成dist.zip */
+  /** 开启后，会在打packdist同级生成dist.zip */
   archiver?: boolean;
   /** 压缩归档插件配置 */
   archiverPluginOptions?: ArchiverPluginOptions;

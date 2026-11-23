@@ -9,8 +9,8 @@ interface DownloadOptions<T = string> {
 const DEFAULT_FILENAME = 'downloaded_file';
 
 /**
- * 通过 URL 下载文件，支持跨域
- * @throws {Error} - 当下载失败时抛出错误
+ * Download a file via URL, with cross-origin support
+ * @throws {Error} - Thrown when the download fails
  */
 export async function downloadFileFromUrl({
   fileName,
@@ -40,7 +40,7 @@ export async function downloadFileFromUrl({
 }
 
 /**
- * 通过 Base64 下载文件
+ * Download a file via Base64
  */
 export function downloadFileFromBase64({ fileName, source }: DownloadOptions) {
   if (!source || typeof source !== 'string') {
@@ -52,7 +52,7 @@ export function downloadFileFromBase64({ fileName, source }: DownloadOptions) {
 }
 
 /**
- * 通过图片 URL 下载图片文件
+ * Download an image file via an image URL
  */
 export async function downloadFileFromImageUrl({
   fileName,
@@ -63,7 +63,7 @@ export async function downloadFileFromImageUrl({
 }
 
 /**
- * 通过 Blob 下载文件
+ * Download a file via Blob
  */
 export function downloadFileFromBlob({
   fileName = DEFAULT_FILENAME,
@@ -78,19 +78,19 @@ export function downloadFileFromBlob({
 }
 
 /**
- * 下载文件，支持 Blob、字符串和其他 BlobPart 类型
+ * Download a file, supporting Blob, string, and other BlobPart types
  */
 export function downloadFileFromBlobPart({
   fileName = DEFAULT_FILENAME,
   source,
 }: DownloadOptions<BlobPart>): void {
-  // 如果 data 不是 Blob，则转换为 Blob
+  // If data is not a Blob, convert it to one
   const blob =
     source instanceof Blob
       ? source
       : new Blob([source], { type: 'application/octet-stream' });
 
-  // 创建对象 URL 并触发下载
+  // Create an object URL and trigger the download
   const url = URL.createObjectURL(blob);
   triggerDownload(url, fileName);
 }
@@ -121,10 +121,10 @@ export function urlToBase64(url: string, mineType?: string): Promise<string> {
 }
 
 /**
- * 通用下载触发函数
- * @param href - 文件下载的 URL
- * @param fileName - 下载文件的名称，如果未提供则自动识别
- * @param revokeDelay - 清理 URL 的延迟时间 (毫秒)
+ * Generic download trigger function
+ * @param href - The URL of the file to download
+ * @param fileName - The name of the downloaded file; auto-detected if not provided
+ * @param revokeDelay - Delay before cleaning up the URL (in milliseconds)
  */
 export function triggerDownload(
   href: string,
@@ -147,7 +147,7 @@ export function triggerDownload(
   link.click();
   link.remove();
 
-  // 清理临时 URL 以释放内存
+  // Clean up the temporary URL to free memory
   setTimeout(() => URL.revokeObjectURL(href), revokeDelay);
 }
 

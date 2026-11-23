@@ -15,7 +15,7 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// WarehouseService 仓库服务
+// WarehouseService warehouse service
 type WarehouseService struct {
 	inventoryV1.UnimplementedWarehouseServiceServer
 
@@ -60,9 +60,9 @@ func (s *WarehouseService) Create(ctx context.Context, req *inventoryV1.CreateWa
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 借鉴 Odoo：仓库创建时自动生成其 INTERNAL 接收位置，并将
-	// receiving_location_id 回填到仓库记录。该位置是入库拣货单的目的
-	// location、调拨拣货单的源/目的 location 的来源。
+	// modeled on Odoo: a warehouse automatically generates its INTERNAL receiving location on creation and backfills
+	// receiving_location_id backfilled into the warehouse record. This location is the destination of inbound pickings, the
+	// location, and the source/destination locations of transfer pickings.
 	whCode := req.Data.GetCode()
 	if whCode == "" {
 		return nil, inventoryV1.ErrorBadRequest("warehouse code is required")

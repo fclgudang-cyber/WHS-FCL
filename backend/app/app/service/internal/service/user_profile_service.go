@@ -82,7 +82,7 @@ func (s *UserProfileService) UpdateUser(ctx context.Context, req *identityV1.Upd
 }
 
 func (s *UserProfileService) ChangePassword(ctx context.Context, req *identityV1.ChangePasswordRequest) (*emptypb.Empty, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -96,22 +96,22 @@ func (s *UserProfileService) ChangePassword(ctx context.Context, req *identityV1
 	})
 }
 
-// UploadAvatar 上传当前用户头像（委派核心 UserService，核心负责 MinIO 上传 + 写回 user.avatar）。
+// UploadAvatar uploads the current user's avatar (delegates to core UserService, which handles MinIO upload + writing back user.avatar).
 func (s *UserProfileService) UploadAvatar(ctx context.Context, req *identityV1.UploadAvatarRequest) (*identityV1.UploadAvatarResponse, error) {
 	return s.userServiceClient.UploadAvatar(ctx, req)
 }
 
-// DeleteAvatar 删除当前用户头像（委派核心 UserService 清空 user.avatar）。
+// DeleteAvatar deletes the current user's avatar (delegates to core UserService to clear user.avatar).
 func (s *UserProfileService) DeleteAvatar(ctx context.Context, req *emptypb.Empty) (*emptypb.Empty, error) {
 	return s.userServiceClient.DeleteAvatar(ctx, req)
 }
 
-// BindContact 绑定手机号码/邮箱（委派核心 UserService：校验验证码后写回 user.mobile/email）。
+// BindContact binds a phone number/email (delegates to core UserService: verifies the code then writes back user.mobile/email).
 func (s *UserProfileService) BindContact(ctx context.Context, req *identityV1.BindContactRequest) (*emptypb.Empty, error) {
 	return s.userServiceClient.BindContact(ctx, req)
 }
 
-// VerifyContact 验证手机号码/邮箱（委派核心 UserService：发送验证码并建立会话）。
+// VerifyContact verifies a phone number/email (delegates to core UserService: sends a verification code and establishes a session).
 func (s *UserProfileService) VerifyContact(ctx context.Context, req *identityV1.VerifyContactRequest) (*emptypb.Empty, error) {
 	return s.userServiceClient.VerifyContact(ctx, req)
 }

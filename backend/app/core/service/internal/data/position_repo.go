@@ -152,15 +152,15 @@ func (r *PositionRepo) Get(ctx context.Context, req *identityV1.GetPositionReque
 	case *identityV1.GetPositionRequest_Id:
 		whereCond = append(whereCond, position.IDEQ(req.GetId()))
 	case *identityV1.GetPositionRequest_Name:
-		// position.name 连租户内都不唯一，平台上下文(tid=0)下按 name 查询必然跨租户匹配多行，
-		// .Only() 会报 not singular。仅允许在具名租户上下文(tid>0)下按 name 查询。
+		// position.name is not unique even within a tenant; querying by name in a platform context (tid=0) always matches rows across tenants,
+		// causing .Only() to report `not singular`. Only allow querying by name within a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, identityV1.ErrorBadRequest("tenant scope required to query position by name")
 		}
 		whereCond = append(whereCond, position.NameEQ(req.GetName()))
 	case *identityV1.GetPositionRequest_Code:
-		// position.code 仅在 (tenant_id, code) 维度唯一，平台上下文(tid=0)下按 code 查询
-		// 会跨租户匹配多行导致 .Only() 报 not singular。仅允许在具名租户上下文(tid>0)下按 code 查询。
+		// position.code is unique only per (tenant_id, code). Querying by code in a platform context (tid=0)
+		// would match rows across tenants, causing .Only() to report `not singular`. Only allow querying by code within a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, identityV1.ErrorBadRequest("tenant scope required to query position by code")
 		}
@@ -175,7 +175,7 @@ func (r *PositionRepo) Get(ctx context.Context, req *identityV1.GetPositionReque
 	return dto, err
 }
 
-// ListPositionByIds 通过多个ID获取职位信息
+// ListPositionByIds Get position information by multiple IDs
 func (r *PositionRepo) ListPositionByIds(ctx context.Context, ids []uint32) ([]*identityV1.Position, error) {
 	if len(ids) == 0 {
 		return []*identityV1.Position{}, nil
@@ -241,7 +241,7 @@ func (r *PositionRepo) Update(ctx context.Context, req *identityV1.UpdatePositio
 		return identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -282,7 +282,7 @@ func (r *PositionRepo) Update(ctx context.Context, req *identityV1.UpdatePositio
 				SetNillableEndAt(timeutil.TimestamppbToTime(req.Data.EndAt)).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

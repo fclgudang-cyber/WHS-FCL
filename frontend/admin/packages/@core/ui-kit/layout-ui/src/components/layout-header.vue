@@ -4,31 +4,31 @@ import { computed, useSlots } from 'vue';
 
 interface Props {
   /**
-   * 横屏
+   * Landscape
    */
   fullWidth: boolean;
   /**
-   * 高度
+   * Height
    */
   height: number;
   /**
-   * 是否移动端
+   * Whether it is mobile
    */
   isMobile: boolean;
   /**
-   * 是否显示
+   * Whether to show
    */
   show: boolean;
   /**
-   * 侧边菜单宽度
+   * Sidebar menu width
    */
   sidebarWidth: number;
   /**
-   * 主题
+   * Theme
    */
   theme: string | undefined;
   /**
-   * 宽度
+   * Width
    */
   width: string;
   /**

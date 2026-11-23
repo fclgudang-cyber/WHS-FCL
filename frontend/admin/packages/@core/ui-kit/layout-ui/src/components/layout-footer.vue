@@ -4,12 +4,12 @@ import { computed } from 'vue';
 
 interface Props {
   /**
-   * 是否固定在底部
+   * Whether it is fixed at the bottom
    */
   fixed?: boolean;
   height: number;
   /**
-   * 是否显示
+   * Whether to show
    * @default true
    */
   show?: boolean;

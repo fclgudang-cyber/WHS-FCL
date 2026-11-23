@@ -21,7 +21,7 @@ function useExtraMenu() {
   const extraActiveMenu = ref('');
 
   /**
-   * 选择混合菜单事件
+   * Mixed menu select event
    * @param menu
    */
   const handleMixedMenuSelect = async (menu: MenuRecordRaw) => {
@@ -36,7 +36,7 @@ function useExtraMenu() {
   };
 
   /**
-   * 选择默认菜单事件
+   * Default menu select event
    * @param menu
    * @param rootMenu
    */
@@ -53,7 +53,7 @@ function useExtraMenu() {
   };
 
   /**
-   * 侧边菜单鼠标移出事件
+   * Side menu mouse leave event
    */
   const handleSideMouseLeave = () => {
     if (preferences.sidebar.expandOnHover) {

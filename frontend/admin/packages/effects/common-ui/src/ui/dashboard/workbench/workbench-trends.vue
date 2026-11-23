@@ -45,7 +45,7 @@ withDefaults(defineProps<Props>(), {
               <p class="text-foreground text-sm font-semibold leading-6">
                 {{ item.title }}
               </p>
-              <!-- AUD9-M3: v-html 改文本插值，避免后端 content 存储型 XSS -->
+              <!-- AUD9-M3: v-html replaced with text interpolation to avoid stored XSS from backend content -->
               <p
                 class="text-foreground/80 *:text-primary mt-1 truncate text-xs leading-5"
               >

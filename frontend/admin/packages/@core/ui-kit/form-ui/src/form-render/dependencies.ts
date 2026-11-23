@@ -34,7 +34,7 @@ export default function useDependencies(
   const dynamicRules = ref<FormSchemaRuleType>();
 
   const triggerFieldValues = computed(() => {
-    // 该字段可能会被多个字段触发
+    // This field may be triggered by multiple fields
     const triggerFields = getDependencies()?.triggerFields ?? [];
     return triggerFields.map((dep) => {
       return values.value[dep];
@@ -67,19 +67,19 @@ export default function useDependencies(
         trigger,
       } = dependencies;
 
-      // 1. 优先判断if，如果if为false，则不渲染dom，后续判断也不再执行
+      // 1. Check "if" first; if it is false, do not render the DOM and skip subsequent checks
       const formValues = values.value;
 
       if (isFunction(whenIf)) {
         isIf.value = !!(await whenIf(formValues, formApi));
-        // 不渲染
+        // Do not render
         if (!isIf.value) return;
       } else if (isBoolean(whenIf)) {
         isIf.value = whenIf;
         if (!isIf.value) return;
       }
 
-      // 2. 判断show，如果show为false，则隐藏
+      // 2. Check "show"; if it is false, hide
       if (isFunction(show)) {
         isShow.value = !!(await show(formValues, formApi));
         if (!isShow.value) return;

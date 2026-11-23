@@ -13,33 +13,33 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 
 interface TabbarState {
   /**
-   * @zh_CN 当前打开的标签页列表缓存
+   * Cache of the currently open tabs
    */
   cachedTabs: Set<string>;
   /**
-   * @zh_CN 拖拽结束的索引
+   * Index where the drag ended
    */
   dragEndIndex: number;
   /**
-   * @zh_CN 需要排除缓存的标签页
+   * Tabs to exclude from caching
    */
   excludeCachedTabs: Set<string>;
   /**
-   * @zh_CN 是否刷新
+   * Whether to refresh
    */
   renderRouteView?: boolean;
   /**
-   * @zh_CN 当前打开的标签页列表
+   * List of currently open tabs
    */
   tabs: TabDefinition[];
   /**
-   * @zh_CN 更新时间，用于一些更新场景，使用watch深度监听的话，会损耗性能
+   * Update timestamp for certain update scenarios; deep watching with watch would hurt performance
    */
   updatedAt?: number;
 }
 
 /**
- * @zh_CN 访问权限相关
+ * Access permission related
  */
 export const useTabbarStore = defineStore('core-tabbar', {
   actions: {
@@ -54,7 +54,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       this.updateCacheTabs();
     },
     /**
-     * @zh_CN 关闭标签页
+     * @zh_CN Close a tab
      * @param tab
      */
     _close(tab: TabDefinition) {
@@ -66,7 +66,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       index !== -1 && this.tabs.splice(index, 1);
     },
     /**
-     * @zh_CN 跳转到默认标签页
+     * @zh_CN Go to the default tab
      */
     async _goToDefaultTab(router: Router) {
       if (this.getTabs.length <= 0) {
@@ -78,7 +78,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       }
     },
     /**
-     * @zh_CN 跳转到标签页
+     * @zh_CN Go to a tab
      * @param tab
      * @param router
      */
@@ -92,7 +92,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       await router.replace(toParams);
     },
     /**
-     * @zh_CN 添加标签页
+     * @zh_CN Add a tab
      * @param routeTab
      */
     addTab(routeTab: TabDefinition) {
@@ -106,17 +106,17 @@ export const useTabbarStore = defineStore('core-tabbar', {
       });
 
       if (tabIndex === -1) {
-        // 获取动态路由打开数，超过 0 即代表需要控制打开数
+        // Get the number of open dynamic routes; a value above 0 means the open count must be limited
         const maxNumOfOpenTab = (routeTab?.meta?.maxNumOfOpenTab ??
           -1) as number;
-        // 如果动态路由层级大于 0 了，那么就要限制该路由的打开数限制了
-        // 获取到已经打开的动态路由数, 判断是否大于某一个值
+        // If the dynamic route level is greater than 0, the number of open tabs for that route must be limited
+        // Get the number of already-open dynamic routes and check whether it exceeds a certain value
         if (
           maxNumOfOpenTab > 0 &&
           this.tabs.filter((tab) => tab.name === routeTab.name).length >=
             maxNumOfOpenTab
         ) {
-          // 关闭第一个
+          // Close the first one
           const index = this.tabs.findIndex(
             (item) => item.name === routeTab.name,
           );
@@ -125,7 +125,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
 
         this.tabs.push(tab);
       } else {
-        // 页面已经存在，不重复添加选项卡，只更新选项卡参数
+        // The page already exists: do not add a duplicate tab, only update the tab parameters
         const currentTab = toRaw(this.tabs)[tabIndex];
         const mergedTab = {
           ...currentTab,
@@ -147,7 +147,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       this.updateCacheTabs();
     },
     /**
-     * @zh_CN 关闭所有标签页
+     * @zh_CN Close all tabs
      */
     async closeAllTabs(router: Router) {
       const newTabs = this.tabs.filter((tab) => isAffixTab(tab));
@@ -156,7 +156,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       this.updateCacheTabs();
     },
     /**
-     * @zh_CN 关闭左侧标签页
+     * @zh_CN Close the tabs to the left
      * @param tab
      */
     async closeLeftTabs(tab: TabDefinition) {
@@ -179,7 +179,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       await this._bulkCloseByPaths(paths);
     },
     /**
-     * @zh_CN 关闭其他标签页
+     * @zh_CN Close the other tabs
      * @param tab
      */
     async closeOtherTabs(tab: TabDefinition) {
@@ -201,7 +201,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       await this._bulkCloseByPaths(paths);
     },
     /**
-     * @zh_CN 关闭右侧标签页
+     * @zh_CN Close the tabs to the right
      * @param tab
      */
     async closeRightTabs(tab: TabDefinition) {
@@ -223,14 +223,14 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * @zh_CN 关闭标签页
+     * @zh_CN Close a tab
      * @param tab
      * @param router
      */
     async closeTab(tab: TabDefinition, router: Router) {
       const { currentRoute } = router;
 
-      // 关闭不是激活选项卡
+      // Close a tab that is not active
       if (getTabPath(currentRoute.value) !== getTabPath(tab)) {
         this._close(tab);
         this.updateCacheTabs();
@@ -243,11 +243,11 @@ export const useTabbarStore = defineStore('core-tabbar', {
       const before = this.getTabs[index - 1];
       const after = this.getTabs[index + 1];
 
-      // 下一个tab存在，跳转到下一个
+      // If the next tab exists, go to it
       if (after) {
         this._close(tab);
         await this._goToTab(after, router);
-        // 上一个tab存在，跳转到上一个
+        // If the previous tab exists, go to it
       } else if (before) {
         this._close(tab);
         await this._goToTab(before, router);
@@ -257,7 +257,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * @zh_CN 通过key关闭标签页
+     * @zh_CN Close a tab by key
      * @param key
      * @param router
      */
@@ -277,7 +277,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * 根据路径获取标签页
+     * Get a tab by path
      * @param path
      */
     getTabByPath(path: string) {
@@ -286,7 +286,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       ) as TabDefinition;
     },
     /**
-     * @zh_CN 新窗口打开标签页
+     * @zh_CN Open a tab in a new window
      * @param tab
      */
     async openTabInNewWindow(tab: TabDefinition) {
@@ -294,7 +294,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * @zh_CN 固定标签页
+     * @zh_CN Pin a tab
      * @param tab
      */
     async pinTab(tab: TabDefinition) {
@@ -308,18 +308,18 @@ export const useTabbarStore = defineStore('core-tabbar', {
         // this.addTab(tab);
         this.tabs.splice(index, 1, tab);
       }
-      // 过滤固定tabs，后面更改affixTabOrder的值的话可能会有问题，目前行464排序affixTabs没有设置值
+      // Filter pinned tabs; changing the value of affixTabOrder later may cause issues — currently the affixTabs sorting at line 464 does not set a value
       const affixTabs = this.tabs.filter((tab) => isAffixTab(tab));
-      // 获得固定tabs的index
+      // Get the index of the pinned tabs
       const newIndex = affixTabs.findIndex(
         (item) => getTabPath(item) === getTabPath(tab),
       );
-      // 交换位置重新排序
+      // Swap positions to re-sort
       await this.sortTabs(index, newIndex);
     },
 
     /**
-     * 刷新标签页
+     * Refresh the tab
      */
     async refresh(router: Router) {
       const { currentRoute } = router;
@@ -337,7 +337,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * @zh_CN 重置标签页标题
+     * @zh_CN Reset the tab title
      */
     async resetTabTitle(tab: TabDefinition) {
       if (tab?.meta?.newTabTitle) {
@@ -353,7 +353,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * 设置固定标签页
+     * Set pinned tabs
      * @param tabs
      */
     setAffixTabs(tabs: RouteRecordNormalized[]) {
@@ -364,7 +364,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * @zh_CN 设置标签页标题
+     * @zh_CN Set the tab title
      * @param tab
      * @param title
      */
@@ -384,7 +384,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       this.updatedAt = Date.now();
     },
     /**
-     * @zh_CN 设置标签页顺序
+     * @zh_CN Set the tab order
      * @param oldIndex
      * @param newIndex
      */
@@ -398,7 +398,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
       this.dragEndIndex = this.dragEndIndex + 1;
     },
     /**
-     * @zh_CN 切换固定标签页
+     * @zh_CN Toggle tab pinning
      * @param tab
      */
     async toggleTabPin(tab: TabDefinition) {
@@ -408,7 +408,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
 
     /**
-     * @zh_CN 取消固定标签页
+     * @zh_CN Unpin a tab
      * @param tab
      */
     async unpinTab(tab: TabDefinition) {
@@ -423,22 +423,22 @@ export const useTabbarStore = defineStore('core-tabbar', {
         // this.addTab(tab);
         this.tabs.splice(index, 1, tab);
       }
-      // 过滤固定tabs，后面更改affixTabOrder的值的话可能会有问题，目前行464排序affixTabs没有设置值
+      // Filter pinned tabs; changing the value of affixTabOrder later may cause issues — currently the affixTabs sorting at line 464 does not set a value
       const affixTabs = this.tabs.filter((tab) => isAffixTab(tab));
-      // 获得固定tabs的index,使用固定tabs的下一个位置也就是活动tabs的第一个位置
+      // Get the index of the pinned tabs, using the position after the pinned tabs, i.e. the first position of the active tabs
       const newIndex = affixTabs.length;
-      // 交换位置重新排序
+      // Swap positions to re-sort
       await this.sortTabs(index, newIndex);
     },
 
     /**
-     * 根据当前打开的选项卡更新缓存
+     * Update the cache based on the currently open tabs
      */
     async updateCacheTabs() {
       const cacheMap = new Set<string>();
 
       for (const tab of this.tabs) {
-        // 跳过不需要持久化的标签页
+        // Skip tabs that do not need to be persisted
         const keepAlive = tab.meta?.keepAlive;
         if (!keepAlive) {
           continue;
@@ -477,7 +477,7 @@ export const useTabbarStore = defineStore('core-tabbar', {
     },
   },
   persist: [
-    // tabs不需要保存在localStorage
+    // Tabs do not need to be saved in localStorage
     {
       pick: ['tabs'],
       storage: sessionStorage,
@@ -493,14 +493,14 @@ export const useTabbarStore = defineStore('core-tabbar', {
   }),
 });
 
-// 解决热更新问题
+// Fix hot reload issues
 const hot = import.meta.hot;
 if (hot) {
   hot.accept(acceptHMRUpdate(useTabbarStore, hot));
 }
 
 /**
- * @zh_CN 克隆路由,防止路由被修改
+ * @zh_CN Clone the route to prevent it from being modified
  * @param route
  */
 function cloneTab(route: TabDefinition): TabDefinition {
@@ -525,7 +525,7 @@ function cloneTab(route: TabDefinition): TabDefinition {
 }
 
 /**
- * @zh_CN 是否是固定标签页
+ * @zh_CN Whether it is a pinned tab
  * @param tab
  */
 function isAffixTab(tab: TabDefinition) {
@@ -533,7 +533,7 @@ function isAffixTab(tab: TabDefinition) {
 }
 
 /**
- * @zh_CN 是否显示标签
+ * @zh_CN Whether to show the tab
  * @param tab
  */
 function isTabShown(tab: TabDefinition) {
@@ -542,7 +542,7 @@ function isTabShown(tab: TabDefinition) {
 }
 
 /**
- * @zh_CN 获取标签页路径
+ * @zh_CN Get the tab path
  * @param tab
  */
 function getTabPath(tab: RouteRecordNormalized | TabDefinition) {

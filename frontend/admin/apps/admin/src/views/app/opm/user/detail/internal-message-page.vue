@@ -20,11 +20,11 @@ const props = defineProps({
 });
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Controls whether the form shows the collapse button
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when pressing Enter
   submitOnEnter: true,
   schema: [
     {

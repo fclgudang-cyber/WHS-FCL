@@ -28,7 +28,7 @@ import {
 } from 'ant-design-vue';
 
 /**
- * 注册全局组件
+ * Register global components
  * @param app
  */
 export function registerGlobComp(app: App) {

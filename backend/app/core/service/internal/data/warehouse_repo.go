@@ -167,7 +167,7 @@ func (r *WarehouseRepo) Update(ctx context.Context, req *inventoryV1.UpdateWareh
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -199,7 +199,7 @@ func (r *WarehouseRepo) Update(ctx context.Context, req *inventoryV1.UpdateWareh
 				SetNillableRemark(req.Data.Remark).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is always derived from the server-side viewer context; client-supplied values are ignored
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

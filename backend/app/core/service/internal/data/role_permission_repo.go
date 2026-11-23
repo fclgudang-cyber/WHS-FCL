@@ -55,7 +55,7 @@ func (r *RolePermissionRepo) init() {
 	r.mapper.AppendConverters(r.effectConverter.NewConverterPair())
 }
 
-// CleanPermissions 清理角色的所有权限
+// CleanPermissions Clear all permissions of a role
 func (r *RolePermissionRepo) CleanPermissions(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -72,8 +72,8 @@ func (r *RolePermissionRepo) CleanPermissions(
 	return nil
 }
 
-// CleanByPermissionIDs 清理与给定权限关联的所有 role_permission 行。
-// 用于权限删除时的事务级联清理，避免留下指向已删除权限的悬空关联。
+// CleanByPermissionIDs Clear all role_permission rows associated with the given permissions.
+// Used for transactional cascading cleanup on permission deletion, avoiding dangling relations to deleted permissions.
 func (r *RolePermissionRepo) CleanByPermissionIDs(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -124,7 +124,7 @@ func (r *RolePermissionRepo) BatchCreate(ctx context.Context, tx *ent.Tx, datas 
 	return nil
 }
 
-// Upsert 创建或更新角色权限关联
+// Upsert Create or update a role-permission relation
 func (r *RolePermissionRepo) Upsert(ctx context.Context, tx *ent.Tx, data *permissionV1.RolePermission) error {
 	var operatorID *uint32
 	if data.UpdatedBy != nil {
@@ -186,8 +186,8 @@ func (r *RolePermissionRepo) Upsert(ctx context.Context, tx *ent.Tx, data *permi
 	return nil
 }
 
-// ReplacePermissions 整体替换角色的权限：先清空该角色现有权限，再插入新的权限集合。
-// 与 AssignPermissions（仅 upsert，不删除）不同，此方法用于更新场景，确保取消勾选的权限被正确移除。
+// ReplacePermissions Replace a role's permissions as a whole: first clear the role's current permissions, then insert the new set.
+// Unlike AssignPermissions (upsert only, no deletion), this is for update scenarios, ensuring unchecked permissions are properly removed.
 func (r *RolePermissionRepo) ReplacePermissions(ctx context.Context, tx *ent.Tx,
 	tenantID, operatorID uint32,
 	roleID uint32, permissionIDs []uint32,
@@ -203,7 +203,7 @@ func (r *RolePermissionRepo) ReplacePermissions(ctx context.Context, tx *ent.Tx,
 	return r.AssignPermissions(ctx, tx, tenantID, operatorID, roleID, permissionIDs)
 }
 
-// AssignPermissions 给角色分配权限
+// AssignPermissions Assign permissions to a role
 func (r *RolePermissionRepo) AssignPermissions(ctx context.Context, tx *ent.Tx,
 	tenantID, operatorID uint32,
 	roleID uint32, permissionIDs []uint32,
@@ -240,7 +240,7 @@ func (r *RolePermissionRepo) AssignPermissions(ctx context.Context, tx *ent.Tx,
 	return nil
 }
 
-// ListPermissionIDs 列出角色的权限ID列表
+// ListPermissionIDs List the permission IDs of a role
 func (r *RolePermissionRepo) ListPermissionIDs(ctx context.Context, roleID uint32) ([]uint32, error) {
 	q := r.entClient.Client().RolePermission.Query().
 		Where(
@@ -261,7 +261,7 @@ func (r *RolePermissionRepo) ListPermissionIDs(ctx context.Context, roleID uint3
 	return ids, nil
 }
 
-// ListPermissionIDsByRoleIDs 根据角色ID列表获取权限ID列表
+// ListPermissionIDsByRoleIDs Get permission IDs by role ID list
 func (r *RolePermissionRepo) ListPermissionIDsByRoleIDs(ctx context.Context, roleIDs []uint32) ([]uint32, error) {
 	q := r.entClient.Client().RolePermission.Query().
 		Where(
@@ -282,7 +282,7 @@ func (r *RolePermissionRepo) ListPermissionIDsByRoleIDs(ctx context.Context, rol
 	return ids, nil
 }
 
-// RemovePermissions 移除角色的部分权限
+// RemovePermissions Remove some permissions from a role
 func (r *RolePermissionRepo) RemovePermissions(ctx context.Context, tenantID, roleID uint32, permissionIDs []uint32) error {
 	_, err := r.entClient.Client().RolePermission.Delete().
 		Where(

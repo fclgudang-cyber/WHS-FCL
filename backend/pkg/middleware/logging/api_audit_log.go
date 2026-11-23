@@ -62,13 +62,13 @@ func (a *ApiAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transport,
 		apiAuditLog.Username = ut.Username
 	}
 
-	// 地理位置
+	// Geographic location
 	apiAuditLog.GeoLocation = fillGeoLocation(clientIp)
 
-	// 用户设备信息
+	// User device information
 	apiAuditLog.DeviceInfo = fillDeviceInfo(htr, ut)
 
-	// 获取错误码和是否成功
+	// Get the status code and success flag
 	statusCode, reason, success := getStatusCode(middleErr)
 
 	apiAuditLog.LatencyMs = trans.Ptr(uint32(latencyMs))
@@ -76,19 +76,19 @@ func (a *ApiAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transport,
 	apiAuditLog.Reason = trans.Ptr(reason)
 	apiAuditLog.Success = trans.Ptr(success)
 
-	// 计算哈希和签名
+	// Compute the hash and signature
 	apiAuditLog.LogHash = trans.Ptr(a.hashLog(apiAuditLog))
 	apiAuditLog.Signature = a.signature(apiAuditLog)
 
-	// 写入日志
+	// Write the log
 	if a.op.writeApiLogFunc != nil {
 		ctx = appViewer.NewSystemViewerContext(ctx)
 		_ = a.op.writeApiLogFunc(ctx, apiAuditLog)
 	}
 }
 
-// hashLog 计算日志的 SHA256 哈希（十六进制小写字符串）
-// 规则：排除 log_hash 和 signature 字段，Protobuf 确定性序列化后哈希
+// hashLog computes the SHA256 hash of the log (lowercase hexadecimal string)
+// Rule: exclude the log_hash and signature fields, hash after deterministic Protobuf serialization
 func (a *ApiAuditLogMiddleware) hashLog(apiAuditLog *auditV1.ApiAuditLog) string {
 	if apiAuditLog == nil {
 		return ""
@@ -107,9 +107,9 @@ func (a *ApiAuditLogMiddleware) hashLog(apiAuditLog *auditV1.ApiAuditLog) string
 	return hex.EncodeToString(hash[:])
 }
 
-// signature 生成日志的 ECDSA 数字签名
-// 签名内容：tenant_id + user_id + created_at（原始时间戳） + log_hash
-// 返回：ECDSA 签名字节数组（r+s 拼接，DER 格式）
+// signature generates an ECDSA digital signature for the log
+// Signed content: tenant_id + user_id + created_at (raw timestamp) + log_hash
+// Returns: ECDSA signature bytes (r+s concatenated, DER format)
 func (a *ApiAuditLogMiddleware) signature(apiAuditLog *auditV1.ApiAuditLog) []byte {
 	if apiAuditLog == nil || a.op.ecPrivateKey == nil {
 		return nil
@@ -123,8 +123,8 @@ func (a *ApiAuditLogMiddleware) signature(apiAuditLog *auditV1.ApiAuditLog) []by
 	type signContent struct {
 		TenantID uint32 `json:"tenant_id"`
 		UserID   uint32 `json:"user_id"`
-		Sec      int64  `json:"sec"`   // createdAt 秒数
-		Nanos    int32  `json:"nanos"` // createdAt 纳秒数
+		Sec      int64  `json:"sec"`   // seconds of createdAt
+		Nanos    int32  `json:"nanos"` // nanoseconds of createdAt
 		LogHash  string `json:"log_hash"`
 	}
 	sc := signContent{

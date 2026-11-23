@@ -21,19 +21,19 @@ const props = defineProps({
 
 const data = ref<User>();
 
-// 获取首字母（默认用'?'）
+// Get the first letter (defaults to '?')
 const getFirstChar = computed(() => {
   if (!data.value?.username) return '?';
   return data.value.username.slice(0, 1).toUpperCase();
 });
 
-// 根据首字母生成固定随机色
+// Generate a fixed random color based on the first letter
 const getAvatarColor = () => {
   return getCharColor(getFirstChar.value);
 };
 
 /**
- * 重新加载用户信息
+ * Reload user information
  */
 async function reload() {
   if (props.userId) {
@@ -46,23 +46,23 @@ reload();
 
 <template>
   <Page>
-    <!-- 基本信息卡片 -->
+    <!-- Basic info card -->
     <div class="basic-info-container">
-      <!-- 头像与状态 -->
+      <!-- Avatar and status -->
       <div class="avatar-section">
         <Avatar
           :src="data?.avatar ?? ''"
           class="avatar"
           :style="!data?.avatar ? { backgroundColor: getAvatarColor() } : {}"
         >
-          <!-- 头像加载失败/无头像时显示姓名首字母，添加占位样式 -->
+          <!-- When the avatar fails to load / there is no avatar, show the name's first letter with placeholder styling -->
           <span class="avatar-placeholder">
             {{ data?.username?.substring(0, 1) || '?' }}
           </span>
         </Avatar>
       </div>
 
-      <!-- 详细信息列表 -->
+      <!-- Detailed information list -->
       <Descriptions class="info-list">
         <DescriptionsItem :label="$t('page.user.detail.desc.username')">
           {{ data?.username }}
@@ -84,9 +84,9 @@ reload();
             :key="role"
             class="mb-1 mr-1"
             :style="{
-              backgroundColor: getRandomColor(role), // 随机背景色
-              color: '#333', // 深色文字（适配浅色背景）
-              border: 'none', // 可选：去掉边框更美观
+              backgroundColor: getRandomColor(role), // Random background color
+              color: '#333', // Dark text (suited for a light background)
+              border: 'none', // Optional: remove the border for a cleaner look
             }"
           >
             {{ role }}
@@ -113,9 +113,9 @@ reload();
             :key="position"
             class="mb-1 mr-1"
             :style="{
-              backgroundColor: getRandomColor(position), // 随机背景色
-              color: '#333', // 深色文字（适配浅色背景）
-              border: 'none', // 可选：去掉边框更美观
+              backgroundColor: getRandomColor(position), // Random background color
+              color: '#333', // Dark text (suited for a light background)
+              border: 'none', // Optional: remove the border for a cleaner look
             }"
           >
             {{ position }}
@@ -138,8 +138,8 @@ reload();
 <style scoped>
 .basic-info-container {
   display: flex;
-  flex-wrap: wrap; /* 小屏幕自动换行 */
-  gap: 32px; /* 头像与信息的间距 */
+  flex-wrap: wrap; /* Auto wrap on small screens */
+  gap: 32px; /* Spacing between the avatar and the info */
   padding: 24px;
 }
 
@@ -156,24 +156,24 @@ reload();
   justify-content: center;
   width: 140px;
   height: 140px;
-  overflow: hidden; /* 防止头像或文字溢出圆形 */
-  border-radius: 50%; /* 确保是正圆形（部分组件可能默认非圆形） */
+  overflow: hidden; /* Prevent the avatar or text from overflowing the circle */
+  border-radius: 50%; /* Ensure a perfect circle (some components may not be circular by default) */
 }
 
-/* 首字母占位样式：占满容器并居中 */
+/* First-letter placeholder style: fill the container and center */
 .avatar-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
 
-  /* 充满整个头像容器 */
+  /* Fill the entire avatar container */
   width: 100%;
   height: 100%;
   font-size: 85px;
   font-weight: 700;
-  line-height: 1; /* 消除行高带来的垂直偏移 */
+  line-height: 1; /* Eliminate the vertical offset caused by line height */
   color: #fff;
-  text-transform: uppercase; /* 统一转为大写，视觉更规整 */
+  text-transform: uppercase; /* Convert to uppercase uniformly for a neater look */
 }
 
 .status-badge {
@@ -183,10 +183,10 @@ reload();
 
 .info-list {
   flex: 1;
-  min-width: 400px; /* 确保小屏幕不挤压 */
+  min-width: 400px; /* Prevent squeezing on small screens */
 }
 
-/* 描述项样式优化 */
+/* Description item style optimization */
 :deep(.ant-descriptions-item) {
   padding: 12px 0;
 }

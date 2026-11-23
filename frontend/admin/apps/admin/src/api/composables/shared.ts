@@ -1,6 +1,6 @@
 /**
- * 通用枚举与工具函数
- * 从 stores/modules/api 迁移而来
+ * Common enums and utility functions
+ * Migrated from stores/modules/api
  */
 import { computed } from 'vue';
 
@@ -67,7 +67,7 @@ export const methodList = [
   { value: 'DELETE', label: 'DELETE' },
 ];
 
-// HTTP 方法对应的 Tag 颜色类型
+// Tag color types for HTTP methods
 export const httpMethodTagTypeMap: Record<
   string,
   'danger' | 'info' | 'primary' | 'success' | 'warning'
@@ -106,7 +106,7 @@ export function statusToColor(status: 'OFF' | 'ON' | undefined) {
   }
 }
 
-// 成功/失败状态
+// Success/failure status
 // ==============================
 
 export function successToColor(success: boolean) {

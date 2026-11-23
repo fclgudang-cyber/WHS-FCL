@@ -33,7 +33,7 @@ func NewMembershipRoleRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[
 	}
 }
 
-// CleanRelationsByMembershipID 删除会员的所有角色关联
+// CleanRelationsByMembershipID Delete all role relations of a membership
 func (r *MembershipRoleRepo) CleanRelationsByMembershipID(ctx context.Context, tx *ent.Tx, membershipID uint32) error {
 	if membershipID == 0 {
 		return nil
@@ -50,7 +50,7 @@ func (r *MembershipRoleRepo) CleanRelationsByMembershipID(ctx context.Context, t
 	return nil
 }
 
-// CleanRelationsByMembershipIDs 删除多个会员的所有角色关联
+// CleanRelationsByMembershipIDs Delete all role relations of multiple memberships
 func (r *MembershipRoleRepo) CleanRelationsByMembershipIDs(ctx context.Context, tx *ent.Tx, membershipIDs []uint32) error {
 	if len(membershipIDs) == 0 {
 		return nil
@@ -67,7 +67,7 @@ func (r *MembershipRoleRepo) CleanRelationsByMembershipIDs(ctx context.Context, 
 	return nil
 }
 
-// CleanRelationsByRoleID 删除角色的所有会员关联
+// CleanRelationsByRoleID Delete all membership relations of a role
 func (r *MembershipRoleRepo) CleanRelationsByRoleID(ctx context.Context, tx *ent.Tx, roleID uint32) error {
 	if roleID == 0 {
 		return nil
@@ -84,7 +84,7 @@ func (r *MembershipRoleRepo) CleanRelationsByRoleID(ctx context.Context, tx *ent
 	return nil
 }
 
-// CleanRelationsByRoleIDs 删除多个角色的所有会员关联
+// CleanRelationsByRoleIDs Delete all membership relations of multiple roles
 func (r *MembershipRoleRepo) CleanRelationsByRoleIDs(ctx context.Context, tx *ent.Tx, roleIDs []uint32) error {
 	if len(roleIDs) == 0 {
 		return nil
@@ -101,7 +101,7 @@ func (r *MembershipRoleRepo) CleanRelationsByRoleIDs(ctx context.Context, tx *en
 	return nil
 }
 
-// RemoveRolesFromMembership 移除角色
+// RemoveRolesFromMembership Remove roles
 func (r *MembershipRoleRepo) RemoveRolesFromMembership(ctx context.Context, membershipID uint32, roleIDs []uint32) error {
 	if membershipID == 0 || len(roleIDs) == 0 {
 		return nil
@@ -122,7 +122,7 @@ func (r *MembershipRoleRepo) RemoveRolesFromMembership(ctx context.Context, memb
 	return nil
 }
 
-// AssignMembershipRoles 分配角色
+// AssignMembershipRoles Assign roles
 func (r *MembershipRoleRepo) AssignMembershipRoles(ctx context.Context,
 	tx *ent.Tx,
 	membershipID uint32,
@@ -134,7 +134,7 @@ func (r *MembershipRoleRepo) AssignMembershipRoles(ctx context.Context,
 
 	var err error
 
-	// 删除该用户的所有旧关联
+	// Delete all old relations of this user
 	if err = r.CleanRelationsByMembershipID(ctx, tx, membershipID); err != nil {
 		return permissionV1.ErrorInternalServerError("clean old membership roles failed")
 	}
@@ -172,7 +172,7 @@ func (r *MembershipRoleRepo) AssignMembershipRoles(ctx context.Context,
 	return nil
 }
 
-// ListRoleIDs 获取用户关联的角色ID列表
+// ListRoleIDs Get the role IDs associated with a user
 func (r *MembershipRoleRepo) ListRoleIDs(ctx context.Context, membershipID uint32, excludeExpired bool) ([]uint32, error) {
 	if membershipID == 0 {
 		return []uint32{}, nil
@@ -207,7 +207,7 @@ func (r *MembershipRoleRepo) ListRoleIDs(ctx context.Context, membershipID uint3
 	return ids, nil
 }
 
-// ListMembershipIDs 获取角色关联的会员ID列表
+// ListMembershipIDs Get the membership IDs associated with a role
 func (r *MembershipRoleRepo) ListMembershipIDs(ctx context.Context, roleID uint32, excludeExpired bool) ([]uint32, error) {
 	if roleID == 0 {
 		return []uint32{}, nil
@@ -242,7 +242,7 @@ func (r *MembershipRoleRepo) ListMembershipIDs(ctx context.Context, roleID uint3
 	return ids, nil
 }
 
-// ListMembershipIDsByRoleIDs 获取多个角色关联的会员ID列表
+// ListMembershipIDsByRoleIDs Get the membership IDs associated with multiple roles
 func (r *MembershipRoleRepo) ListMembershipIDsByRoleIDs(ctx context.Context, roleIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	if len(roleIDs) == 0 {
 		return nil, nil

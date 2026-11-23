@@ -19,9 +19,9 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockMoveRepo 库存移动计划仓储（借鉴 Odoo stock.move 的计划角色）。
-// 不对外暴露独立 CRUD API——moves 仅作为 picking 的嵌套子记录存在，
-// 通过 CreateMovesForPicking 创建、GetMovesByPicking 读取。
+// StockMoveRepo Inventory move plan repository (modeled after the planning role of Odoo stock.move).
+// No standalone CRUD API is exposed - moves exist only as nested child records of a picking,
+// created via CreateMovesForPicking and read via GetMovesByPicking.
 type StockMoveRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -38,10 +38,10 @@ func NewStockMoveRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent.
 	return repo
 }
 
-// CreateMovesForPicking 为拣货单批量创建子移动计划（状态恒为 DRAFT）。
-// source/dest location 由调用方（StockPickingRepo.Create）从拣货单的
-// location 推导后传入——客户端不直接设置 per-move location（借鉴 Odoo
-// _create_stock_moves / _prepare_stock_move_vals 的 location 来源）。
+// CreateMovesForPicking Batch-create child move plans for a picking (status always DRAFT).
+// source/dest locations are passed in by the caller (StockPickingRepo.Create), derived from the picking's
+// location - the client does not set per-move locations directly (modeled after Odoo's
+// _create_stock_moves / _prepare_stock_move_vals for location sourcing).
 func (r *StockMoveRepo) CreateMovesForPicking(
 	ctx context.Context,
 	pickingID uint32,
@@ -83,8 +83,8 @@ func (r *StockMoveRepo) CreateMovesForPicking(
 	return nil
 }
 
-// GetMovesByPicking 取拣货单的全部子移动（含状态，用于 Get 组装与 Validate
-// 执行）。仅在事务外调用（Validate 用 GetConfirmedMovesByPickingTx）。
+// GetMovesByPicking Get all child moves of a picking (with status, for Get assembly and Validate
+// execution). Only call outside a transaction (Validate uses GetConfirmedMovesByPickingTx).
 func (r *StockMoveRepo) GetMovesByPicking(
 	ctx context.Context,
 	pickingID uint32,
@@ -99,8 +99,8 @@ func (r *StockMoveRepo) GetMovesByPicking(
 	return r.mapMoveRows(rows)
 }
 
-// GetConfirmedMovesByPickingTx 取拣货单中处于 CONFIRMED 状态的子移动（供
-// StockPickingService.Validate 在事务内执行）。
+// GetConfirmedMovesByPickingTx Get child moves in CONFIRMED status for a picking (for
+// StockPickingService.Validate to execute within a transaction).
 func (r *StockMoveRepo) GetConfirmedMovesByPickingTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -116,8 +116,8 @@ func (r *StockMoveRepo) GetConfirmedMovesByPickingTx(
 	return r.mapMoveRows(rows), nil
 }
 
-// TransitionMoveStateTx 事务内原子状态迁移：仅当当前状态为 from 时才更新
-// 为 to。0 行受影响说明已被并发变更，返回 Conflict。
+// TransitionMoveStateTx Atomic status transition within a transaction: only update when the current status is from
+// to to. Zero affected rows means a concurrent change occurred; return Conflict.
 func (r *StockMoveRepo) TransitionMoveStateTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -144,8 +144,8 @@ func (r *StockMoveRepo) TransitionMoveStateTx(
 	return nil
 }
 
-// CancelDraftMovesTx 将拣货单内所有 DRAFT move 置为 CANCELLED（事务内批量，
-// 供 StockPickingService.Cancel 使用）。
+// CancelDraftMovesTx Set all DRAFT moves in a picking to CANCELLED (batch within a transaction,
+// for use by StockPickingService.Cancel).
 func (r *StockMoveRepo) CancelDraftMovesTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -163,7 +163,7 @@ func (r *StockMoveRepo) CancelDraftMovesTx(
 	return nil
 }
 
-// CancelConfirmedMovesTx 将拣货单内所有 CONFIRMED move 置为 CANCELLED。
+// CancelConfirmedMovesTx Set all CONFIRMED moves in a picking to CANCELLED.
 func (r *StockMoveRepo) CancelConfirmedMovesTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -181,8 +181,8 @@ func (r *StockMoveRepo) CancelConfirmedMovesTx(
 	return nil
 }
 
-// DeleteMovesByPicking 删除拣货单的全部子移动（供 StockPickingRepo.Delete
-// 删除拣货单时级联清理）。
+// DeleteMovesByPicking Delete all child moves of a picking (for cascading cleanup when
+// StockPickingRepo.Delete deletes the picking).
 func (r *StockMoveRepo) DeleteMovesByPicking(ctx context.Context, pickingID uint32) error {
 	_, err := r.entClient.Client().StockMove.Delete().
 		Where(stockmove.PickingIDEQ(pickingID)).
@@ -194,8 +194,8 @@ func (r *StockMoveRepo) DeleteMovesByPicking(ctx context.Context, pickingID uint
 	return nil
 }
 
-// mapMoveRows 将 ent.StockMove 行映射为 DTO。注意 state 经
-// stateConverter 转换。
+// mapMoveRows Map ent.StockMove rows to DTOs. Note that state is converted
+// by stateConverter.
 func (r *StockMoveRepo) mapMoveRows(rows []*ent.StockMove) []*inventoryV1.StockMove {
 	items := make([]*inventoryV1.StockMove, 0, len(rows))
 	for _, row := range rows {

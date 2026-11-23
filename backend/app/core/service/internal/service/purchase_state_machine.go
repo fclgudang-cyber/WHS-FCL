@@ -4,17 +4,17 @@ import (
 	purchaseV1 "github.com/Mikdad-Force/Ghost/api/gen/go/purchase/service/v1"
 )
 
-// Purchase 状态机（纯函数，独立于仓储，便于单测）。
-// 流转图：
+// Purchase state machine (pure functions, independent of repositories, easy to unit test).
+// Transition diagram:
 //
 //	DRAFT ──announce──→ ANNOUNCED ──receive──→ RECEIVING ──close──→ COMPLETED
 //	  │                     │    ↖ receive ──┘ │
 //	  │                     └───cancel────────┤（→ CANCELLED）
-//	  ├──cancel──→ CANCELLED                  └───close──→ COMPLETED（允许短收完结）
+//	  ├──cancel──→ CANCELLED                  └───close──→ COMPLETED (allows completing with a short receipt)
 //
-// COMPLETED / CANCELLED 为终态，任何流转都被拒绝。
+// COMPLETED / CANCELLED are terminal states; any transition is rejected.
 
-// purchaseCanTransition 判定状态流转是否合法。
+// purchaseCanTransition determine whether a state transition is legal.
 func purchaseCanTransition(from, to purchaseV1.PurchaseStatus) bool {
 	switch from {
 	case purchaseV1.PurchaseStatus_PURCHASE_DRAFT:
@@ -28,12 +28,12 @@ func purchaseCanTransition(from, to purchaseV1.PurchaseStatus) bool {
 		return to == purchaseV1.PurchaseStatus_PURCHASE_COMPLETED ||
 			to == purchaseV1.PurchaseStatus_PURCHASE_CANCELLED
 	default:
-		// COMPLETED / CANCELLED 为终态
+		// COMPLETED / CANCELLED are terminal states
 		return false
 	}
 }
 
-// purchaseActionTarget 状态动作 → 目标状态映射。
+// purchaseActionTarget state action → target state mapping.
 func purchaseActionTarget(action string) purchaseV1.PurchaseStatus {
 	switch action {
 	case "announce":
@@ -47,14 +47,14 @@ func purchaseActionTarget(action string) purchaseV1.PurchaseStatus {
 	}
 }
 
-// purchaseReceiveTarget 收货动作允许的来源状态（收货是幂等多次操作，不改状态
-// 语义：ANNOUNCED → RECEIVING 仅首收触发；RECEIVING 保持不变）。
+// purchaseReceiveTarget source states allowed for the receive action (receiving is an idempotent, repeatable operation that does not change status
+// semantics: ANNOUNCED → RECEIVING is triggered only on first receipt; RECEIVING stays unchanged).
 func purchaseReceiveAllowed(from purchaseV1.PurchaseStatus) bool {
 	return from == purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED ||
 		from == purchaseV1.PurchaseStatus_PURCHASE_RECEIVING
 }
 
-// purchaseLineFacts 明细数量口径快照（纯数据，脱离 proto/ent 依赖，便于单测）。
+// purchaseLineFacts snapshot of line quantity facts (pure data, free of proto/ent dependencies, easy to unit test).
 type purchaseLineFacts struct {
 	ID          uint32
 	ExpectedQty int64
@@ -63,9 +63,9 @@ type purchaseLineFacts struct {
 	QcStatus    purchaseV1.PurchaseQcStatus
 }
 
-// validateReceiveQuantities 防超收口径校验（纯函数）。
-// 对每行：本次数量必须为正；累计已收 + 本次 ≤ 预期。
-// 返回违规的明细 ID，空切片表示全部通过。
+// validateReceiveQuantities check for over-receipt (pure function).
+// for each line: the quantity must be positive; cumulative received + this quantity ≤ expected.
+// return the IDs of violating lines; an empty slice means all passed.
 func validateReceiveQuantities(lines []purchaseLineFacts, reqLines map[uint32]int64) []uint32 {
 	var violated []uint32
 	for _, line := range lines {
@@ -84,8 +84,8 @@ func validateReceiveQuantities(lines []purchaseLineFacts, reqLines map[uint32]in
 	return violated
 }
 
-// validatePutawayQuantities 防超上架口径校验（纯函数）。
-// 对每行：本次数量必须为正；质检必须通过；累计已上架 + 本次 ≤ 累计已收。
+// validatePutawayQuantities check for over-putaway (pure function).
+// for each line: the quantity must be positive; QC must pass; cumulative put away + this quantity ≤ cumulative received.
 func validatePutawayQuantities(lines []purchaseLineFacts, reqLines map[uint32]int64) []uint32 {
 	var violated []uint32
 	for _, line := range lines {

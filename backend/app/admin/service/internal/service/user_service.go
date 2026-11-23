@@ -93,7 +93,7 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 		req.Data.TenantId = operator.TenantId
 	}
 
-	// 获取操作者的用户信息
+	// Get the operator's user info
 	_, err = s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: req.Data.GetCreatedBy(),
@@ -163,7 +163,7 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		return nil, err
 	}
 
-	// 获取操作者的用户信息
+	// Get the operator's user info
 	_, err = s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: operator.GetUserId(),
@@ -177,9 +177,10 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 
 	req.Data.UpdatedBy = trans.Ptr(operator.GetUserId())
 	if req.UpdateMask != nil {
-		// 管理端 Update 排除租户/用户名/密码/创建者等敏感字段，
-		// 这些字段不可经通用更新路径修改（租户由后端按操作人强制、用户名创建后不可变、
-		// 密码走专用改密流程、创建者不可改）。updated_by 由上方强制注入。
+		// Admin Update excludes sensitive fields such as tenant/username/password/creator,
+		// which cannot be modified via the generic update path (tenant is forced by the backend based on the operator,
+		// username is immutable after creation, password uses a dedicated change-password flow, creator cannot be changed).
+		// updated_by is force-injected above.
 		req.UpdateMask.Paths = utils.FilterBlacklist(req.UpdateMask.GetPaths(), []string{
 			"tenant_id", "username", "password", "created_by",
 		})
@@ -193,8 +194,8 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 	req.Data.Id = trans.Ptr(req.GetId())
 
 	if req.GetPassword() != "" {
-		// 通过目标用户 ID 查询其当前用户名，避免使用客户端可改的 req.Data.Username
-		// （重命名场景下新名尚不存在，或撞名会误改他人密码）
+		// Look up the target user's current username by ID, avoiding the client-modifiable req.Data.Username
+		// (in rename scenarios the new name may not exist yet, or a collision could change someone else's password)
 		u, err := s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
 			QueryBy: &identityV1.GetUserRequest_Id{
 				Id: req.GetId(),
@@ -265,7 +266,7 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 			TenantId:   req.Data.GetTenantId(),
 			RoleIds:    roleIds,
 			OperatorId: req.Data.GetUpdatedBy(),
-			Reason:     "更新用户信息，分配角色",
+			Reason:     "Update user information and assign roles",
 		}); err != nil {
 			s.log.Errorf("assign roles to user err: %v", err)
 			return nil, err
@@ -287,7 +288,7 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 
 	req.DeletedBy = trans.Ptr(operator.UserId)
 
-	// 获取操作者的用户信息
+	// Get the operator's user info
 	_, err = s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: operator.UserId,
@@ -339,7 +340,7 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 		TenantId:   deleteUser.GetTenantId(),
 		RoleIds:    roleIds,
 		OperatorId: req.GetDeletedBy(),
-		Reason:     trans.Ptr("删除用户，撤销角色分配"),
+		Reason:     trans.Ptr("Delete user and revoke role assignments"),
 	}); err != nil {
 		s.log.Errorf("unassign roles from user err: %v", err)
 		return nil, err
@@ -352,15 +353,15 @@ func (s *UserService) UserExists(ctx context.Context, req *identityV1.UserExists
 	return s.userServiceClient.UserExists(ctx, req)
 }
 
-// EditUserPassword 修改用户密码
+// EditUserPassword changes a user's password
 func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.EditUserPasswordRequest) (*emptypb.Empty, error) {
-	// 获取操作者信息，强制校验租户归属，避免跨租户重置他人密码（账号接管）
+	// Get operator info and enforce tenant ownership to prevent cross-tenant password resets (account takeover)
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	// 获取目标用户信息
+	// Get target user info
 	u, err := s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: req.GetUserId(),
@@ -370,7 +371,7 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 		return nil, err
 	}
 
-	// 平台上下文(tenant==0)可重置任意用户；否则仅可重置本租户用户
+	// Platform context (tenant==0) can reset any user; otherwise only users of the same tenant
 	if operator.GetTenantId() != 0 && u.GetTenantId() != operator.GetTenantId() {
 		return nil, identityV1.ErrorForbidden("cannot reset password of a user in another tenant")
 	}

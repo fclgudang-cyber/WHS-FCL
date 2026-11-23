@@ -41,7 +41,7 @@ func NewApiAuditLogService(
 }
 
 func (s *ApiAuditLogService) queryApis(ctx context.Context, path, method string) (*permissionV1.Api, error) {
-	// 双重检查 + 在锁内完成加载与快照，避免锁外读 s.apis 的数据竞争
+	// double-checked locking, with loading and snapshot taken inside the lock, to avoid a data race on s.apis outside the lock
 	s.apiMutex.Lock()
 	if len(s.apis) == 0 {
 		apis, err := s.apiRepo.List(ctx, &paginationV1.PagingRequest{
@@ -53,7 +53,7 @@ func (s *ApiAuditLogService) queryApis(ctx context.Context, path, method string)
 		}
 		s.apis = apis.Items
 	}
-	// 在锁内拷贝一份快照用于后续无锁遍历，避免遍历期间被并发加载修改
+	// copy a snapshot inside the lock for later lock-free iteration, avoiding concurrent load modifications during iteration
 	snapshot := make([]*permissionV1.Api, len(s.apis))
 	copy(snapshot, s.apis)
 	s.apiMutex.Unlock()

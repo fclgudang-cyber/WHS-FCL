@@ -46,12 +46,12 @@ const formSchema = computed((): VbenFormSchema[] => {
   ];
 });
 /**
- * 异步处理登录操作
+ * Handle the login operation asynchronously
  * Asynchronously handle the login process
- * @param values 登录表单数据
+ * @param values Login form data
  */
 async function handleLogin(_values: Recordable<any>) {
-  // TODO: 实现验证码登录逻辑
+  // TODO: Implement verification code login logic
 }
 </script>
 

@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 interface Props {
   /**
-   * 高度
+   * Height
    */
   height: number;
 }

@@ -17,39 +17,39 @@ type OptionsItem = {
 };
 
 interface Props {
-  /** 组件 */
+  /** Component */
   component: Component;
-  /** 是否将value从数字转为string */
+  /** Whether to convert value from number to string */
   numberToString?: boolean;
-  /** 获取options数据的函数 */
+  /** Function to fetch options data */
   api?: (arg?: any) => Promise<OptionsItem[] | Record<string, any>>;
-  /** 传递给api的参数 */
+  /** Parameters passed to the api */
   params?: Record<string, any>;
-  /** 从api返回的结果中提取options数组的字段名 */
+  /** Field name used to extract the options array from the api result */
   resultField?: string;
-  /** label字段名 */
+  /** Label field name */
   labelField?: string;
-  /** children字段名，需要层级数据的组件可用 */
+  /** Children field name, for components that need hierarchical data */
   childrenField?: string;
-  /** value字段名 */
+  /** Value field name */
   valueField?: string;
-  /** 组件接收options数据的属性名 */
+  /** Prop name through which the component receives options data */
   optionsPropName?: string;
-  /** 是否立即调用api */
+  /** Whether to call the api immediately */
   immediate?: boolean;
-  /** 每次`visibleEvent`事件发生时都重新请求数据 */
+  /** Refetch data every time the `visibleEvent` event occurs */
   alwaysLoad?: boolean;
-  /** 在api请求之前的回调函数 */
+  /** Callback before the api request */
   beforeFetch?: AnyPromiseFunction<any, any>;
-  /** 在api请求之后的回调函数 */
+  /** Callback after the api request */
   afterFetch?: AnyPromiseFunction<any, any>;
-  /** 直接传入选项数据，也作为api返回空数据时的后备数据 */
+  /** Options data passed directly, also used as fallback when the api returns empty data */
   options?: OptionsItem[];
-  /** 组件的插槽名称，用来显示一个"加载中"的图标 */
+  /** Slot name of the component, used to display a "loading" icon */
   loadingSlot?: string;
-  /** 触发api请求的事件名 */
+  /** Event name that triggers the api request */
   visibleEvent?: string;
-  /** 组件的v-model属性名，默认为modelValue。部分组件可能为value */
+  /** v-model prop name of the component, defaults to modelValue. Some components may use value */
   modelPropName?: string;
 }
 
@@ -84,7 +84,7 @@ const attrs = useAttrs();
 
 const refOptions = ref<OptionsItem[]>([]);
 const loading = ref(false);
-// 首次是否加载过了
+// Whether the first load has been done
 const isFirstLoaded = ref(false);
 
 const getOptions = computed(() => {

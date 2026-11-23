@@ -22,7 +22,7 @@ import (
 
 var defaultAction = authzEngine.Action("ANY")
 
-// Server 衔接认证和鉴权
+// Server links authentication and authorization
 func Server(opts ...Option) middleware.Middleware {
 	op := options{
 		log: log.NewHelper(log.With(log.DefaultLogger, "module", "auth/middleware")),

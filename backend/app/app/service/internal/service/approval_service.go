@@ -38,8 +38,8 @@ func (s *ApprovalRequestService) Get(ctx context.Context, req *approvalV1.GetApp
 	return s.approvalRequestServiceClient.Get(ctx, req)
 }
 
-// Approve/Reject/Cancel：审批人与申请人校验均在 core 由 viewer context 推导，
-// facade 纯委派。
+// Approve/Reject/Cancel: both approver and applicant validation is derived in core from the viewer context;
+// the facade purely delegates.
 func (s *ApprovalRequestService) Approve(ctx context.Context, req *approvalV1.ApproveApprovalRequestRequest) (*emptypb.Empty, error) {
 	return s.approvalRequestServiceClient.Approve(ctx, req)
 }

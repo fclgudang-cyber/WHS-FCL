@@ -32,7 +32,7 @@ class PreferenceManager {
   constructor() {
     this.cache = new StorageManager();
 
-    // 避免频繁的操作缓存
+    // Cache to avoid frequent operations
     this.savePreferences = useDebounceFn(
       (preference: Preferences) => this._savePreferences(preference),
       150,
@@ -40,8 +40,8 @@ class PreferenceManager {
   }
 
   /**
-   * 保存偏好设置
-   * @param {Preferences} preference - 需要保存的偏好设置
+   * Save preferences
+   * @param {Preferences} preference - The preferences to save
    */
   private _savePreferences(preference: Preferences) {
     this.cache?.setItem(STORAGE_KEY, preference);
@@ -50,9 +50,9 @@ class PreferenceManager {
   }
 
   /**
-   * 处理更新的键值
-   * 根据更新的键值执行相应的操作。
-   * @param {DeepPartial<Preferences>} updates - 部分更新的偏好设置
+   * Handle the updated key-value pairs
+   * Perform the corresponding actions based on the updated keys.
+   * @param {DeepPartial<Preferences>} updates - Partial preferences to update
    */
   private handleUpdates(updates: DeepPartial<Preferences>) {
     const themeUpdates = updates.theme || {};
@@ -75,29 +75,29 @@ class PreferenceManager {
   }
 
   /**
-   *  从缓存中加载偏好设置。如果缓存中没有找到对应的偏好设置，则返回默认偏好设置。
+   *  Load preferences from the cache. If no corresponding preferences are found, return the default preferences.
    */
   private loadCachedPreferences() {
     return this.cache?.getItem<Preferences>(STORAGE_KEY);
   }
 
   /**
-   * 加载偏好设置
-   * @returns {Preferences} 加载的偏好设置
+   * Load preferences
+   * @returns {Preferences} The loaded preferences
    */
   private loadPreferences(): Preferences {
     return this.loadCachedPreferences() || { ...defaultPreferences };
   }
 
   /**
-   * 监听状态和系统偏好设置的变化。
+   * Watch for changes in state and system preferences.
    */
   private setupWatcher() {
     if (this.isInitialized) {
       return;
     }
 
-    // 监听断点，判断是否移动端
+    // Watch breakpoints to determine whether it is mobile
     const breakpoints = useBreakpoints(breakpointsTailwind);
     const isMobile = breakpoints.smaller('md');
     watch(
@@ -110,7 +110,7 @@ class PreferenceManager {
       { immediate: true },
     );
 
-    // 监听系统主题偏好设置变化
+    // Watch for changes in system theme preferences
     window
       .matchMedia('(prefers-color-scheme: dark)')
       .addEventListener('change', ({ matches: isDark }) => {
@@ -121,7 +121,7 @@ class PreferenceManager {
   }
 
   /**
-   * 更新页面颜色模式（灰色、色弱）
+   * Update the page color mode (grayscale, color blindness)
    * @param preference
    */
   private updateColorMode(preference: Preferences) {
@@ -154,21 +154,21 @@ class PreferenceManager {
   }
 
   /**
-   * 覆盖偏好设置
-   * overrides  要覆盖的偏好设置
-   * namespace  命名空间
+   * Override preferences
+   * overrides  The preferences to override
+   * namespace  Namespace
    */
   public async initPreferences({ namespace, overrides }: InitialOptions) {
-    // 是否初始化过
+    // Whether it has been initialized
     if (this.isInitialized) {
       return;
     }
-    // 初始化存储管理器
+    // Initialize the storage manager
     this.cache = new StorageManager({ prefix: namespace });
-    // 合并初始偏好设置
+    // Merge the initial preferences
     this.initialPreferences = merge({}, overrides, defaultPreferences);
 
-    // 加载并合并当前存储的偏好设置
+    // Load and merge the currently stored preferences
     const mergedPreference = merge(
       {},
       // overrides,
@@ -181,33 +181,33 @@ class PreferenceManager {
       (mergedPreference.app as any).locale = 'en-US';
     }
 
-    // 更新偏好设置
+    // Update preferences
     this.updatePreferences(mergedPreference);
 
     this.setupWatcher();
 
     this.initPlatform();
-    // 标记为已初始化
+    // Mark as initialized
     this.isInitialized = true;
   }
 
   /**
-   * 重置偏好设置
-   * 偏好设置将被重置为初始值，并从 localStorage 中移除。
+   * Reset preferences
+   * Preferences will be reset to their initial values and removed from localStorage.
    *
    * @example
-   * 假设 initialPreferences 为 { theme: 'light', language: 'en' }
-   * 当前 state 为 { theme: 'dark', language: 'fr' }
+   * Assume initialPreferences is { theme: 'light', language: 'en' }
+   * The current state is { theme: 'dark', language: 'fr' }
    * this.resetPreferences();
-   * 调用后，state 将被重置为 { theme: 'light', language: 'en' }
-   * 并且 localStorage 中的对应项将被移除
+   * After calling, state will be reset to { theme: 'light', language: 'en' }
+   * And the corresponding items in localStorage will be removed
    */
   resetPreferences() {
-    // 将状态重置为初始偏好设置
+    // Reset the state to the initial preferences
     Object.assign(this.state, this.initialPreferences);
-    // 保存重置后的偏好设置
+    // Save the reset preferences
     this.savePreferences(this.state);
-    // 从存储中移除偏好设置项
+    // Remove the preferences item from storage
     [STORAGE_KEY, STORAGE_KEY_THEME, STORAGE_KEY_LOCALE].forEach((key) => {
       this.cache?.removeItem(key);
     });
@@ -215,15 +215,15 @@ class PreferenceManager {
   }
 
   /**
-   * 更新偏好设置
-   * @param updates - 要更新的偏好设置
+   * Update preferences
+   * @param updates - The preferences to update
    */
   public updatePreferences(updates: DeepPartial<Preferences>) {
     const mergedState = merge({}, updates, markRaw(this.state));
 
     Object.assign(this.state, mergedState);
 
-    // 根据更新的键值执行相应的操作
+    // Perform the corresponding actions based on the updated keys
     this.handleUpdates(updates);
     this.savePreferences(this.state);
   }

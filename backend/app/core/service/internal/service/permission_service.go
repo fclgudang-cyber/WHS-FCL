@@ -191,14 +191,14 @@ func (s *PermissionService) Delete(ctx context.Context, req *permissionV1.Delete
 	return &emptypb.Empty{}, nil
 }
 
-// appendAPis 为权限追加对应的 API 资源 ID 列表
+// appendAPis append the corresponding API resource IDs to a permission
 func (s *PermissionService) appendAPis(
 	ctx context.Context,
 	permissions *[]*permissionV1.Permission,
 	mapPermissions *map[string][]*permissionV1.Permission,
 	operatorUserId uint32,
 ) error {
-	// 查询所有启用的 API 资源
+	// query all enabled API resources
 	apis, err := s.apiRepo.List(ctx, &paginationV1.PagingRequest{
 		NoPaging: trans.Ptr(true),
 		FilteringType: &paginationV1.PagingRequest_Query{
@@ -299,13 +299,13 @@ func (s *PermissionService) appendAPis(
 	return nil
 }
 
-// SyncPermissions 同步权限点
+// SyncPermissions sync permission points
 func (s *PermissionService) SyncPermissions(ctx context.Context, req *permissionV1.SyncPermissionsRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid request")
 	}
 
-	// 清理菜单相关权限——失败必须返回错误，否则后续 BatchCreate 会产生重复数据
+	// clean up menu-related permissions — failure must return an error, otherwise subsequent BatchCreate will produce duplicates
 	if err := s.permissionRepo.TruncateBizPermissions(ctx); err != nil {
 		s.log.Errorf("truncate biz permissions failed: %s", err.Error())
 		return nil, err
@@ -315,8 +315,8 @@ func (s *PermissionService) SyncPermissions(ctx context.Context, req *permission
 		return nil, err
 	}
 
-	// 为权限追加对应的 API 资源 ID 列表
-	// 操作人身份从 viewer context 推导，忽略客户端 operator_id，防止伪造审计归属
+	// append the corresponding API resource IDs to a permission
+	// operator identity is derived from the viewer context; ignore the client operator_id to prevent forged audit attribution
 	var operatorUserID uint32
 	if opID, hasOp := viewerUserIDFromContext(ctx); hasOp {
 		operatorUserID = opID
@@ -335,7 +335,7 @@ func (s *PermissionService) SyncPermissions(ctx context.Context, req *permission
 		return nil, err
 	}
 
-	// 为权限分配权限组 ID
+	// assign permission group IDs to a permission
 	for _, pg := range finalPermissionGroups {
 		curPers := mapPermissions[pg.GetModule()]
 		for _, p := range curPers {

@@ -20,14 +20,14 @@ const { getCachedTabs, getExcludeCachedTabs, renderRouteView } =
   storeToRefs(tabbarStore);
 
 /**
- * 转换组件，自动添加 name
+ * Transform components, automatically adding a name
  * @param component
  */
 function transformComponent(
   component: VNode,
   route: RouteLocationNormalizedLoadedGeneric,
 ) {
-  // 组件视图未找到，如果有设置后备视图，则返回后备视图，如果没有，则抛出错误
+  // Component view not found: if a fallback view is configured, return it; otherwise throw an error
   if (!component) {
     console.error(
       'Component view not found，please check the route configuration',
@@ -36,23 +36,23 @@ function transformComponent(
   }
 
   const routeName = route.name as string;
-  // 如果组件没有 name，则直接返回
+  // If the component has no name, return it directly
   if (!routeName) {
     return component;
   }
   const componentName = (component?.type as any)?.name;
 
-  // 已经设置过 name，则直接返回
+  // If a name has already been set, return it directly
   if (componentName) {
     return component;
   }
 
-  // componentName 与 routeName 一致，则直接返回
+  // If componentName matches routeName, return it directly
   if (componentName === routeName) {
     return component;
   }
 
-  // 设置 name
+  // Set the name
   component.type ||= {};
   (component.type as any).name = routeName;
 
@@ -64,9 +64,9 @@ function transformComponent(
   <div class="relative h-full">
     <IFrameRouterView />
     <!--
-      NOTE: 不要给这里加回 <Transition mode="out-in"> —— out-in 会等待离开的
-      子组件触发 transitionend，而 KeepAlive 的离开组件被 deactivate 后不触发
-      leave，导致进入组件永远无法挂载（页面变空白）。
+      NOTE: Do not add <Transition mode="out-in"> back here — out-in waits for the leaving
+      child component to fire transitionend, while a KeepAlive leaving component does not fire
+      leave after being deactivated, so the entering component can never mount (the page goes blank).
     -->
     <RouterView v-slot="{ Component, route }">
       <Transition>

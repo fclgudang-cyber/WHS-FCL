@@ -21,12 +21,12 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockLotRepo 批次登记仓储（记录式批次/效期）。
+// StockLotRepo Lot registry repository (record-based lots/expiry).
 //
-// 批次余量不在本表存储，由 inv_stock_move_lines 按位置 usage 聚合推导：
-// dest=INTERNAL 且 source≠INTERNAL 记 +qty（入库/盘盈/销退回货），
-// source=INTERNAL 且 dest≠INTERNAL 记 −qty（出库/采退/盘亏），
-// INTERNAL→INTERNAL 调拨净值 0。聚合在 Go 侧完成（镜像 aging 报表模式）。
+// Lot remaining quantities are not stored in this table; they are derived by aggregating inv_stock_move_lines by location usage:
+// dest=INTERNAL and source!=INTERNAL counts +qty (receipt/stock gain/sales return),
+// source=INTERNAL and dest!=INTERNAL counts -qty (issue/purchase return/stock loss),
+// INTERNAL->INTERNAL transfers net to 0. Aggregation is done in Go (mirroring the aging report pattern).
 type StockLotRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -39,8 +39,8 @@ func NewStockLotRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent.C
 	}
 }
 
-// GetOrCreateTx 事务内按 (租户, SKU, 批号) get-or-create 批次。
-// 已存在时忽略传入效期（以首次登记为准）；并发冲突由唯一索引兜底重查。
+// GetOrCreateTx Get-or-create a lot by (tenant, SKU, lot number) within a transaction.
+// If it already exists, ignore the provided expiry (the first registration wins); concurrent conflicts are handled by re-querying via the unique index.
 func (r *StockLotRepo) GetOrCreateTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -73,7 +73,7 @@ func (r *StockLotRepo) GetOrCreateTx(
 		SetCreatedAt(time.Now()).
 		Save(ctx)
 	if err != nil {
-		// 唯一索引冲突（并发同批号收货）→ 重查一次。
+		// Unique index conflict (concurrent receipt with the same lot number) -> re-query once.
 		if retry, rerr := tx.StockLot.Query().
 			Where(
 				stocklot.TenantIDEQ(tid),
@@ -89,7 +89,7 @@ func (r *StockLotRepo) GetOrCreateTx(
 	return created.ID, nil
 }
 
-// FindIdTx 按自然键查批次 ID，不存在返回 0（不报错——出库指派校验由服务层处理）。
+// FindIdTx Find a lot ID by natural key; returns 0 if not found (no error - outbound assignment validation is handled in the service layer).
 func (r *StockLotRepo) FindIdTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -115,8 +115,8 @@ func (r *StockLotRepo) FindIdTx(
 	return row.ID, nil
 }
 
-// remainderOf 计算一批批次的剩余量（Go 侧聚合，镜像 aging 模式）。
-// 接受 *ent.Client（主客户端或事务客户端均可）。
+// remainderOf Compute the remaining quantity of a set of lots (Go-side aggregation, mirroring the aging pattern).
+// Accepts *ent.Client (either the main client or a transaction client).
 func (r *StockLotRepo) remainderOf(
 	ctx context.Context,
 	client *ent.Client,
@@ -135,7 +135,7 @@ func (r *StockLotRepo) remainderOf(
 		return nil, inventoryV1.ErrorInternalServerError("query move lines failed")
 	}
 
-	// 收集涉及的位置并一次性取 usage（位置表小，走 IN 单查）。
+	// Collect the involved locations and fetch their usage in one query (the location table is small; use a single IN query).
 	locSet := map[uint32]struct{}{}
 	for _, l := range lines {
 		if l.SourceLocationID != nil {
@@ -182,12 +182,12 @@ func (r *StockLotRepo) remainderOf(
 	return remainders, nil
 }
 
-// LotRemaining 读取主客户端版本的批次余量（列表页/服务层校验用）。
+// LotRemaining Read the lot remaining quantity via the main client (for list pages/service-layer validation).
 func (r *StockLotRepo) LotRemaining(ctx context.Context, lotIDs []uint32) (map[uint32]int64, error) {
 	return r.remainderOf(ctx, r.entClient.Client(), lotIDs)
 }
 
-// LotRemainingTx 事务内取单个批次余量（出库指派余量校验用）。
+// LotRemainingTx Get a single lot's remaining quantity within a transaction (for outbound assignment quantity validation).
 func (r *StockLotRepo) LotRemainingTx(ctx context.Context, tx *ent.Tx, lotID uint32) (int64, error) {
 	remainders, err := r.remainderOf(ctx, tx.Client(), []uint32{lotID})
 	if err != nil {
@@ -196,7 +196,7 @@ func (r *StockLotRepo) LotRemainingTx(ctx context.Context, tx *ent.Tx, lotID uin
 	return remainders[lotID], nil
 }
 
-// FefoLot FEFO 候选批次。
+// FefoLot FEFO candidate lot.
 type FefoLot struct {
 	LotID     uint32
 	Name      string
@@ -204,8 +204,8 @@ type FefoLot struct {
 	Remaining int64
 }
 
-// ListFefoTx 事务内取某 SKU 的可扣批次（remaining>0，效期升序 NULLS LAST）。
-// PG ASC 默认 NULLS LAST——无批期的批次最后扣，符合"无期不先进"的直觉。
+// ListFefoTx Get deductible lots for a SKU within a transaction (remaining>0, expiry ascending NULLS LAST).
+// PG ASC defaults to NULLS LAST - lots without expiry are deducted last, matching the intuition of "no expiry, not first out".
 func (r *StockLotRepo) ListFefoTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -246,22 +246,22 @@ func (r *StockLotRepo) ListFefoTx(
 	return result, nil
 }
 
-// lotFilter PagingRequest 过滤字符串（前端 formValues JSON）。
+// lotFilter PagingRequest filter string (frontend formValues JSON).
 type lotFilter struct {
 	SkuCode   string `json:"skuCode"`
 	LotStatus string `json:"lotStatus"`
 }
 
-// List 批次库存列表：批次登记行 + 聚合余量 + 效期状态。
-// 状态（NORMAL/EXPIRING/EXPIRED）为推导值，过滤在 Go 侧完成（批次数
-// 有限，先取全量再过滤分页，避免 SQL CASE builder 的脆弱性）。
+// List Lot inventory list: lot registry rows + aggregated remaining quantity + expiry status.
+// Status (NORMAL/EXPIRING/EXPIRED) is derived, and filtering is done in Go (the number of lots
+// is limited; fetch all, then filter and paginate, avoiding the fragility of an SQL CASE builder).
 func (r *StockLotRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*inventoryV1.ListStockLotResponse, error) {
 	if req == nil {
 		return nil, inventoryV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 前端 PaginationQuery 把 formValues 序列化进 query 字段（filter 恒空），
-	// 与其余列表的通用过滤通道一致——两个都兼容。
+	// The frontend PaginationQuery serializes formValues into the query field (filter is always empty),
+	// consistent with the common filter channel used by other lists - both are supported.
 	var filter lotFilter
 	raw := req.GetQuery()
 	if raw == "" {
@@ -322,7 +322,7 @@ func (r *StockLotRepo) List(ctx context.Context, req *paginationV1.PagingRequest
 	}
 
 	total := uint64(len(items))
-	// Go 侧分页（状态过滤后）。
+	// Go-side pagination (after status filtering).
 	page := int(req.GetPage())
 	pageSize := int(req.GetPageSize())
 	if page <= 0 {
@@ -343,8 +343,8 @@ func (r *StockLotRepo) List(ctx context.Context, req *paginationV1.PagingRequest
 	return &inventoryV1.ListStockLotResponse{Total: total, Items: items}, nil
 }
 
-// DeriveLotStatus 按效期推导状态：无期=NORMAL；<now=EXPIRED；
-// ≤now+30天=EXPIRING；否则 NORMAL。
+// DeriveLotStatus Derive status from expiry: no expiry=NORMAL; <now=EXPIRED;
+// <=now+30 days=EXPIRING; otherwise NORMAL.
 func DeriveLotStatus(expiry *time.Time, now time.Time) inventoryV1.LotStatus {
 	if expiry == nil {
 		return inventoryV1.LotStatus_LOT_NORMAL

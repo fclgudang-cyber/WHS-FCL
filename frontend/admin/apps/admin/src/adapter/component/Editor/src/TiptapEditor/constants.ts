@@ -1,4 +1,4 @@
-/** 编辑器中使用的语言选项（代码块选择器 & Modal） */
+/** Language options used in the editor (code block selector & modal) */
 export const languages = [
   { value: 'javascript', label: 'JavaScript' },
   { value: 'typescript', label: 'TypeScript' },

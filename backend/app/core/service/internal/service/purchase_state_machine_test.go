@@ -15,16 +15,16 @@ func TestPurchaseCanTransition(t *testing.T) {
 	}{
 		{"draft→announced", purchaseV1.PurchaseStatus_PURCHASE_DRAFT, purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, true},
 		{"draft→cancelled", purchaseV1.PurchaseStatus_PURCHASE_DRAFT, purchaseV1.PurchaseStatus_PURCHASE_CANCELLED, true},
-		{"draft→receiving(禁止跳状态)", purchaseV1.PurchaseStatus_PURCHASE_DRAFT, purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, false},
-		{"draft→completed(禁止跳状态)", purchaseV1.PurchaseStatus_PURCHASE_DRAFT, purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, false},
+		{"draft→receiving (invalid state jump)", purchaseV1.PurchaseStatus_PURCHASE_DRAFT, purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, false},
+		{"draft→completed (invalid state jump)", purchaseV1.PurchaseStatus_PURCHASE_DRAFT, purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, false},
 		{"announced→receiving", purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, true},
-		{"announced→completed(短收完结)", purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, true},
+		{"announced→completed (short receipt close)", purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, true},
 		{"announced→cancelled", purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, purchaseV1.PurchaseStatus_PURCHASE_CANCELLED, true},
 		{"receiving→completed", purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, true},
 		{"receiving→cancelled", purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, purchaseV1.PurchaseStatus_PURCHASE_CANCELLED, true},
-		{"receiving→announced(禁止回退)", purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, false},
-		{"completed→任意(终态)", purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, false},
-		{"cancelled→任意(终态)", purchaseV1.PurchaseStatus_PURCHASE_CANCELLED, purchaseV1.PurchaseStatus_PURCHASE_DRAFT, false},
+		{"receiving→announced (rollback not allowed)", purchaseV1.PurchaseStatus_PURCHASE_RECEIVING, purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, false},
+		{"completed→any (terminal state)", purchaseV1.PurchaseStatus_PURCHASE_COMPLETED, purchaseV1.PurchaseStatus_PURCHASE_ANNOUNCED, false},
+		{"cancelled→any (terminal state)", purchaseV1.PurchaseStatus_PURCHASE_CANCELLED, purchaseV1.PurchaseStatus_PURCHASE_DRAFT, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -55,30 +55,30 @@ func TestValidateReceiveQuantities(t *testing.T) {
 		{ID: 3, ExpectedQty: 10, ReceivedQty: 10},
 	}
 
-	// 正常：行 1 全收 + 行 2 收余量
+	// normal: line 1 fully received + line 2 receives the remainder
 	if got := validateReceiveQuantities(lines, map[uint32]int64{1: 100, 2: 10}); len(got) != 0 {
 		t.Fatalf("valid receive flagged lines %v", got)
 	}
 
-	// 防超收：行 1 收 101 > 100
+	// over-receipt: line 1 receives 101 > 100
 	got := validateReceiveQuantities(lines, map[uint32]int64{1: 101})
 	if len(got) != 1 || got[0] != 1 {
 		t.Fatalf("over-receipt on line 1: got %v, want [1]", got)
 	}
 
-	// 防超收：行 2 已收 40 再收 11（40+11>50）
+	// over-receipt: line 2 already received 40, receive 11 more (40+11>50)
 	got = validateReceiveQuantities(lines, map[uint32]int64{2: 11})
 	if len(got) != 1 || got[0] != 2 {
 		t.Fatalf("cumulative over-receipt on line 2: got %v, want [2]", got)
 	}
 
-	// 已收满的行再收（幂等重复提交防护）
+	// receiving again on a fully received line (idempotent repeat-submit guard)
 	got = validateReceiveQuantities(lines, map[uint32]int64{3: 1})
 	if len(got) != 1 || got[0] != 3 {
 		t.Fatalf("re-receive on full line 3: got %v, want [3]", got)
 	}
 
-	// 负数数量
+	// negative quantity
 	got = validateReceiveQuantities(lines, map[uint32]int64{1: -5})
 	if len(got) != 1 || got[0] != 1 {
 		t.Fatalf("negative qty on line 1: got %v, want [1]", got)
@@ -93,30 +93,30 @@ func TestValidatePutawayQuantities(t *testing.T) {
 		{ID: 4, ExpectedQty: 10, ReceivedQty: 10, PutawayQty: 0, QcStatus: purchaseV1.PurchaseQcStatus_QC_PENDING},
 	}
 
-	// 正常：行 1 上架 80（≤ 已收）
+	// normal: line 1 put away 80 (≤ received)
 	if got := validatePutawayQuantities(lines, map[uint32]int64{1: 80}); len(got) != 0 {
 		t.Fatalf("valid putaway flagged lines %v", got)
 	}
 
-	// 余量口径：行 2 已上架 10 再上 21（10+21>30 已收）
+	// Remaining-quantity case: line 2 already put away 10, put away 21 more (10+21>30 received)
 	got := validatePutawayQuantities(lines, map[uint32]int64{2: 21})
 	if len(got) != 1 || got[0] != 2 {
 		t.Fatalf("putaway exceeds received on line 2: got %v, want [2]", got)
 	}
 
-	// 质检闸门：QC_FAIL 不可上架
+	// QC gate: QC_FAIL cannot be put away
 	got = validatePutawayQuantities(lines, map[uint32]int64{3: 1})
 	if len(got) != 1 || got[0] != 3 {
 		t.Fatalf("qc-fail line 3 putaway: got %v, want [3]", got)
 	}
 
-	// 质检闸门：QC_PENDING 不可上架
+	// QC gate: QC_PENDING cannot be put away
 	got = validatePutawayQuantities(lines, map[uint32]int64{4: 1})
 	if len(got) != 1 || got[0] != 4 {
 		t.Fatalf("qc-pending line 4 putaway: got %v, want [4]", got)
 	}
 
-	// 超上架：行 1 上架 81 > 已收 80
+	// over-putaway: line 1 put away 81 > received 80
 	got = validatePutawayQuantities(lines, map[uint32]int64{1: 81})
 	if len(got) != 1 || got[0] != 1 {
 		t.Fatalf("over-putaway on line 1: got %v, want [1]", got)

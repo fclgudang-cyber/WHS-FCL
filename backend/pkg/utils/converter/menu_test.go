@@ -65,16 +65,16 @@ func TestMenuPermissionConverter_ConvertCode(t *testing.T) {
 			want:     "button:act",
 		},
 		{
-			name:     "button create (中文)",
+			name:     "button create (Chinese)",
 			fullPath: "/users",
-			title:    "新增",
+			title:    "Add",
 			typ:      permissionV1.Menu_BUTTON,
 			want:     permBaseFromPath("/users") + ":create",
 		},
 		{
-			name:     "button export (中文)",
+			name:     "button export (Chinese)",
 			fullPath: "/reports",
-			title:    "导出",
+			title:    "Export",
 			typ:      permissionV1.Menu_BUTTON,
 			want:     "report:export",
 		},
@@ -112,18 +112,18 @@ func TestMenuPermissionConverter_typeToAction(t *testing.T) {
 		{name: "link -> jump", typ: permissionV1.Menu_LINK, title: "", want: "jump"},
 		{name: "unknown type -> empty", typ: permissionV1.Menu_Type(999), title: "", want: ""},
 
-		// Button cases: 不同 title 映射到不同 action
+		// Button cases: different titles map to different actions
 		{name: "button empty -> act", typ: permissionV1.Menu_BUTTON, title: "", want: "act"},
 		{name: "button trim space -> act", typ: permissionV1.Menu_BUTTON, title: "   ", want: "act"},
-		{name: "button add Chinese -> add", typ: permissionV1.Menu_BUTTON, title: "新增", want: "create"},
+		{name: "button add Chinese -> add", typ: permissionV1.Menu_BUTTON, title: "Add", want: "create"},
 		{name: "button add English -> add", typ: permissionV1.Menu_BUTTON, title: "Add User", want: "create"},
-		{name: "button edit -> edit", typ: permissionV1.Menu_BUTTON, title: "编辑", want: "edit"},
+		{name: "button edit -> edit", typ: permissionV1.Menu_BUTTON, title: "Edit", want: "edit"},
 		{name: "button save -> edit", typ: permissionV1.Menu_BUTTON, title: "Save", want: "edit"},
-		{name: "button delete -> delete", typ: permissionV1.Menu_BUTTON, title: "删除", want: "delete"},
-		{name: "button import -> import", typ: permissionV1.Menu_BUTTON, title: "导入", want: "import"},
-		{name: "button export -> export", typ: permissionV1.Menu_BUTTON, title: "导出", want: "export"},
+		{name: "button delete -> delete", typ: permissionV1.Menu_BUTTON, title: "Delete", want: "delete"},
+		{name: "button import -> import", typ: permissionV1.Menu_BUTTON, title: "Import", want: "import"},
+		{name: "button export -> export", typ: permissionV1.Menu_BUTTON, title: "Export", want: "export"},
 		{name: "button mixed -> add (prefix match)", typ: permissionV1.Menu_BUTTON, title: "Add-to-list", want: "create"},
-		{name: "button substring fallback -> export", typ: permissionV1.Menu_BUTTON, title: "一键导出为Excel", want: "export"},
+		{name: "button substring fallback -> export", typ: permissionV1.Menu_BUTTON, title: "One-click export to Excel", want: "export"},
 	}
 
 	for _, tt := range tests {

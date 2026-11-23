@@ -25,16 +25,16 @@ interface Props {
   pageSize?: number;
   prefix?: string;
   /**
-   * 图标列表
+   * Icon list
    */
   icons?: string[];
-  /** Input组件 */
+  /** Input component */
   inputComponent?: VNode;
-  /** 图标插槽名，预览图标将被渲染到此插槽中 */
+  /** Icon slot name; the preview icon will be rendered into this slot */
   iconSlot?: string;
-  /** input组件的值属性名称 */
+  /** Value prop name of the input component */
   modelValueProp?: string;
-  /** 图标样式 */
+  /** Icon style */
   iconClass?: string;
 }
 

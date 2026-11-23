@@ -18,14 +18,14 @@ func NewMenuPermissionConverter() *MenuPermissionConverter {
 	return &MenuPermissionConverter{}
 }
 
-// ConvertCode 将菜单的完整路径和类型转换为权限代码
+// ConvertCode converts a menu's full path and type into a permission code
 func (c *MenuPermissionConverter) ConvertCode(path, title string, typ permissionV1.Menu_Type) string {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return ""
 	}
 
-	// 移除掉路径前后的斜杠
+	// Remove leading and trailing slashes from the path
 	path = strings.Trim(path, "/")
 	if path == "" {
 		return ""
@@ -54,10 +54,10 @@ func (c *MenuPermissionConverter) ConvertCode(path, title string, typ permission
 	}
 	paths = newPaths
 
-	// 将路径段用 ':' 连接，作为权限主体
+	// Join path segments with ':' as the permission subject
 	permBase := strings.Join(paths, ":")
 
-	// 根据菜单类型，决定是否添加动作后缀
+	// Decide whether to add an action suffix based on the menu type
 	action := c.typeToAction(title, typ)
 	if action == "" {
 		return permBase
@@ -66,30 +66,31 @@ func (c *MenuPermissionConverter) ConvertCode(path, title string, typ permission
 	return permBase + ":" + action
 }
 
-// ComposeMenuPaths 递归拼接 menus 中每个菜单的 path 并写回菜单的 Path 字段（*string）。
-// - menus: 待处理的菜单切片（会就地修改）
-// 行为说明：
-// 1. 使用 id->menu 映射快速查找父节点。
-// 2. 用递归 + memoization 计算每个节点的完整 path（去除两端斜杠并用 '/' 连接）。
-// 3. 若父节点 id 为 0 或父节点不存在，则视为根路径（仅使用自身 path 部分）。
-// 4. 若出现自引用或循环，函数会将该节点视为只使用自身 path。
+// ComposeMenuPaths recursively composes the path of each menu in menus and writes it back to
+// the menu's Path field (*string).
+// - menus: the slice of menus to process (modified in place)
+// Behavior:
+// 1. Use an id->menu map for quick parent lookups.
+// 2. Compute each node's full path using recursion + memoization (trim slashes and join with '/').
+// 3. If the parent id is 0 or the parent does not exist, treat it as a root path (use only its own path part).
+// 4. If a self-reference or cycle occurs, treat the node as using only its own path.
 func (c *MenuPermissionConverter) ComposeMenuPaths(menus []*permissionV1.Menu) {
-	// 建立 id -> menu 映射
+	// Build the id -> menu map
 	m := make(map[uint32]*permissionV1.Menu, len(menus))
 	for _, mi := range menus {
 		m[mi.GetId()] = mi
 	}
 
-	// 记忆计算结果：id -> fullPath
+	// Memoized results: id -> fullPath
 	memo := make(map[uint32]string, len(menus))
 
 	var compute func(id uint32, seen map[uint32]bool) string
 	compute = func(id uint32, seen map[uint32]bool) string {
-		// 已计算
+		// Already computed
 		if v, ok := memo[id]; ok {
 			return v
 		}
-		// 循环检测
+		// Cycle detection
 		if seen[id] {
 			memo[id] = strings.Trim(m[id].GetPath(), "/")
 			return memo[id]
@@ -105,7 +106,7 @@ func (c *MenuPermissionConverter) ComposeMenuPaths(menus []*permissionV1.Menu) {
 
 		part := menu.GetPath()
 		parentId := menu.GetParentId()
-		// 根节点或无父节点
+		// Root node or no parent
 		if parentId == 0 || parentId == id {
 			memo[id] = part
 			return memo[id]
@@ -130,17 +131,17 @@ func (c *MenuPermissionConverter) ComposeMenuPaths(menus []*permissionV1.Menu) {
 		return fullPath
 	}
 
-	// 为每个菜单计算并写回 Path 字段
+	// Compute and write back the Path field for each menu
 	for _, menu := range menus {
 		id := menu.GetId()
 		fullPath := compute(id, map[uint32]bool{})
 		//log.Infof("Menu ID %d full path: %s", id, fullPath)
-		// 写回为指针字符串
+		// Write back as a pointer to a string
 		menu.Path = trans.Ptr(fullPath)
 	}
 }
 
-// typeToAction 将 Menu_Type 转换为 action 字符串
+// typeToAction converts a Menu_Type to an action string
 func (c *MenuPermissionConverter) typeToAction(title string, typ permissionV1.Menu_Type) string {
 
 	switch typ {
@@ -159,7 +160,7 @@ func (c *MenuPermissionConverter) typeToAction(title string, typ permissionV1.Me
 	}
 }
 
-// buttonAction 根据按钮标题和类型生成动作标识符
+// buttonAction generates an action identifier from a button's title and type
 func (c *MenuPermissionConverter) buttonAction(title string) string {
 	title = strings.TrimSpace(title)
 	if title == "" {
@@ -176,9 +177,9 @@ func (c *MenuPermissionConverter) buttonAction(title string) string {
 		"new",
 		"plus",
 		"append",
-		"新增",
-		"添加",
-		"创建",
+		"Add",
+		"Add",
+		"Create",
 	}
 	editKeys := []string{
 		"edit",
@@ -186,10 +187,10 @@ func (c *MenuPermissionConverter) buttonAction(title string) string {
 		"modify",
 		"save",
 		"patch",
-		"保存",
-		"修改",
-		"更新",
-		"编辑",
+		"Save",
+		"Modify",
+		"Update",
+		"Edit",
 	}
 	deleteKeys := []string{
 		"delete",
@@ -199,26 +200,26 @@ func (c *MenuPermissionConverter) buttonAction(title string) string {
 		"drop",
 		"discard",
 		"trash",
-		"删除",
-		"移除",
-		"弃用",
-		"清除",
+		"Delete",
+		"Remove",
+		"Deprecate",
+		"Clear",
 	}
 	exportKeys := []string{
 		"export",
 		"download",
 		"exportcsv",
 		"exportexcel",
-		"导出",
-		"下载",
-		"导出为",
+		"Export",
+		"Download",
+		"Export as",
 	}
 	importKeys := []string{
 		"import",
 		"importcsv",
 		"importexcel",
-		"导入",
-		"导入为",
+		"Import",
+		"Import as",
 	}
 
 	if matchAnyKeyword(title, addKeys) {
@@ -240,7 +241,7 @@ func (c *MenuPermissionConverter) buttonAction(title string) string {
 	return "act"
 }
 
-// matchAnyKeyword 先按 token 精确/前缀匹配，再回退到 substring 匹配
+// matchAnyKeyword first matches tokens exactly/by prefix, then falls back to substring matching
 func matchAnyKeyword(title string, keys []string) bool {
 	tokens := tokenize(title)
 
@@ -252,7 +253,7 @@ func matchAnyKeyword(title string, keys []string) bool {
 			}
 		}
 	}
-	// 回退：整句包含关键词
+	// Fallback: the whole string contains the keyword
 	for _, k := range keys {
 		if strings.Contains(title, strings.ToLower(k)) {
 			return true
@@ -261,7 +262,7 @@ func matchAnyKeyword(title string, keys []string) bool {
 	return false
 }
 
-// tokenize 按非字母数字分隔并返回小写 tokens
+// tokenize splits on non-alphanumeric characters and returns lowercase tokens
 func tokenize(s string) []string {
 	var buf []rune
 	var out []string
@@ -281,7 +282,7 @@ func tokenize(s string) []string {
 	return out
 }
 
-// MenuPathToModuleName 从菜单路径中提取模块名称
+// MenuPathToModuleName extracts the module name from a menu path
 func (c *MenuPermissionConverter) MenuPathToModuleName(menuPath string) string {
 	var module string
 	pathParts := strings.Split(menuPath, "/")

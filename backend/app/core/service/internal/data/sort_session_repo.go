@@ -22,7 +22,7 @@ import (
 	"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/waveorder"
 )
 
-// SortSessionRepo 分拣 sesi 仓储。
+// SortSessionRepo Sorting session repository.
 type SortSessionRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -57,7 +57,7 @@ func (r *SortSessionRepo) LatestDoneTaskByCart(ctx context.Context, tenantID uin
 }
 
 func (r *SortSessionRepo) LatestDoneTaskByBasket(ctx context.Context, tenantID uint32, basketID uint32) (*ent.PickingTask, error) {
-	// 新 master 尚无直接绑定时返回 nil（alur scan lama yang dipakai）
+	// Returns nil when the new master has no direct binding yet (the old scan flow is used)
 	_ = tenantID
 	_ = basketID
 	return nil, nil
@@ -129,7 +129,7 @@ func (r *SortSessionRepo) ListMultiOrdersByWave(ctx context.Context, tenantID ui
 		if err != nil {
 			return nil, err
 		}
-		// 仅订单 MULTI（>1 jenis SKU）diikutkan
+		// Only MULTI orders (>1 SKU type) are included
 		if len(lines) <= 1 {
 			continue
 		}

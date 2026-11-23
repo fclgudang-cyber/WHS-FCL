@@ -201,9 +201,9 @@ func (r *PermissionRepo) List(ctx context.Context, req *paginationV1.PagingReque
 	}, nil
 }
 
-// GetPermissionCodesByIDs 通过权限ID列表获取权限代码列表
-// 权限定义是平台级全局目录（tenant_id=0），租户上下文查询必须切换到系统视图，
-// 否则 TenantPrivacy 会注入 tenant_id 过滤导致查不到任何权限码。
+// GetPermissionCodesByIDs Get permission codes by permission ID list
+// Permission definitions are a platform-level global catalog (tenant_id=0); queries in a tenant context must switch to the system view,
+// otherwise TenantPrivacy injects a tenant_id filter and no permission codes are found.
 func (r *PermissionRepo) GetPermissionCodesByIDs(ctx context.Context, ids []uint32) ([]string, error) {
 	ctx = appViewer.NewSystemViewerContext(ctx)
 	q := r.entClient.Client().Permission.Query().
@@ -221,8 +221,8 @@ func (r *PermissionRepo) GetPermissionCodesByIDs(ctx context.Context, ids []uint
 	return codes, nil
 }
 
-// GetPermissionIDsByCodes 通过权限代码列表获取权限ID列表
-// 权限定义是平台级全局目录，需以系统视图查询（见 GetPermissionCodesByIDs 注释）。
+// GetPermissionIDsByCodes Get permission IDs by permission code list
+// Permission definitions are a platform-level global catalog and must be queried via the system view (see the GetPermissionCodesByIDs comment).
 func (r *PermissionRepo) GetPermissionIDsByCodes(ctx context.Context, codes []string) ([]uint32, error) {
 	ctx = appViewer.NewSystemViewerContext(ctx)
 	q := r.entClient.Client().Permission.Query().
@@ -244,7 +244,7 @@ func (r *PermissionRepo) GetPermissionIDsByCodes(ctx context.Context, codes []st
 	return ids, nil
 }
 
-// GetPermissionIDsByCodesWithTx 通过权限代码列表获取权限ID列表
+// GetPermissionIDsByCodesWithTx Get permission IDs by permission code list
 func (r *PermissionRepo) GetPermissionIDsByCodesWithTx(ctx context.Context, tx *ent.Tx, codes []string) ([]uint32, error) {
 	q := tx.Permission.Query().
 		Where(
@@ -265,7 +265,7 @@ func (r *PermissionRepo) GetPermissionIDsByCodesWithTx(ctx context.Context, tx *
 	return ids, nil
 }
 
-// IsExist 检查 Permission 是否存在
+// IsExist Check whether a Permission exists
 func (r *PermissionRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
 	exist, err := r.entClient.Client().Permission.Query().
 		Where(permission.IDEQ(id)).
@@ -277,7 +277,7 @@ func (r *PermissionRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
 	return exist, nil
 }
 
-// Get 获取 Permission
+// Get Get a Permission
 func (r *PermissionRepo) Get(ctx context.Context, req *permissionV1.GetPermissionRequest) (*permissionV1.Permission, error) {
 	if req == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -329,7 +329,7 @@ func hasPath(path string, fieldMask *fieldmaskpb.FieldMask) bool {
 	return false
 }
 
-// Create 创建 Permission
+// Create Create a Permission
 func (r *PermissionRepo) Create(ctx context.Context, req *permissionV1.CreatePermissionRequest) error {
 	if req == nil || req.Data == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
@@ -358,7 +358,7 @@ func (r *PermissionRepo) Create(ctx context.Context, req *permissionV1.CreatePer
 	return nil
 }
 
-// BatchCreate 批量创建 Permission
+// BatchCreate Batch-create Permissions
 func (r *PermissionRepo) BatchCreate(ctx context.Context, permissions []*permissionV1.Permission) (err error) {
 	if len(permissions) == 0 {
 		return permissionV1.ErrorBadRequest("invalid parameter")
@@ -393,7 +393,7 @@ func (r *PermissionRepo) BatchCreate(ctx context.Context, permissions []*permiss
 	return nil
 }
 
-// newPermissionCreate 创建 Permission Create 构造器
+// newPermissionCreate Create a Permission Create builder
 func (r *PermissionRepo) newPermissionCreate(permission *permissionV1.Permission) *ent.PermissionCreate {
 	builder := r.entClient.Client().Permission.Create().
 		SetName(permission.GetName()).
@@ -411,13 +411,13 @@ func (r *PermissionRepo) newPermissionCreate(permission *permissionV1.Permission
 	return builder
 }
 
-// Update 更新 Permission
+// Update Update a Permission
 func (r *PermissionRepo) Update(ctx context.Context, req *permissionV1.UpdatePermissionRequest) error {
 	if req == nil || req.Data == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -431,9 +431,9 @@ func (r *PermissionRepo) Update(ctx context.Context, req *permissionV1.UpdatePer
 		}
 	}
 
-	// 剔除关联字段：api_ids / menu_ids 是关联表字段，并非 sys_permissions 表的列。
-	// 若保留在 updateMask 中，当其值为空时会被当作 nil 字段生成 SET api_ids=NULL 的 SQL，触发列不存在错误。
-	// 关联关系由下方的 AssignApis / AssignMenus 单独维护。
+	// Exclude relation fields: api_ids / menu_ids belong to relation tables, not columns of sys_permissions.
+	// If left in updateMask, an empty value is treated as a nil field and generates `SET api_ids=NULL` SQL, causing a column-not-found error.
+	// Relations are maintained separately by AssignApis / AssignMenus below.
 	if req.UpdateMask != nil {
 		req.UpdateMask.Paths = utils.FilterBlacklist(req.UpdateMask.GetPaths(), []string{
 			"api_ids", "menu_ids",
@@ -441,7 +441,7 @@ func (r *PermissionRepo) Update(ctx context.Context, req *permissionV1.UpdatePer
 	}
 
 	builder := r.entClient.Client().Debug().Permission.UpdateOneID(req.GetId())
-	// 租户作用域：仅更新本租户权限，避免跨租户改他人数据（按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's permissions to avoid modifying other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(permission.TenantIDEQ(tid))
 	}
@@ -456,7 +456,7 @@ func (r *PermissionRepo) Update(ctx context.Context, req *permissionV1.UpdatePer
 				SetNillableDescription(req.Data.Description).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -480,13 +480,13 @@ func (r *PermissionRepo) Update(ctx context.Context, req *permissionV1.UpdatePer
 	return nil
 }
 
-// Delete 删除 Permission
+// Delete Delete a Permission
 func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePermissionRequest) (err error) {
 	if req == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 先解析受影响的权限 ID（用于级联清理），解析阶段使用非事务读
+	// First resolve the affected permission IDs (for cascading cleanup), using a non-transactional read during resolution
 	var permissionIDs []uint32
 	switch req.QueryBy.(type) {
 	default:
@@ -495,7 +495,7 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 
 	case *permissionV1.DeletePermissionRequest_Code:
 		codeQuery := r.entClient.Client().Permission.Query().Where(permission.CodeEQ(req.GetCode()))
-		// 租户作用域：仅解析本租户权限，避免按 code 跨租户级联删他人关联（按 hasTenant 条件加）
+		// Tenant scope: only resolve the current tenant's permissions to avoid cascading deletion of other tenants' relations by code (added via the hasTenant condition)
 		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 			codeQuery.Where(permission.TenantIDEQ(tid))
 		}
@@ -507,7 +507,7 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 
 	case *permissionV1.DeletePermissionRequest_GroupId:
 		groupQuery := r.entClient.Client().Permission.Query().Where(permission.GroupIDEQ(req.GetGroupId()))
-		// 租户作用域：仅解析本租户权限，避免按 group 跨租户级联删他人关联（按 hasTenant 条件加）
+		// Tenant scope: only resolve the current tenant's permissions to avoid cascading deletion of other tenants' relations by group (added via the hasTenant condition)
 		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 			groupQuery.Where(permission.TenantIDEQ(tid))
 		}
@@ -518,7 +518,7 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 		}
 	}
 
-	// 主删除 + 级联清理必须在同一事务内，避免中途失败留下悬空关联
+	// The main delete and cascading cleanup must be in the same transaction to avoid dangling relations on partial failure
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -538,7 +538,7 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 		}
 	}()
 
-	// 主删除：按 QueryBy 选择对应谓词，全部在同一事务内执行
+	// Main delete: choose the predicate via QueryBy, all executed within the same transaction
 	var primaryBuilder *ent.PermissionDelete
 	switch req.QueryBy.(type) {
 	default:
@@ -549,7 +549,7 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 	case *permissionV1.DeletePermissionRequest_GroupId:
 		primaryBuilder = tx.Permission.Delete().Where(permission.GroupIDEQ(req.GetGroupId()))
 	}
-	// 租户作用域：仅删除本租户权限，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's permissions to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		primaryBuilder.Where(permission.TenantIDEQ(tid))
 	}
@@ -558,8 +558,8 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 		return permissionV1.ErrorInternalServerError("delete permission failed")
 	}
 
-	// 级联清理：permission_api / permission_menu / role_permission
-	// 这些关联表必须与主删除一起提交/回滚，否则会留下指向已删除权限的悬空行
+	// Cascading cleanup: permission_api / permission_menu / role_permission
+	// These relation tables must commit/roll back together with the main delete, otherwise dangling rows pointing to deleted permissions remain
 	if err = r.permissionApiRepo.CleanByPermissionIDs(ctx, tx, permissionIDs); err != nil {
 		r.log.Errorf("clean permission apis failed: %s", err.Error())
 		return permissionV1.ErrorInternalServerError("clean permission apis failed")
@@ -578,7 +578,7 @@ func (r *PermissionRepo) Delete(ctx context.Context, req *permissionV1.DeletePer
 	return nil
 }
 
-// Truncate 清空表数据
+// Truncate Clear table data
 func (r *PermissionRepo) Truncate(ctx context.Context) error {
 	if _, err := r.entClient.Client().Permission.Delete().Exec(ctx); err != nil {
 		r.log.Errorf("failed to truncate permission table: %s", err.Error())
@@ -596,7 +596,7 @@ func (r *PermissionRepo) Truncate(ctx context.Context) error {
 	return nil
 }
 
-// CleanPermissionsByCodes 清理指定权限代码的权限
+// CleanPermissionsByCodes Clear permissions with the given permission codes
 func (r *PermissionRepo) CleanPermissionsByCodes(ctx context.Context, codes []string) error {
 	builder := r.entClient.Client().Permission.Delete().
 		Where(
@@ -612,22 +612,22 @@ func (r *PermissionRepo) CleanPermissionsByCodes(ctx context.Context, codes []st
 	return nil
 }
 
-// CleanApiPermissions 清理API相关权限
+// CleanApiPermissions Clear API-related permissions
 func (r *PermissionRepo) CleanApiPermissions(ctx context.Context) error {
 	return r.permissionApiRepo.Truncate(ctx)
 }
 
-// CleanDataPermissions 清理数据权限
+// CleanDataPermissions Clear data permissions
 func (r *PermissionRepo) CleanDataPermissions(ctx context.Context) error {
 	return nil
 }
 
-// CleanMenuPermissions 清理菜单相关权限
+// CleanMenuPermissions Clear menu-related permissions
 func (r *PermissionRepo) CleanMenuPermissions(ctx context.Context) error {
 	return r.permissionMenuRepo.Truncate(ctx)
 }
 
-// TruncateBizPermissions 清理业务权限
+// TruncateBizPermissions Clear business permissions
 func (r *PermissionRepo) TruncateBizPermissions(ctx context.Context) error {
 	builder := r.entClient.Client().Permission.Delete().
 		Where(
@@ -646,8 +646,8 @@ func (r *PermissionRepo) TruncateBizPermissions(ctx context.Context) error {
 	return nil
 }
 
-// ListPermissionIdsByCodes 通过权限代码列表获取权限ID列表
-// 权限定义是平台级全局目录，需以系统视图查询（见 GetPermissionCodesByIDs 注释）。
+// ListPermissionIdsByCodes Get permission IDs by permission code list
+// Permission definitions are a platform-level global catalog and must be queried via the system view (see the GetPermissionCodesByIDs comment).
 func (r *PermissionRepo) ListPermissionIdsByCodes(ctx context.Context, codes []string) ([]uint32, error) {
 	ctx = appViewer.NewSystemViewerContext(ctx)
 	q := r.entClient.Client().Permission.Query().
@@ -669,8 +669,8 @@ func (r *PermissionRepo) ListPermissionIdsByCodes(ctx context.Context, codes []s
 	return ids, nil
 }
 
-// ListPermissionCodesByIds 通过权限ID列表获取权限代码列表
-// 权限定义是平台级全局目录，需以系统视图查询（见 GetPermissionCodesByIDs 注释）。
+// ListPermissionCodesByIds Get permission codes by permission ID list
+// Permission definitions are a platform-level global catalog and must be queried via the system view (see the GetPermissionCodesByIDs comment).
 func (r *PermissionRepo) ListPermissionCodesByIds(ctx context.Context, ids []uint32) ([]string, error) {
 	ctx = appViewer.NewSystemViewerContext(ctx)
 	q := r.entClient.Client().Permission.Query().
@@ -688,7 +688,7 @@ func (r *PermissionRepo) ListPermissionCodesByIds(ctx context.Context, ids []uin
 	return codes, nil
 }
 
-// ListApiIDsByPermissionIDs 列出权限关联的API资源ID列表
+// ListApiIDsByPermissionIDs List the API resource IDs associated with permissions
 func (r *PermissionRepo) ListApiIDsByPermissionIDs(ctx context.Context, permissionIDs []uint32) ([]uint32, error) {
 	apiIDs, err := r.permissionApiRepo.ListApiIDs(ctx, permissionIDs)
 	if err != nil {
@@ -712,7 +712,7 @@ func (r *PermissionRepo) ListApiIDsByPermissionCodes(ctx context.Context, permis
 	return apiIDs, nil
 }
 
-// ListMenuIDsByPermissionIDs 列出权限关联的菜单ID列表
+// ListMenuIDsByPermissionIDs List the menu IDs associated with permissions
 func (r *PermissionRepo) ListMenuIDsByPermissionIDs(ctx context.Context, permissionIDs []uint32) ([]uint32, error) {
 	apiIDs, err := r.permissionMenuRepo.ListMenuIDs(ctx, permissionIDs)
 	if err != nil {

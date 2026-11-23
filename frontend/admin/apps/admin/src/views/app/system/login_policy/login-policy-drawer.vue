@@ -30,9 +30,9 @@ const getTitle = computed(() =>
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  // Shared by all form items, can be overridden individually within the form
   commonConfig: {
-    // 所有表单项
+    // All form items
     componentProps: {
       class: 'w-full',
     },
@@ -98,7 +98,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
-// 关闭守卫：遮罩/ESC/X/取消统一，脏数据先确认（docs/form_drawer_close_guard.md）
+// Close guard: unify mask/ESC/X/cancel, confirm dirty data first (docs/form_drawer_close_guard.md)
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -109,16 +109,16 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onConfirm() {
 
-    // 校验输入的数据
+    // Validate the input data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
     }
 
-    // 加载条设置为加载状态
+    // Set the loading bar to the loading state
     setLoading(true);
 
-    // 获取表单数据
+    // Get form data
     const values = await baseFormApi.getValues();
 
 
@@ -148,7 +148,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : $t('ui.notification.update_failed'),
       });
     } finally {
-      // 关闭窗口
+      // Close the window
       drawerApi.close();
       setLoading(false);
     }
@@ -156,10 +156,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onOpenChange(isOpen: boolean) {
     if (isOpen) {
-      // 获取传入的数据
+      // Get the passed-in data
       data.value = drawerApi.getData<Record<string, any>>();
 
-      // 为表单赋值
+      // Set values for the form
       if (data.value.row !== undefined) {
         await baseFormApi.setValues(data.value?.row);
       }

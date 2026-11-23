@@ -30,11 +30,11 @@ import DictEntryDrawer from './dict-entry-drawer.vue';
 const dictViewStore = useDictViewStore();
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Controls whether the form shows the collapse button
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when pressing Enter
   submitOnEnter: true,
   schema: [
     {
@@ -133,7 +133,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 });
 
-/* 打开模态窗口 */
+/* Open the modal */
 function openDrawer(create: boolean, row?: any) {
   drawerApi.setData({
     create,
@@ -181,7 +181,7 @@ watch(
   },
 );
 
-/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* Action column descriptors: edit inline, delete via Popconfirm confirmation (≤3 all inline; the pattern is applied uniformly by TableActions) */
 function buildRowActions(): TableAction[] {
   return [
     {

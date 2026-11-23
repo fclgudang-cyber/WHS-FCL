@@ -12,8 +12,8 @@ const USER_MODAL_INJECT_KEY = Symbol('VBEN_MODAL_INJECT');
 export function useVbenModal<TParentModalProps extends ModalProps = ModalProps>(
   options: ModalApiOptions = {},
 ) {
-  // Modal一般会抽离出来，所以如果有传入 connectedComponent，则表示为外部调用，与内部组件进行连接
-  // 外部的Modal通过provide/inject传递api
+  // A Modal is usually extracted, so if connectedComponent is passed in, it means an external call that connects to the internal component
+  // The external Modal passes the api via provide/inject
 
   const { connectedComponent } = options;
   if (connectedComponent) {
@@ -22,8 +22,8 @@ export function useVbenModal<TParentModalProps extends ModalProps = ModalProps>(
       (props: TParentModalProps, { attrs, slots }) => {
         provide(USER_MODAL_INJECT_KEY, {
           extendApi(api: ExtendedModalApi) {
-            // 不能直接给 reactive 赋值，会丢失响应
-            // 不能用 Object.assign,会丢失 api 的原型函数
+            // Assigning directly to reactive loses reactivity
+            // Object.assign would lose the prototype functions of api
             Object.setPrototypeOf(extendedApi, api);
           },
           options,
@@ -108,7 +108,7 @@ async function checkProps(api: ExtendedModalApi, attrs: Record<string, any>) {
 
   for (const attr of Object.keys(attrs)) {
     if (stateKeys.has(attr) && !['class'].includes(attr)) {
-      // connectedComponent存在时，不要传入Modal的props，会造成复杂度提升，如果你需要修改Modal的props，请使用 useModal 或者api
+      // When connectedComponent exists, do not pass Modal props, as that increases complexity. If you need to modify Modal props, use useModal or the api
       console.warn(
         `[Vben Modal]: When 'connectedComponent' exists, do not set props or slots '${attr}', which will increase complexity. If you need to modify the props of Modal, please use useVbenModal or api.`,
       );

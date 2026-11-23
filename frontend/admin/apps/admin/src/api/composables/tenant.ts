@@ -28,7 +28,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 获取租户列表
+// Get tenant list
 // ==============================
 export function useListTenants(
   query: PaginationQuery,
@@ -51,7 +51,7 @@ export async function fetchListTenants(params: PaginationQuery) {
 }
 
 // ==============================
-// 获取单个租户
+// Get a single tenant
 // ==============================
 export function useGetTenant(
   req: identityservicev1_GetTenantRequest,
@@ -65,7 +65,7 @@ export function useGetTenant(
 }
 
 // ==============================
-// 创建租户
+// Create tenant
 // ==============================
 export function useCreateTenant(
   options?: UseMutationOptions<
@@ -81,7 +81,7 @@ export function useCreateTenant(
 }
 
 // ==============================
-// 更新租户
+// Update tenant
 // ==============================
 export function useUpdateTenant(
   options?: UseMutationOptions<
@@ -104,7 +104,7 @@ export function useUpdateTenant(
 }
 
 // ==============================
-// 删除租户
+// Delete tenant
 // ==============================
 export function useDeleteTenant(
   options?: UseMutationOptions<
@@ -142,7 +142,7 @@ export function useTenantExists(
 }
 
 // ==============================
-// 租户枚举与工具函数
+// Tenant enums and utility functions
 // ==============================
 
 export const tenantTypeList = computed(() => [

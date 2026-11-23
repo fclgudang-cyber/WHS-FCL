@@ -47,7 +47,7 @@ func NewGrpcServer(
 
 	log.Infof("grpc server listening on: %s", en.String())
 
-	// 注册操作需要在业务服务启动之后执行，因为当进程crash，dtm会回调业务服务器，继续未完成的任务
+	// Registration must happen after the business service starts, because if the process crashes, DTM will call back into the business server to resume unfinished tasks
 	workflow.InitGrpc(serviceName.DtmServiceAddress, en.String(), srv.Server)
 
 	return srv, nil

@@ -16,7 +16,7 @@ import (
 		"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/wavesetting"
 )
 
-// SettingRepo 设置仓储：波次设置 + 两类 Keranjang。
+// SettingRepo Settings repository: wave settings + two types of carts.
 type SettingRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -193,7 +193,7 @@ func (r *SettingRepo) GetSortBasket(ctx context.Context, tenantID uint32, id uin
 		Only(ctx)
 }
 
-// ExistingPickingBasketCode 检查 code 是否已被占用（返回 true = 存在）。
+// ExistingPickingBasketCode Check whether a code is already in use (returns true = exists).
 func (r *SettingRepo) ExistingPickingBasketCode(ctx context.Context, tenantID uint32, code string) (bool, error) {
 	n, err := r.entClient.Client().PickingBasket.Query().
 		Where(pickingbasket.TenantID(tenantID), pickingbasket.Code(code)).

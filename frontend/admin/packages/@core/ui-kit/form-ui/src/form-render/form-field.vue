@@ -61,7 +61,7 @@ const FieldComponent = computed(() => {
     ? componentMap.value[component]
     : component;
   if (!finalComponent) {
-    // 组件未注册
+    // Component is not registered
     console.warn(`Component ${component} is not registered`);
   }
   return finalComponent;
@@ -111,7 +111,7 @@ const shouldRequired = computed(() => {
 
   let isOptional = currentRules?.value?.isOptional?.();
 
-  // 如果有设置默认值，则不是必填，需要特殊处理
+  // If a default value is set, it is not required and needs special handling
   const typeName = currentRules?.value?._def?.typeName;
   if (typeName === 'ZodDefault') {
     const innerType = currentRules?.value?._def.innerType;
@@ -205,7 +205,7 @@ function fieldBindEvent(slotProps: Record<string, any>) {
     : null;
 
   let value = modelValue;
-  // antd design 的一些组件会传递一个 event 对象
+  // Some antd design components pass an event object
   if (modelValue && isObject(modelValue) && bindEventField) {
     value = isEventObjectLike(modelValue)
       ? modelValue?.target?.[bindEventField]
@@ -255,7 +255,7 @@ function autofocus() {
   if (
     fieldComponentRef.value &&
     isFunction(fieldComponentRef.value.focus) &&
-    // 检查当前是否有元素被聚焦
+    // Check whether any element is currently focused
     document.activeElement !== fieldComponentRef.value
   ) {
     fieldComponentRef.value?.focus?.();
@@ -328,7 +328,7 @@ function autofocus() {
             </component>
           </slot>
         </FormControl>
-        <!-- 自定义后缀 -->
+        <!-- Custom suffix -->
         <div v-if="suffix" class="ml-1">
           <VbenRenderContent :content="suffix" />
         </div>

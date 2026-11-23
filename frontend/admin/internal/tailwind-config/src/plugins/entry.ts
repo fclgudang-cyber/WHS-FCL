@@ -32,7 +32,7 @@ const enterAnimationPlugin = plugin(({ addUtilities }) => {
     };
   }
 
-  // 添加动画关键帧
+  // Add动画关键帧
   addUtilities(utilities);
   addUtilities({
     '@keyframes enter-x-animation': {

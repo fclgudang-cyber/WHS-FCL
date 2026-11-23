@@ -27,7 +27,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 获取用户列表
+// Get user list
 // ==============================
 export function useListUsers(
   query: PaginationQuery,
@@ -41,7 +41,7 @@ export function useListUsers(
 }
 
 // ==============================================
-// 获取用户列表 【给 Store / 外部调用】不用 Hook 的方式
+// Get user list [for Store / external calls] non-hook version
 // ==============================================
 export async function fetchListUsers(params: PaginationQuery) {
   return queryClient.fetchQuery({
@@ -53,7 +53,7 @@ export async function fetchListUsers(params: PaginationQuery) {
 }
 
 // ==============================
-// 获取单个用户
+// Get a single user
 // ==============================
 export function useGetUser(
   req: identityservicev1_GetUserRequest,
@@ -67,7 +67,7 @@ export function useGetUser(
 }
 
 // ==============================================
-// 获取单个用户 【给 Store / 外部调用】不用 Hook 的方式
+// Get a single user [for Store / external calls] non-hook version
 // ==============================================
 export async function fetchUser(params: identityservicev1_GetUserRequest) {
   return queryClient.fetchQuery({
@@ -79,7 +79,7 @@ export async function fetchUser(params: identityservicev1_GetUserRequest) {
 }
 
 // ==============================
-// 创建用户
+// Create user
 // ==============================
 export function useCreateUser(
   options?: UseMutationOptions<
@@ -96,7 +96,7 @@ export function useCreateUser(
 }
 
 // ==============================
-// 删除用户
+// Delete user
 // ==============================
 export function useDeleteUser(
   options?: UseMutationOptions<object, Error, number>,
@@ -108,7 +108,7 @@ export function useDeleteUser(
 }
 
 // ==============================
-// 更新用户
+// Update user
 // ==============================
 export function useUpdateUser(
   options?: UseMutationOptions<
@@ -129,7 +129,7 @@ export function useUpdateUser(
 }
 
 // ==============================
-// 检查用户是否存在
+// Check whether a user exists
 // ==============================
 export function useUserExists(
   options?: UseMutationOptions<
@@ -145,7 +145,7 @@ export function useUserExists(
 }
 
 // ==============================
-// 修改用户密码（管理员）
+// Change user password (admin)
 // ==============================
 export function useEditUserPassword(
   options?: UseMutationOptions<
@@ -161,7 +161,7 @@ export function useEditUserPassword(
 }
 
 // ==============================
-// 用户枚举与工具函数
+// User enums and utility functions
 // ==============================
 
 export const userStatusList = computed(() => [
@@ -228,7 +228,7 @@ export function genderToColor(gender?: User_Gender) {
 }
 
 // ==============================
-// 内部辅助：listUsers 需要清理 toRawParams 中不需要的字段
+// Internal helper: listUsers needs to strip unwanted fields from toRawParams
 // ==============================
 async function listUsers(query: PaginationQuery) {
   const params = query.toRawParams();

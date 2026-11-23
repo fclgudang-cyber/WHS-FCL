@@ -6,32 +6,32 @@ interface BasicUserInfo {
   [key: string]: any;
 
   /**
-   * 头像
+   * Avatar
    */
   avatar: string;
   /**
-   * 用户id
+   * User id
    */
   id: number;
 
   /**
-   * 用户昵称
+   * User nickname
    */
   nickname: string;
   /**
-   * 用户实名
+   * User real name
    */
   realname: string;
   /**
-   * 用户角色
+   * User roles
    */
   roles?: string[];
   /**
-   * 租户id
+   * Tenant id
    */
   tenantId: number;
   /**
-   * 用户名
+   * Username
    */
   username: string;
 }
@@ -42,7 +42,7 @@ export type AccessState = {
 };
 
 /**
- * @zh_CN 用户信息相关
+ * @zh_CN User information
  */
 export const useUserStore = defineStore('core-user', () => {
   const userInfo = ref<AccessState['userInfo']>(null);
@@ -61,7 +61,7 @@ export const useUserStore = defineStore('core-user', () => {
   const isLoggedIn = computed(() => userInfo.value !== null);
 
   /**
-   * @zh_CN 判断当前用户是否为租户用户
+   * @zh_CN Determine whether the current user is a tenant user
    */
   function isTenantUser(): boolean {
     return (
@@ -85,7 +85,7 @@ export const useUserStore = defineStore('core-user', () => {
   };
 });
 
-// 解决热更新问题
+// Fix hot reload issues
 const hot = import.meta.hot;
 if (hot) {
   hot.accept(acceptHMRUpdate(useUserStore, hot));

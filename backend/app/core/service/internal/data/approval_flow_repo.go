@@ -24,11 +24,11 @@ import (
 	appViewer "github.com/Mikdad-Force/Ghost/pkg/entgo/viewer"
 )
 
-// ApprovalFlowRepo 审批流模板仓储（多级审批）。
+// ApprovalFlowRepo Approval flow template repository (multi-level approval).
 //
-// 流程行（apr_approval_flows）+ 级定义（apr_approval_flow_steps）。级随
-// 流程整体替换（编辑=删全级重建），读取时按 seq 升序拼装。快照语义：
-// 审批请求创建时只取级数与流程ID，在途单不受后续流程编辑影响。
+// Flow rows (apr_approval_flows) + step definitions (apr_approval_flow_steps). Steps are
+// replaced as a whole with the flow (edit = delete all steps and rebuild), assembled in ascending seq order on read. Snapshot semantics:
+// When an approval request is created, only the step count and flow ID are captured; in-flight requests are unaffected by later flow edits.
 type ApprovalFlowRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -70,7 +70,7 @@ func (r *ApprovalFlowRepo) toFlowDTO(f *ent.ApprovalFlow, steps []*ent.ApprovalF
 	return dto
 }
 
-// FindActiveSteps 取生效流程的级定义（按 seq 升序）；无流程返回 nil。
+// FindActiveSteps Get the step definitions of the active flow (ascending seq); returns nil if no flow exists.
 func (r *ApprovalFlowRepo) FindActiveSteps(
 	ctx context.Context,
 	bizType string,
@@ -103,7 +103,7 @@ func (r *ApprovalFlowRepo) FindActiveSteps(
 	return r.toFlowDTO(flow, steps), nil
 }
 
-// GetStepRole 取流程某级的审批角色编码；越级或流程缺失返回空串。
+// GetStepRole Get the approver role code for a step of the flow; returns an empty string if the step is out of range or the flow is missing.
 func (r *ApprovalFlowRepo) GetStepRole(
 	ctx context.Context,
 	flowID uint32,
@@ -128,7 +128,7 @@ func (r *ApprovalFlowRepo) GetStepRole(
 	return *st.RoleCode, nil
 }
 
-// List 流程列表（含级定义，按创建倒序 + Go 侧分页，流程行数有限）。
+// List Flow list (including step definitions, newest first by creation + Go-side pagination; the number of flow rows is limited).
 func (r *ApprovalFlowRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*approvalV1.ListApprovalFlowResponse, error) {
 	if req == nil {
 		return nil, approvalV1.ErrorBadRequest("invalid parameter")
@@ -172,7 +172,7 @@ func (r *ApprovalFlowRepo) List(ctx context.Context, req *paginationV1.PagingReq
 	return &approvalV1.ListApprovalFlowResponse{Total: uint64(len(items)), Items: items}, nil
 }
 
-// Get 流程详情（含级定义）。
+// Get Flow details (including step definitions).
 func (r *ApprovalFlowRepo) Get(ctx context.Context, id uint32) (*approvalV1.ApprovalFlow, error) {
 	flow, err := r.entClient.Client().ApprovalFlow.Query().
 		Where(approvalflow.IDEQ(id)).
@@ -194,7 +194,7 @@ func (r *ApprovalFlowRepo) Get(ctx context.Context, id uint32) (*approvalV1.Appr
 	return r.toFlowDTO(flow, steps), nil
 }
 
-// ExistsActiveByBizType 同租户同业务类型是否已有（其它）生效流程。
+// ExistsActiveByBizType Check whether another active flow already exists for the same tenant and business type.
 func (r *ApprovalFlowRepo) ExistsActiveByBizType(
 	ctx context.Context,
 	bizType string,
@@ -212,7 +212,7 @@ func (r *ApprovalFlowRepo) ExistsActiveByBizType(
 	return q.Exist(ctx)
 }
 
-// Create 创建流程 + 级定义（单事务）。
+// Create Create a flow + step definitions (single transaction).
 func (r *ApprovalFlowRepo) Create(ctx context.Context, data *approvalV1.ApprovalFlow) error {
 	tid, _ := maybeTenantFromViewer(ctx)
 
@@ -246,7 +246,7 @@ func (r *ApprovalFlowRepo) Create(ctx context.Context, data *approvalV1.Approval
 	return nil
 }
 
-// Update 更新流程 + 级整体替换（单事务）。
+// Update Update a flow and replace its steps as a whole (single transaction).
 func (r *ApprovalFlowRepo) Update(ctx context.Context, data *approvalV1.ApprovalFlow) error {
 	tid, _ := maybeTenantFromViewer(ctx)
 
@@ -275,7 +275,7 @@ func (r *ApprovalFlowRepo) Update(ctx context.Context, data *approvalV1.Approval
 		return approvalV1.ErrorInternalServerError("update approval flow failed")
 	}
 
-	// 级整体替换：删旧插新。
+	// Replace steps as a whole: delete the old ones and insert new ones.
 	if _, err = tx.ApprovalFlowStep.Delete().
 		Where(approvalflowstep.FlowIDEQ(data.GetId())).
 		Exec(ctx); err != nil {
@@ -315,7 +315,7 @@ func (r *ApprovalFlowRepo) replaceStepsTx(
 		}
 		name := st.GetName()
 		if name == "" {
-			name = "第 " + strconv.Itoa(i+1) + " 级"
+			name = "Level " + strconv.Itoa(i+1)
 		}
 		if _, err := tx.ApprovalFlowStep.Create().
 			SetTenantID(tenantID).
@@ -332,9 +332,9 @@ func (r *ApprovalFlowRepo) replaceStepsTx(
 	return nil
 }
 
-// UserIDsByRole 取持有指定角色编码的全部用户 ID（下一级审批通知用）。
+// UserIDsByRole Get all user IDs holding the given role code (for notifying the next approval step).
 func (r *ApprovalFlowRepo) UserIDsByRole(ctx context.Context, roleCode string) ([]uint32, error) {
-	// 同 UserHoldsRole：角色目录走系统视图。
+	// Same as UserHoldsRole: the role catalog uses the system view.
 	roleIDs, err := r.entClient.Client().Role.Query().
 		Where(role.CodeEQ(roleCode)).
 		IDs(appViewer.NewSystemViewerContext(ctx))
@@ -351,7 +351,7 @@ func (r *ApprovalFlowRepo) UserIDsByRole(ctx context.Context, roleCode string) (
 	return ids, nil
 }
 
-// Delete 删除流程 + 级（硬删，连带）。
+// Delete Delete a flow + its steps (hard delete with cascading).
 func (r *ApprovalFlowRepo) Delete(ctx context.Context, id uint32) error {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -377,11 +377,11 @@ func (r *ApprovalFlowRepo) Delete(ctx context.Context, id uint32) error {
 	return nil
 }
 
-// UserHoldsRole 用户是否持有指定角色编码（sys_roles.code 全局目录 ×
-// sys_user_roles 用户分配）。审批级角色校验用。
+// UserHoldsRole Whether a user holds the given role code (sys_roles.code global catalog x
+// sys_user_roles user assignments). Used for validating approver roles at each step.
 func (r *ApprovalFlowRepo) UserHoldsRole(ctx context.Context, userID uint32, roleCode string) (bool, error) {
-	// 角色目录是平台级全局表（tenant_id=0），租户上下文直查会被
-	// TenantPrivacy 过滤成空集——切系统视图（镜像 permission_repo）。
+	// The role catalog is a platform-level global table (tenant_id=0); a direct query in a tenant context would be
+	// filtered by TenantPrivacy into an empty set - switch to the system view (mirroring permission_repo).
 	roleIDs, err := r.entClient.Client().Role.Query().
 		Where(role.CodeEQ(roleCode)).
 		IDs(appViewer.NewSystemViewerContext(ctx))

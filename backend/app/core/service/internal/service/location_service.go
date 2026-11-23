@@ -13,7 +13,7 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// LocationService 库存位置服务（借鉴 Odoo stock.location）。
+// LocationService inventory location service (modeled on Odoo stock.location).
 type LocationService struct {
 	inventoryV1.UnimplementedLocationServiceServer
 

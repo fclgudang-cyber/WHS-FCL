@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<EditorProps>(), {
 
 const emit = defineEmits<EditorEmits>();
 
-// 懒加载编辑器组件
+// Lazy-load editor components
 const TiptapEditor = defineAsyncComponent(
   () => import('./TiptapEditor/index.vue'),
 );
@@ -29,7 +29,7 @@ const PlainTextEditor = defineAsyncComponent(
 );
 const CodeEditor = defineAsyncComponent(() => import('./CodeEditor.vue'));
 
-// 根据编辑器类型确定使用哪个编辑器
+// Choose the editor component based on the editor type
 const currentEditorComponent = computed(() => {
   const type = props.editorType;
 
@@ -56,7 +56,7 @@ const currentEditorComponent = computed(() => {
     }
 
     default: {
-      // 其他未知类型，默认使用 Markdown 编辑器
+      // For other unknown types, default to the Markdown editor
       return MarkdownEditor;
     }
   }
@@ -74,7 +74,7 @@ const handleReady = () => {
   emit('ready');
 };
 
-// 计算当前编辑器的选项
+// Compute the options for the current editor
 const currentOptions = computed(() => {
   const type = props.editorType;
   switch (type) {

@@ -94,7 +94,7 @@ func (r *PermissionGroupRepo) buildPermissionGroupTree(items []*permissionV1.Per
 	var tree []*permissionV1.PermissionGroup
 	for _, item := range items {
 		if item.GetParentId() == parentId {
-			// 递归查找子节点
+			// Recursively find child nodes
 			children := r.buildPermissionGroupTree(items, item.GetId())
 			item.Children = children
 			tree = append(tree, item)
@@ -122,14 +122,14 @@ func (r *PermissionGroupRepo) List(ctx context.Context, req *paginationV1.Paging
 		return nil, permissionV1.ErrorInternalServerError("query permission group list failed")
 	}
 
-	// 转换所有实体为 DTO
+	// Convert all entities to DTOs
 	dtos := make([]*permissionV1.PermissionGroup, 0, len(entities))
 	for _, entity := range entities {
 		dto := r.mapper.ToDTO(entity)
 		dtos = append(dtos, dto)
 	}
 
-	// 构建树形结构
+	// Build the tree structure
 	if treeTravel {
 		dtos = pagination.BuildTree(
 			dtos,
@@ -183,7 +183,7 @@ func (r *PermissionGroupRepo) Get(ctx context.Context, req *permissionV1.GetPerm
 	return dto, err
 }
 
-// Create 创建 Permission
+// Create Create a Permission
 func (r *PermissionGroupRepo) Create(ctx context.Context, req *permissionV1.CreatePermissionGroupRequest) (dto *permissionV1.PermissionGroup, err error) {
 	if req == nil || req.Data == nil {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -226,7 +226,7 @@ func (r *PermissionGroupRepo) Create(ctx context.Context, req *permissionV1.Crea
 	return dto, nil
 }
 
-// BatchCreate 批量创建 Permission
+// BatchCreate Batch-create Permissions
 func (r *PermissionGroupRepo) BatchCreate(ctx context.Context, permissionGroups []*permissionV1.PermissionGroup) (dtos []*permissionV1.PermissionGroup, err error) {
 	if len(permissionGroups) == 0 {
 		return nil, permissionV1.ErrorBadRequest("invalid parameter")
@@ -254,7 +254,7 @@ func (r *PermissionGroupRepo) BatchCreate(ctx context.Context, permissionGroups 
 	return dtos, nil
 }
 
-// newPermissionCreate 创建 Permission Create 构造器
+// newPermissionCreate Create a Permission Create builder
 func (r *PermissionGroupRepo) newPermissionCreate(permissionGroup *permissionV1.PermissionGroup) *ent.PermissionGroupCreate {
 	return r.newPermissionCreateWithBuilder(r.entClient.Client().PermissionGroup.Create(), permissionGroup)
 }
@@ -277,13 +277,13 @@ func (r *PermissionGroupRepo) newPermissionCreateWithBuilder(builder *ent.Permis
 	return builder
 }
 
-// Update 更新 Permission
+// Update Update a Permission
 func (r *PermissionGroupRepo) Update(ctx context.Context, req *permissionV1.UpdatePermissionGroupRequest) error {
 	if req == nil || req.Data == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -299,7 +299,7 @@ func (r *PermissionGroupRepo) Update(ctx context.Context, req *permissionV1.Upda
 	}
 
 	builder := r.entClient.Client().PermissionGroup.UpdateOneID(req.GetId())
-	// 租户作用域：仅更新本租户权限组，避免跨租户改他人数据（按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's permission groups to avoid modifying other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(permissiongroup.TenantIDEQ(tid))
 	}
@@ -315,7 +315,7 @@ func (r *PermissionGroupRepo) Update(ctx context.Context, req *permissionV1.Upda
 				SetNillableParentID(req.Data.ParentId).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -331,7 +331,7 @@ func (r *PermissionGroupRepo) Update(ctx context.Context, req *permissionV1.Upda
 	return nil
 }
 
-// UpdateParentIDs 更新 Permission ParentID
+// UpdateParentIDs Update a Permission's parent IDs
 func (r *PermissionGroupRepo) UpdateParentIDs(ctx context.Context, parentIDs map[uint32]uint32) (err error) {
 	if len(parentIDs) == 0 {
 		return nil
@@ -360,7 +360,7 @@ func (r *PermissionGroupRepo) UpdateParentIDs(ctx context.Context, parentIDs map
 		builder := tx.PermissionGroup.Update().
 			SetParentID(parentID).
 			Where(permissiongroup.IDEQ(permID))
-		// 租户作用域：仅更新本租户权限组的父级，避免跨租户改他人数据（按 hasTenant 条件加）
+		// Tenant scope: only update the current tenant's permission group parents to avoid modifying other tenants' data (added via the hasTenant condition)
 		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 			builder.Where(permissiongroup.TenantIDEQ(tid))
 		}
@@ -374,14 +374,14 @@ func (r *PermissionGroupRepo) UpdateParentIDs(ctx context.Context, parentIDs map
 	return nil
 }
 
-// Delete 删除 Permission
+// Delete Delete a Permission
 func (r *PermissionGroupRepo) Delete(ctx context.Context, req *permissionV1.DeletePermissionGroupRequest) error {
 	if req == nil {
 		return permissionV1.ErrorBadRequest("invalid parameter")
 	}
 
 	builder := r.entClient.Client().PermissionGroup.Delete()
-	// 租户作用域：仅删除本租户权限组，避免跨租户删他人数据（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's permission groups to avoid deleting other tenants' data (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(permissiongroup.TenantIDEQ(tid))
 	}
@@ -397,7 +397,7 @@ func (r *PermissionGroupRepo) Delete(ctx context.Context, req *permissionV1.Dele
 	return nil
 }
 
-// Truncate 清空表数据
+// Truncate Clear table data
 func (r *PermissionGroupRepo) Truncate(ctx context.Context) error {
 	if _, err := r.entClient.Client().PermissionGroup.Delete().Exec(ctx); err != nil {
 		r.log.Errorf("failed to truncate permission group table: %s", err.Error())
@@ -407,7 +407,7 @@ func (r *PermissionGroupRepo) Truncate(ctx context.Context) error {
 	return nil
 }
 
-// TruncateBizGroup 清空业务表数据，保留系统内置数据
+// TruncateBizGroup Clear business table data while preserving built-in system data
 func (r *PermissionGroupRepo) TruncateBizGroup(ctx context.Context) error {
 	builder := r.entClient.Client().PermissionGroup.Delete().
 		Where(

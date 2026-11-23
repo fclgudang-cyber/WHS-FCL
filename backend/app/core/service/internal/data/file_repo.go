@@ -71,8 +71,8 @@ func (r *FileRepo) init() {
 	r.mapper.AppendConverters(r.providerConverter.NewConverterPair())
 }
 
-// formatSize 返回格式化后的文本，例如 "512B", "1.5KB"。
-// 对字节单位返回整数；对其它单位保留最多两位小数并去掉多余的 0。
+// formatSize Return formatted text, e.g. "512B", "1.5KB".
+// Return an integer for byte units; for other units keep at most two decimals and strip trailing zeros.
 func (r *FileRepo) formatSize(size int64) string {
 	if size <= 0 {
 		return "0B"
@@ -164,8 +164,8 @@ func (r *FileRepo) Get(ctx context.Context, req *storageV1.GetFileRequest) (*sto
 
 	builder := r.entClient.Client().File.Query()
 
-	// tenant scope：与 Update/Delete 一致，限定调用者所属租户，
-	// 避免跨租户凭 fileId 取到记录（含 bucket/object key）。
+	// tenant scope: consistent with Update/Delete, restrict to the caller's tenant
+	// to avoid retrieving records (including bucket/object keys) across tenants by fileId.
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 
 	var whereCond []func(s *sql.Selector)
@@ -234,7 +234,7 @@ func (r *FileRepo) Update(ctx context.Context, req *storageV1.UpdateFileRequest)
 		req.Data.SizeFormat = trans.Ptr(r.formatSize(int64(req.Data.GetSize())))
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -272,8 +272,8 @@ func (r *FileRepo) Update(ctx context.Context, req *storageV1.UpdateFileRequest)
 				SetNillableContentHash(req.Data.ContentHash).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
-			// （原代码误用 SetNillableCreatedBy(req.Data.UpdatedBy)，会在更新时覆写原始创建者）
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
+			// (The original code mistakenly used SetNillableCreatedBy(req.Data.UpdatedBy), which overwrote the original creator on update)
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

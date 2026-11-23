@@ -13,23 +13,23 @@ import (
 )
 
 const (
-	// DefaultAdminUserName 系统初始化默认管理员用户名
+	// DefaultAdminUserName default admin username used at system initialization
 	DefaultAdminUserName = "admin"
-	// DefaultAdminPassword 系统初始化默认管理员用户密码
+	// DefaultAdminPassword default admin password used at system initialization
 	DefaultAdminPassword = "admin"
 
-	// DefaultUserPassword 系统初始化默认普通用户密码
+	// DefaultUserPassword default regular user password used at system initialization
 	DefaultUserPassword = "12345678"
 
-	// PlatformTenantID 平台管理员租户ID
+	// PlatformTenantID platform administrator tenant ID
 	PlatformTenantID = uint32(0)
 )
 
-// DefaultPermissionGroups 系统初始化默认权限组数据
+// DefaultPermissionGroups default permission group data used at system initialization
 var DefaultPermissionGroups = []*permissionV1.PermissionGroup{
 	{
 		//Id:        trans.Ptr(uint32(1)),
-		Name:      trans.Ptr("系统管理"),
+		Name:      trans.Ptr("System Management"),
 		Path:      trans.Ptr("/"),
 		Module:    trans.Ptr(SystemPermissionModule),
 		SortOrder: trans.Ptr(uint32(1)),
@@ -38,7 +38,7 @@ var DefaultPermissionGroups = []*permissionV1.PermissionGroup{
 	{
 		//Id:        trans.Ptr(uint32(2)),
 		ParentId:  trans.Ptr(uint32(1)),
-		Name:      trans.Ptr("系统权限"),
+		Name:      trans.Ptr("System Permissions"),
 		Path:      trans.Ptr("/1/2/"),
 		Module:    trans.Ptr(SystemPermissionModule),
 		SortOrder: trans.Ptr(uint32(1)),
@@ -47,7 +47,7 @@ var DefaultPermissionGroups = []*permissionV1.PermissionGroup{
 	{
 		//Id:        trans.Ptr(uint32(3)),
 		ParentId:  trans.Ptr(uint32(1)),
-		Name:      trans.Ptr("租户管理"),
+		Name:      trans.Ptr("Tenant Management"),
 		Path:      trans.Ptr("/1/3/"),
 		Module:    trans.Ptr(SystemPermissionModule),
 		SortOrder: trans.Ptr(uint32(2)),
@@ -56,7 +56,7 @@ var DefaultPermissionGroups = []*permissionV1.PermissionGroup{
 	{
 		//Id:        trans.Ptr(uint32(4)),
 		ParentId:  trans.Ptr(uint32(1)),
-		Name:      trans.Ptr("审计管理"),
+		Name:      trans.Ptr("Audit Management"),
 		Path:      trans.Ptr("/1/4/"),
 		Module:    trans.Ptr(SystemPermissionModule),
 		SortOrder: trans.Ptr(uint32(3)),
@@ -65,7 +65,7 @@ var DefaultPermissionGroups = []*permissionV1.PermissionGroup{
 	{
 		//Id:        trans.Ptr(uint32(5)),
 		ParentId:  trans.Ptr(uint32(1)),
-		Name:      trans.Ptr("安全策略"),
+		Name:      trans.Ptr("Security Policy"),
 		Path:      trans.Ptr("/1/5/"),
 		Module:    trans.Ptr(SystemPermissionModule),
 		SortOrder: trans.Ptr(uint32(4)),
@@ -73,21 +73,21 @@ var DefaultPermissionGroups = []*permissionV1.PermissionGroup{
 	},
 }
 
-// DefaultPermissions 系统初始化默认权限数据
+// DefaultPermissions default permission data used at system initialization
 var DefaultPermissions = []*permissionV1.Permission{
 	{
 		//Id:          trans.Ptr(uint32(1)),
 		GroupId:     trans.Ptr(uint32(2)),
-		Name:        trans.Ptr("访问后台"),
-		Description: trans.Ptr("允许用户访问系统后台管理界面"),
+		Name:        trans.Ptr("Access Backend"),
+		Description: trans.Ptr("Allow users to access the system backend management interface"),
 		Code:        trans.Ptr(SystemAccessBackendPermissionCode),
 		Status:      trans.Ptr(permissionV1.Permission_ON),
 	},
 	{
 		//Id:          trans.Ptr(uint32(2)),
 		GroupId:     trans.Ptr(uint32(2)),
-		Name:        trans.Ptr("平台管理员权限"),
-		Description: trans.Ptr("拥有系统所有功能的操作权限，可管理租户、用户、角色及所有资源"),
+		Name:        trans.Ptr("Platform Administrator Permission"),
+		Description: trans.Ptr("Full system access; can manage tenants, users, roles and all resources"),
 		Code:        trans.Ptr(SystemPlatformAdminPermissionCode),
 		Status:      trans.Ptr(permissionV1.Permission_ON),
 		MenuIds: []uint32{
@@ -119,8 +119,8 @@ var DefaultPermissions = []*permissionV1.Permission{
 	{
 		//Id:          trans.Ptr(uint32(3)),
 		GroupId:     trans.Ptr(uint32(3)),
-		Name:        trans.Ptr("租户管理员权限"),
-		Description: trans.Ptr("拥有租户内所有功能的操作权限，可管理用户、角色及租户内所有资源"),
+		Name:        trans.Ptr("Tenant Administrator Permission"),
+		Description: trans.Ptr("Full in-tenant access; can manage users, roles and all tenant resources"),
 		Code:        trans.Ptr(SystemTenantManagerPermissionCode),
 		Status:      trans.Ptr(permissionV1.Permission_ON),
 		MenuIds: []uint32{
@@ -151,29 +151,29 @@ var DefaultPermissions = []*permissionV1.Permission{
 	{
 		//Id:          trans.Ptr(uint32(4)),
 		GroupId:     trans.Ptr(uint32(3)),
-		Name:        trans.Ptr("管理租户"),
-		Description: trans.Ptr("允许创建/修改/删除租户"),
+		Name:        trans.Ptr("Manage Tenants"),
+		Description: trans.Ptr("Allow creating/updating/deleting tenants"),
 		Code:        trans.Ptr(SystemManageTenantsPermissionCode),
 		Status:      trans.Ptr(permissionV1.Permission_ON),
 	},
 	{
 		//Id:          trans.Ptr(uint32(5)),
 		GroupId:     trans.Ptr(uint32(4)),
-		Name:        trans.Ptr("查看审计日志"),
-		Description: trans.Ptr("允许查看系统操作日志"),
+		Name:        trans.Ptr("View Audit Logs"),
+		Description: trans.Ptr("Allow viewing system operation logs"),
 		Code:        trans.Ptr(SystemAuditLogsPermissionCode),
 		Status:      trans.Ptr(permissionV1.Permission_ON),
 	},
 }
 
-// DefaultRoles 系统初始化默认角色数据
+// DefaultRoles default role data used at system initialization
 var DefaultRoles = []*permissionV1.Role{
 	{
 		//Id:          trans.Ptr(uint32(1)),
 		Name:        trans.Ptr(DefaultPlatformAdminRoleName),
 		Code:        trans.Ptr(PlatformAdminRoleCode),
 		Status:      trans.Ptr(permissionV1.Role_ON),
-		Description: trans.Ptr("拥有系统所有功能的操作权限，可管理租户、用户、角色及所有资源"),
+		Description: trans.Ptr("Full system access; can manage tenants, users, roles and all resources"),
 		IsProtected: trans.Ptr(true),
 		Type:        trans.Ptr(permissionV1.Role_SYSTEM),
 		SortOrder:   trans.Ptr(uint32(1)),
@@ -181,30 +181,30 @@ var DefaultRoles = []*permissionV1.Role{
 	},
 	{
 		//Id:          trans.Ptr(uint32(2)),
-		Name:        trans.Ptr(DefaultTenantManagerRoleName + "模板"),
+		Name:        trans.Ptr(DefaultTenantManagerRoleName + "Template"),
 		Code:        trans.Ptr(TenantAdminTemplateRoleCode),
 		Status:      trans.Ptr(permissionV1.Role_ON),
-		Description: trans.Ptr("租户管理员角色，拥有租户内所有功能的操作权限，可管理用户、角色及租户内所有资源"),
+		Description: trans.Ptr("Tenant administrator role with full in-tenant access; can manage users, roles and all tenant resources"),
 		IsProtected: trans.Ptr(true),
 		Type:        trans.Ptr(permissionV1.Role_TEMPLATE),
 		SortOrder:   trans.Ptr(uint32(2)),
 		Permissions: []uint32{1, 3},
 	},
 	{
-		Name:        trans.Ptr("仓管员"),
+		Name:        trans.Ptr("Warehouse Keeper"),
 		Code:        trans.Ptr("sys:warehouse_keeper"),
 		Status:      trans.Ptr(permissionV1.Role_ON),
-		Description: trans.Ptr("仓储域角色：仓库/库存/流水/商品主数据"),
+		Description: trans.Ptr("Warehouse domain role: warehouses/inventory/movements/product master data"),
 		IsProtected: trans.Ptr(false),
 		Type:        trans.Ptr(permissionV1.Role_TEMPLATE),
 		SortOrder:   trans.Ptr(uint32(10)),
 		Permissions: []uint32{1, 3},
 	},
 	{
-		Name:        trans.Ptr("审批员"),
+		Name:        trans.Ptr("Approver"),
 		Code:        trans.Ptr("sys:approver"),
 		Status:      trans.Ptr(permissionV1.Role_ON),
-		Description: trans.Ptr("审批域角色：审批中心"),
+		Description: trans.Ptr("Approval domain role: Approval Center"),
 		IsProtected: trans.Ptr(false),
 		Type:        trans.Ptr(permissionV1.Role_TEMPLATE),
 		SortOrder:   trans.Ptr(uint32(13)),
@@ -212,7 +212,7 @@ var DefaultRoles = []*permissionV1.Role{
 	},
 }
 
-// DefaultRoleMetadata 系统初始化默认角色元数据
+// DefaultRoleMetadata default role metadata used at system initialization
 var DefaultRoleMetadata = []*permissionV1.RoleMetadata{
 	{
 		//Id:              trans.Ptr(uint32(1)),
@@ -233,20 +233,20 @@ var DefaultRoleMetadata = []*permissionV1.RoleMetadata{
 	},
 }
 
-// DefaultUsers 系统初始化默认用户数据
+// DefaultUsers default user data used at system initialization
 var DefaultUsers = []*identityV1.User{
 	{
 		//Id:       trans.Ptr(uint32(1)),
 		TenantId: trans.Ptr(uint32(0)),
 		Username: trans.Ptr(DefaultAdminUserName),
-		Realname: trans.Ptr("喵个咪"),
-		Nickname: trans.Ptr("鹳狸猿"),
-		Region:   trans.Ptr("中国"),
+		Realname: trans.Ptr("Miaomi"),
+		Nickname: trans.Ptr("Guoguan Yuan"),
+		Region:   trans.Ptr("China"),
 		Email:    trans.Ptr("admin@gmail.com"),
 	},
 }
 
-// DefaultUserCredentials 系统初始化默认用户凭证数据
+// DefaultUserCredentials default user credential data used at system initialization
 var DefaultUserCredentials = []*authenticationV1.UserCredential{
 	{
 		UserId:         trans.Ptr(uint32(1)),
@@ -260,7 +260,7 @@ var DefaultUserCredentials = []*authenticationV1.UserCredential{
 	},
 }
 
-// DefaultUserRoles 系统初始化默认用户角色关系数据
+// DefaultUserRoles default user-role relationship data used at system initialization
 var DefaultUserRoles = []*permissionV1.UserRole{
 	{
 		UserId:    trans.Ptr(uint32(1)),
@@ -271,7 +271,7 @@ var DefaultUserRoles = []*permissionV1.UserRole{
 	},
 }
 
-// DefaultMemberships 系统初始化默认用户成员关系数据
+// DefaultMemberships default user membership data used at system initialization
 var DefaultMemberships = []*identityV1.Membership{
 	{
 		UserId:    trans.Ptr(uint32(1)),
@@ -282,19 +282,17 @@ var DefaultMemberships = []*identityV1.Membership{
 	},
 }
 
-// DefaultLanguages 系统初始化默认语言数据
+// DefaultLanguages default language data used at system initialization
 var DefaultLanguages = []*dictV1.Language{
-	{LanguageCode: trans.Ptr("zh-CN"), LanguageName: trans.Ptr("中文（简体）"), NativeName: trans.Ptr("简体中文"), IsDefault: trans.Ptr(true), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(0)},
-	{LanguageCode: trans.Ptr("zh-TW"), LanguageName: trans.Ptr("中文（繁体）"), NativeName: trans.Ptr("繁體中文"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
-	{LanguageCode: trans.Ptr("en-US"), LanguageName: trans.Ptr("英语"), NativeName: trans.Ptr("English"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(1)},
-	{LanguageCode: trans.Ptr("id-ID"), LanguageName: trans.Ptr("印尼语"), NativeName: trans.Ptr("Bahasa Indonesia"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(2)},
-	{LanguageCode: trans.Ptr("ja-JP"), LanguageName: trans.Ptr("日语"), NativeName: trans.Ptr("日本語"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
-	{LanguageCode: trans.Ptr("ko-KR"), LanguageName: trans.Ptr("韩语"), NativeName: trans.Ptr("한국어"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
-	{LanguageCode: trans.Ptr("es-ES"), LanguageName: trans.Ptr("西班牙语"), NativeName: trans.Ptr("Español"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
-	{LanguageCode: trans.Ptr("fr-FR"), LanguageName: trans.Ptr("法语"), NativeName: trans.Ptr("Français"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
+	{LanguageCode: trans.Ptr("en-US"), LanguageName: trans.Ptr("English"), NativeName: trans.Ptr("English"), IsDefault: trans.Ptr(true), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(0)},
+	{LanguageCode: trans.Ptr("id-ID"), LanguageName: trans.Ptr("Indonesian"), NativeName: trans.Ptr("Bahasa Indonesia"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(2)},
+	{LanguageCode: trans.Ptr("ja-JP"), LanguageName: trans.Ptr("Japanese"), NativeName: trans.Ptr("Japanese"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
+	{LanguageCode: trans.Ptr("ko-KR"), LanguageName: trans.Ptr("Korean"), NativeName: trans.Ptr("한국어"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
+	{LanguageCode: trans.Ptr("es-ES"), LanguageName: trans.Ptr("Spanish"), NativeName: trans.Ptr("Español"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
+	{LanguageCode: trans.Ptr("fr-FR"), LanguageName: trans.Ptr("French"), NativeName: trans.Ptr("Français"), IsDefault: trans.Ptr(false), IsEnabled: trans.Ptr(true), SortOrder: trans.Uint32(100)},
 }
 
-// DefaultMenus 系统初始化默认菜单数据
+// DefaultMenus default menu data used at system initialization
 var DefaultMenus = []*permissionV1.Menu{
 	{
 		Id:        trans.Ptr(uint32(1)),
@@ -808,7 +806,7 @@ var DefaultMenus = []*permissionV1.Menu{
 	},
 }
 
-// DefaultAccount 默认会计科目（平台标准目录，AccountingService 启动种子）。
+// DefaultAccount default chart of accounts (platform standard catalog, seeded at AccountingService startup).
 type DefaultAccount struct {
 	Code             string
 	Name             string
@@ -817,32 +815,32 @@ type DefaultAccount struct {
 }
 
 var DefaultAccounts = []DefaultAccount{
-	{Code: "1001", Name: "库存现金", Category: "ASSET", BalanceDirection: "DEBIT"},
-	{Code: "1002", Name: "银行存款", Category: "ASSET", BalanceDirection: "DEBIT"},
-	{Code: "1122", Name: "应收账款", Category: "ASSET", BalanceDirection: "DEBIT"},
-	{Code: "1405", Name: "库存商品", Category: "ASSET", BalanceDirection: "DEBIT"},
-	{Code: "1901", Name: "待处理财产损溢", Category: "ASSET", BalanceDirection: "DEBIT"},
-	{Code: "2202", Name: "应付账款", Category: "LIABILITY", BalanceDirection: "CREDIT"},
-	{Code: "4001", Name: "实收资本", Category: "EQUITY", BalanceDirection: "CREDIT"},
-	{Code: "6001", Name: "主营业务收入", Category: "REVENUE", BalanceDirection: "CREDIT"},
-	{Code: "6401", Name: "主营业务成本", Category: "EXPENSE", BalanceDirection: "DEBIT"},
+	{Code: "1001", Name: "Cash on Hand", Category: "ASSET", BalanceDirection: "DEBIT"},
+	{Code: "1002", Name: "Bank Deposits", Category: "ASSET", BalanceDirection: "DEBIT"},
+	{Code: "1122", Name: "Accounts Receivable", Category: "ASSET", BalanceDirection: "DEBIT"},
+	{Code: "1405", Name: "Inventory Goods", Category: "ASSET", BalanceDirection: "DEBIT"},
+	{Code: "1901", Name: "Pending Property Gains/Losses", Category: "ASSET", BalanceDirection: "DEBIT"},
+	{Code: "2202", Name: "Accounts Payable", Category: "LIABILITY", BalanceDirection: "CREDIT"},
+	{Code: "4001", Name: "Paid-in Capital", Category: "EQUITY", BalanceDirection: "CREDIT"},
+	{Code: "6001", Name: "Main Business Revenue", Category: "REVENUE", BalanceDirection: "CREDIT"},
+	{Code: "6401", Name: "Main Business Cost", Category: "EXPENSE", BalanceDirection: "DEBIT"},
 }
 
 // ==============================
-// 演示数据（自助注册租户引导，可直接改用）
+// Demo data (for self-service tenant onboarding; can be used as-is)
 // ==============================
 
-// DemoProduct 演示商品。
+// DemoProduct demo product.
 type DemoProduct struct {
 	Code, Name, Spec, Unit string
 }
 
-// DemoProducts 演示商品目录（五金/文具小商贸场景）。
+// DemoProducts demo product catalog (hardware/stationery small trading scenario).
 var DemoProducts = []DemoProduct{
-	{Code: "SKU-1001", Name: "M8不锈钢内六角螺栓", Spec: "M8×30mm", Unit: "个"},
-	{Code: "SKU-1002", Name: "十字槽沉头自攻螺钉", Spec: "ST3.5×25mm", Unit: "盒"},
-	{Code: "SKU-1003", Name: "丁腈手套", Spec: "L码/100只", Unit: "盒"},
-	{Code: "SKU-1004", Name: "A4复印纸", Spec: "70g/500张", Unit: "包"},
-	{Code: "SKU-1005", Name: "透明胶带", Spec: "48mm×100m", Unit: "卷"},
+	{Code: "SKU-1001", Name: "M8 Stainless Steel Hex Socket Bolt", Spec: "M8×30mm", Unit: "pcs"},
+	{Code: "SKU-1002", Name: "Countersunk Self-tapping Screw", Spec: "ST3.5×25mm", Unit: "box"},
+	{Code: "SKU-1003", Name: "Nitrile Gloves", Spec: "L size / 100 pcs", Unit: "box"},
+	{Code: "SKU-1004", Name: "A4 Copy Paper", Spec: "70g / 500 sheets", Unit: "pack"},
+	{Code: "SKU-1005", Name: "Transparent Tape", Spec: "48mm×100m", Unit: "roll"},
 }
 

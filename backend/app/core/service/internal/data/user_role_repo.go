@@ -36,8 +36,8 @@ func NewUserRoleRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent.C
 	}
 }
 
-// AssignRolesToUser 在独立事务中为用户分配角色（替换旧关联）。
-// 用于 RoleService.AssignRolesToUser RPC，无需调用方提供事务。
+// AssignRolesToUser assign roles to a user in a separate transaction (replaces old associations).
+// used by the RoleService.AssignRolesToUser RPC; the caller does not need to provide a transaction.
 func (r *UserRoleRepo) AssignRolesToUser(ctx context.Context, userID uint32, datas []*permissionV1.UserRole) error {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -60,7 +60,7 @@ func (r *UserRoleRepo) AssignRolesToUser(ctx context.Context, userID uint32, dat
 	return r.AssignUserRoles(ctx, tx, userID, datas)
 }
 
-// CleanRelationsByUserID 删除会员的所有角色关联
+// CleanRelationsByUserID delete all role associations of a member
 func (r *UserRoleRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx, userID uint32) error {
 	if userID == 0 {
 		return nil
@@ -77,7 +77,7 @@ func (r *UserRoleRepo) CleanRelationsByUserID(ctx context.Context, tx *ent.Tx, u
 	return nil
 }
 
-// CleanRelationsByUserIDs 删除多个会员的所有角色关联
+// CleanRelationsByUserIDs delete all role associations of multiple members
 func (r *UserRoleRepo) CleanRelationsByUserIDs(ctx context.Context, tx *ent.Tx, userIDs []uint32) error {
 	if len(userIDs) == 0 {
 		return nil
@@ -94,7 +94,7 @@ func (r *UserRoleRepo) CleanRelationsByUserIDs(ctx context.Context, tx *ent.Tx, 
 	return nil
 }
 
-// CleanRelationsByRoleID 删除角色的所有用户关联
+// CleanRelationsByRoleID delete all user associations of a role
 func (r *UserRoleRepo) CleanRelationsByRoleID(ctx context.Context, tx *ent.Tx, roleID uint32) error {
 	if roleID == 0 {
 		return nil
@@ -111,7 +111,7 @@ func (r *UserRoleRepo) CleanRelationsByRoleID(ctx context.Context, tx *ent.Tx, r
 	return nil
 }
 
-// CleanRelationsByRoleIDs 删除多个角色的所有用户关联
+// CleanRelationsByRoleIDs delete all user associations of multiple roles
 func (r *UserRoleRepo) CleanRelationsByRoleIDs(ctx context.Context, tx *ent.Tx, roleIDs []uint32) error {
 	if len(roleIDs) == 0 {
 		return nil
@@ -128,13 +128,13 @@ func (r *UserRoleRepo) CleanRelationsByRoleIDs(ctx context.Context, tx *ent.Tx, 
 	return nil
 }
 
-// RemoveRolesFromUser 从用户移除角色
+// RemoveRolesFromUser remove roles from a user
 func (r *UserRoleRepo) RemoveRolesFromUser(ctx context.Context, userID uint32, roleIDs []uint32) error {
 	if len(roleIDs) == 0 || userID == 0 {
 		return nil
 	}
 
-	// 租户作用域：仅删除本租户的 user_role 关联，避免跨租户剥权
+	// tenant scope: only delete this tenant's user_role associations, to avoid stripping privileges across tenants
 	preds := []predicate.UserRole{
 		userrole.UserIDEQ(userID),
 		userrole.RoleIDIn(roleIDs...),
@@ -153,7 +153,7 @@ func (r *UserRoleRepo) RemoveRolesFromUser(ctx context.Context, userID uint32, r
 	return nil
 }
 
-// AssignUserRole 分配角色
+// AssignUserRole assign a role
 func (r *UserRoleRepo) AssignUserRole(ctx context.Context, tx *ent.Tx, data *permissionV1.UserRole) error {
 	if data == nil {
 		return nil
@@ -182,7 +182,7 @@ func (r *UserRoleRepo) AssignUserRole(ctx context.Context, tx *ent.Tx, data *per
 	return nil
 }
 
-// AssignUserRoles 分配角色
+// AssignUserRoles assign roles
 func (r *UserRoleRepo) AssignUserRoles(ctx context.Context, tx *ent.Tx, userID uint32, datas []*permissionV1.UserRole) error {
 	if len(datas) == 0 || userID == 0 {
 		return nil
@@ -190,7 +190,7 @@ func (r *UserRoleRepo) AssignUserRoles(ctx context.Context, tx *ent.Tx, userID u
 
 	var err error
 
-	// 删除该用户的所有旧关联
+	// delete all old associations of the user
 	if err = r.CleanRelationsByUserID(ctx, tx, userID); err != nil {
 		return permissionV1.ErrorInternalServerError("clean old user roles failed")
 	}
@@ -228,7 +228,7 @@ func (r *UserRoleRepo) AssignUserRoles(ctx context.Context, tx *ent.Tx, userID u
 	return nil
 }
 
-// ListRoleIDs 获取用户关联的角色ID列表
+// ListRoleIDs get a user's role IDs
 func (r *UserRoleRepo) ListRoleIDs(ctx context.Context, userID uint32, excludeExpired bool) ([]uint32, error) {
 	if userID == 0 {
 		return []uint32{}, nil
@@ -263,7 +263,7 @@ func (r *UserRoleRepo) ListRoleIDs(ctx context.Context, userID uint32, excludeEx
 	return ids, nil
 }
 
-// ListByUserID 获取指定用户的全部 UserRole 绑定记录（含元数据）。
+// ListByUserID get all UserRole binding records for a user (including metadata).
 func (r *UserRoleRepo) ListByUserID(ctx context.Context, userID uint32, includeExpired bool) ([]*permissionV1.UserRole, error) {
 	if userID == 0 {
 		return nil, nil
@@ -295,7 +295,7 @@ func (r *UserRoleRepo) ListByUserID(ctx context.Context, userID uint32, includeE
 	return dtos, nil
 }
 
-// ListUserIDs 获取角色关联的用户ID列表
+// ListUserIDs get the user IDs associated with a role
 func (r *UserRoleRepo) ListUserIDs(ctx context.Context, roleID uint32, excludeExpired bool) ([]uint32, error) {
 	if roleID == 0 {
 		return []uint32{}, nil
@@ -330,7 +330,7 @@ func (r *UserRoleRepo) ListUserIDs(ctx context.Context, roleID uint32, excludeEx
 	return ids, nil
 }
 
-// ListUserIDsByRoleIDs 获取多个角色关联的用户ID列表
+// ListUserIDsByRoleIDs get the user IDs associated with multiple roles
 func (r *UserRoleRepo) ListUserIDsByRoleIDs(ctx context.Context, roleIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	if len(roleIDs) == 0 {
 		return nil, nil

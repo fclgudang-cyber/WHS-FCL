@@ -68,7 +68,7 @@ async function handleReset(e: Event) {
   const props = unref(rootProps);
 
   const values = toRaw(form.values);
-  // 清理时间字段
+  // Clear the time fields
   props.fieldMappingTime &&
     props.fieldMappingTime.forEach(([_, [startTimeKey, endTimeKey]]) => {
       delete values[startTimeKey];
@@ -143,7 +143,7 @@ defineExpose({
     :style="queryFormStyle"
   >
     <template v-if="rootProps.actionButtonsReverse">
-      <!-- 提交按钮前 -->
+      <!-- Before the submit button -->
       <slot name="submit-before"></slot>
 
       <component
@@ -158,7 +158,7 @@ defineExpose({
       </component>
     </template>
 
-    <!-- 重置按钮前 -->
+    <!-- Before the reset button -->
     <slot name="reset-before"></slot>
 
     <component
@@ -173,7 +173,7 @@ defineExpose({
     </component>
 
     <template v-if="!rootProps.actionButtonsReverse">
-      <!-- 提交按钮前 -->
+      <!-- Before the submit button -->
       <slot name="submit-before"></slot>
 
       <component
@@ -188,7 +188,7 @@ defineExpose({
       </component>
     </template>
 
-    <!-- 展开按钮前 -->
+    <!-- Before the expand button -->
     <slot name="expand-before"></slot>
 
     <VbenExpandableArrow
@@ -199,7 +199,7 @@ defineExpose({
       <span>{{ collapsed ? $t('expand') : $t('collapse') }}</span>
     </VbenExpandableArrow>
 
-    <!-- 展开按钮后 -->
+    <!-- After the expand button -->
     <slot name="expand-after"></slot>
   </div>
 </template>

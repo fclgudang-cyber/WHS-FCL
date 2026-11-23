@@ -24,9 +24,9 @@ import (
 	purchaseV1 "github.com/Mikdad-Force/Ghost/api/gen/go/purchase/service/v1"
 )
 
-// PurchaseRepo 到货通知单仓储：单据 CRUD + 收货/上架的事务内原子数量操作。
-// 防超收/防超上架依赖数据库行级条件更新（UPDATE ... WHERE 余量足够），
-// 并发下由受影响行数判定成败，无检查-写入竞态窗口。
+// PurchaseRepo Receipt note repository: document CRUD + transactional atomic quantity operations for receiving/putaway.
+// Preventing over-receipt/over-putaway relies on row-level conditional updates in the database (UPDATE ... WHERE sufficient remaining quantity),
+// with success determined by the affected row count under concurrency, leaving no check-then-write race window.
 type PurchaseRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -77,9 +77,9 @@ func (r *PurchaseRepo) init() {
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
 }
 
-// purchaseStatusToProto ent 状态 → proto 状态。两侧枚举字符串不同（ent 存
-// "DRAFT"，proto 为 "PURCHASE_DRAFT"——NamedValues 与 proto value 前缀差异），
-// 不能走通用 EnumTypeConverter（valueMap 按 proto 值建，查 ent 值必 miss）。
+// purchaseStatusToProto ent status -> proto status. The enum strings differ on the two sides (ent stores
+// "DRAFT", proto has "PURCHASE_DRAFT" - a prefix difference between NamedValues and proto values),
+// so the generic EnumTypeConverter cannot be used (valueMap is keyed by proto values, so looking up ent values always misses).
 func purchaseStatusToProto(s purchase.Status) *purchaseV1.PurchaseStatus {
 	switch s {
 	case purchase.StatusDraft:
@@ -196,9 +196,9 @@ func (r *PurchaseRepo) GetByNumber(ctx context.Context, number string) (dto *pur
 	return dto, nil
 }
 
-// backfillStatus 回填单据状态/审计字段：ent 的 Nillable 字段是指针类型，
-// CopierMapper 注册的值类型枚举转换 pair 匹配不到指针字段，status 会被
-// 静默丢弃——这里按 id 从 ent 批量取回补上（List/Get/Create/Update 统一走此路径）。
+// backfillStatus Backfill document status/audit fields: ent's Nillable fields are pointer types,
+// and the value-type enum conversion pairs registered with CopierMapper don't match pointer fields, so status is silently
+// dropped - here we batch-fetch them from ent by id to backfill (List/Get/Create/Update all go through this path).
 func (r *PurchaseRepo) backfillStatus(ctx context.Context, items []*purchaseV1.Purchase) {
 	if len(items) == 0 {
 		return
@@ -236,7 +236,7 @@ func (r *PurchaseRepo) backfillStatus(ctx context.Context, items []*purchaseV1.P
 	}
 }
 
-// attachLines 批量装配明细（按 purchase_id 一次查询，按单分组回填）。
+// attachLines Batch-assemble lines (one query by purchase_id, grouped backfill per document).
 func (r *PurchaseRepo) attachLines(ctx context.Context, items []*purchaseV1.Purchase) error {
 	if len(items) == 0 {
 		return nil
@@ -301,8 +301,8 @@ func (r *PurchaseRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
 	return exist, nil
 }
 
-// Create 创建到货通知单（草稿）+ 嵌套明细（单事务）。
-// 单号服务端生成（Purchase + 毫秒时间戳），忽略客户端传入值。
+// Create Create a receipt note (draft) + nested lines (single transaction).
+// Order number generated server-side (Purchase + millisecond timestamp); ignore the client-provided value.
 func (r *PurchaseRepo) Create(ctx context.Context, req *purchaseV1.CreatePurchaseRequest) (_ *purchaseV1.Purchase, err error) {
 	if req == nil || req.Data == nil {
 		return nil, purchaseV1.ErrorBadRequest("invalid parameter")
@@ -353,7 +353,7 @@ func (r *PurchaseRepo) Create(ctx context.Context, req *purchaseV1.CreatePurchas
 	return dto, nil
 }
 
-// createLines 批量创建明细。
+// createLines Batch-create order lines.
 func (r *PurchaseRepo) createLines(ctx context.Context, tx *ent.Tx, purchaseID uint32, tenantID uint32, lines []*purchaseV1.PurchaseLine, createdBy *uint32) error {
 	if len(lines) == 0 {
 		return purchaseV1.ErrorBadRequest("purchase lines are required")
@@ -391,7 +391,7 @@ func (r *PurchaseRepo) createLines(ctx context.Context, tx *ent.Tx, purchaseID u
 	return nil
 }
 
-// Update 更新单据头 + 整体替换明细（仅草稿；状态机校验在服务层）。
+// Update Update the document header + replace lines as a whole (draft only; state machine validation in the service layer).
 func (r *PurchaseRepo) Update(ctx context.Context, req *purchaseV1.UpdatePurchaseRequest) (result *purchaseV1.Purchase, err error) {
 	if req == nil || req.Data == nil {
 		return nil, purchaseV1.ErrorBadRequest("invalid parameter")
@@ -418,7 +418,7 @@ func (r *PurchaseRepo) Update(ctx context.Context, req *purchaseV1.UpdatePurchas
 				SetNillableRemark(req.Data.Remark).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -431,7 +431,7 @@ func (r *PurchaseRepo) Update(ctx context.Context, req *purchaseV1.UpdatePurchas
 		return nil, err
 	}
 
-	// 明细整体替换（仅草稿；调用方保证）。单事务内先删后建。
+	// Replace lines as a whole (draft only; guaranteed by caller). Delete then create within a single transaction.
 	if req.Data.Lines != nil {
 		tx, terr := r.entClient.Client().Tx(ctx)
 		if terr != nil {
@@ -466,7 +466,7 @@ func (r *PurchaseRepo) Delete(ctx context.Context, req *purchaseV1.DeletePurchas
 
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 
-	// 级联删除明细
+	// Cascadingly delete lines
 	lineDel := r.entClient.Client().PurchaseLine.Delete().
 		Where(purchaseline.PurchaseIDEQ(req.GetId()))
 	if hasTenant {
@@ -495,9 +495,9 @@ func (r *PurchaseRepo) Delete(ctx context.Context, req *purchaseV1.DeletePurchas
 	return nil
 }
 
-// ═══════════════════════ 收货/上架事务操作 ═══════════════════════
+// ======================= Receipt/Putaway Transaction Operations =======================
 
-// GetWithLinesTx 事务内取单据 + 明细（收货/上架主流程用）。
+// GetWithLinesTx Get a document + its lines within a transaction (for the receiving/putaway main flow).
 func (r *PurchaseRepo) GetWithLinesTx(ctx context.Context, tx *ent.Tx, id uint32) (*ent.Purchase, []*ent.PurchaseLine, error) {
 	client := r.entClient.Client()
 	if tx != nil {
@@ -527,7 +527,7 @@ func (r *PurchaseRepo) GetWithLinesTx(ctx context.Context, tx *ent.Tx, id uint32
 	return t, lines, nil
 }
 
-// attachLinesTx 事务内装配明细（Create 主流程用，读未提交数据）。
+// attachLinesTx Assemble lines within a transaction (for the Create main flow, reads uncommitted data).
 func (r *PurchaseRepo) attachLinesTx(ctx context.Context, tx *ent.Tx, items []*purchaseV1.Purchase) error {
 	if len(items) == 0 {
 		return nil
@@ -559,8 +559,8 @@ func (r *PurchaseRepo) attachLinesTx(ctx context.Context, tx *ent.Tx, items []*p
 	return nil
 }
 
-// TransitionStatusTx 状态机流转（服务端条件更新：仅 from 态可迁 to 态，
-// 并发下 0 行命中即冲突）。
+// TransitionStatusTx State machine transition (server-side conditional update: only from-state can transition to to-state,
+// zero rows matched under concurrency means a conflict).
 func (r *PurchaseRepo) TransitionStatusTx(ctx context.Context, tx *ent.Tx, id uint32, from, to purchase.Status) error {
 	n, err := tx.Purchase.Update().
 		Where(
@@ -580,9 +580,9 @@ func (r *PurchaseRepo) TransitionStatusTx(ctx context.Context, tx *ent.Tx, id ui
 	return nil
 }
 
-// ApplyReceivedQtyTx 原子累加收货数：仅当 累计收货 + delta ≤ 预期 时生效
-// （防超收，行级条件更新）。同时回写质检状态、批次与效期（最近一次收货口径）。
-// 0 行命中返回 CONFLICT。
+// ApplyReceivedQtyTx Atomically increment the received quantity: only takes effect when cumulative received + delta <= expected
+// (row-level conditional update to prevent over-receipt). Also writes back QC status, lot, and expiry (based on the latest receipt).
+// Zero rows matched returns CONFLICT.
 func (r *PurchaseRepo) ApplyReceivedQtyTx(ctx context.Context, tx *ent.Tx, lineID uint32, delta int64, qc purchaseline.QcStatus, lotName *string, expiry *time.Time) error {
 	guard := func(s *sql.Selector) {
 		// received + delta ≤ expected
@@ -617,7 +617,7 @@ func (r *PurchaseRepo) ApplyReceivedQtyTx(ctx context.Context, tx *ent.Tx, lineI
 	return nil
 }
 
-// ApplyPutawayQtyTx 原子累加上架数：仅当质检通过且 累计上架 + delta ≤ 已收 时生效。
+// ApplyPutawayQtyTx Atomically increment the putaway quantity: only takes effect when QC passed and cumulative putaway + delta <= received.
 func (r *PurchaseRepo) ApplyPutawayQtyTx(ctx context.Context, tx *ent.Tx, lineID uint32, delta int64) error {
 	guard := func(s *sql.Selector) {
 		// putaway + delta ≤ received
@@ -645,7 +645,7 @@ func (r *PurchaseRepo) ApplyPutawayQtyTx(ctx context.Context, tx *ent.Tx, lineID
 	return nil
 }
 
-// BeginTx 开启事务。
+// BeginTx Start a transaction.
 func (r *PurchaseRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -655,7 +655,7 @@ func (r *PurchaseRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
 	return tx, nil
 }
 
-// FinishTx 提交/回滚事务（err 非 nil 回滚）。
+// FinishTx Commit/roll back the transaction (roll back when err is non-nil).
 func (r *PurchaseRepo) FinishTx(tx *ent.Tx, err error) {
 	if tx == nil {
 		return

@@ -23,11 +23,11 @@ import (
 	"github.com/tx7do/go-crud/viewer"
 )
 
-// FileTransferService 是 core 端的文件传输服务实现。
-// 注意：该服务当前未在 grpc_server.go 中注册（仍是死代码），
-// 实际生效的上传链路在 admin/app 端 FileTransferService（已正确使用
-// auth.FromContext）。若日后在此启用，须参照 admin/app 端为 DownloadFile
-// 补做 fileId 归属校验，并禁用裸 StorageObject/DownloadUrl selector。
+// FileTransferService is the core-side file transfer service implementation.
+// Note: this service is not registered in grpc_server.go (still dead code),
+// the actually active upload path is the admin/app-side FileTransferService (which correctly uses
+// auth.FromContext). If enabled here later, follow the admin/app side and add fileId ownership checks for DownloadFile
+// add fileId ownership checks and disable the raw StorageObject/DownloadUrl selectors.
 type FileTransferService struct {
 	storageV1.UnimplementedFileTransferServiceServer
 
@@ -54,16 +54,16 @@ func parseKey(key string) (folder, filename, ext string) {
 		return "", "", ""
 	}
 
-	// 统一去除前导斜杠，但保留中间路径
+	// uniformly strip leading slashes but keep the middle path
 	key = strings.TrimPrefix(key, "/")
 
-	// 如果以 '/' 结尾，则视为目录
+	// if it ends with '/', treat it as a directory
 	if strings.HasSuffix(key, "/") {
 		f := strings.TrimSuffix(key, "/")
 		return f, "", ""
 	}
 
-	// 目录部分
+	// directory part
 	dir := path.Dir(key)
 	if dir == "." {
 		dir = ""
@@ -71,15 +71,15 @@ func parseKey(key string) (folder, filename, ext string) {
 
 	base := path.Base(key)
 
-	// 处理点文件（如 .env）：当且仅当只有一个前导点且没有其他点，视为无扩展名
+	// handle dotfiles (e.g. .env): treat as no extension if and only if there is a single leading dot and no other dots
 	if strings.HasPrefix(base, ".") && strings.Count(base, ".") == 1 {
 		return dir, base, ""
 	}
 
-	// 查找最后一个点作为扩展名分隔（点在开头不算）
+	// find the last dot as the extension separator (a leading dot does not count)
 	idx := strings.LastIndex(base, ".")
 	if idx <= 0 {
-		// 无扩展名或点在首位（已处理首位点情况）
+		// no extension, or the dot is at the start (leading-dot case already handled)
 		return dir, base, ""
 	}
 
@@ -89,7 +89,7 @@ func parseKey(key string) (folder, filename, ext string) {
 	return dir, name, ext
 }
 
-// recordFile 记录文件元数据到数据库
+// recordFile record file metadata to the database
 func (s *FileTransferService) recordFile(
 	ctx context.Context,
 	tenantID, userID uint32,
@@ -121,14 +121,14 @@ func (s *FileTransferService) recordFile(
 	return nil
 }
 
-// directUploadFile 直接上传文件
+// directUploadFile upload a file directly
 func (s *FileTransferService) directUploadFile(ctx context.Context, req *storageV1.UploadFileRequest) (*storageV1.UploadFileResponse, error) {
 	if req == nil || req.StorageObject == nil {
 		return nil, storageV1.ErrorUploadFailed("unknown storageObject")
 	}
 
-	// 流式上传：reader 由 handler 通过 context 注入。该服务当前未注册，
-	// 此处 reader 恒为 nil，保持与 admin/app 端一致的签名以便日后启用。
+	// Streaming upload: the reader is injected by the handler via context. This service is currently not registered,
+	// here reader is always nil, keeping the signature consistent with the admin/app side for future enabling.
 	reader, objectSize := oss.UploadReaderFromContext(ctx)
 	if reader == nil || objectSize <= 0 {
 		return nil, storageV1.ErrorUploadFailed("unknown fileData")
@@ -168,8 +168,8 @@ func (s *FileTransferService) directUploadFile(ctx context.Context, req *storage
 		return nil, err
 	}
 
-	// 从 viewer 取操作者身份，而非信任请求体里的 tenantId/userId。
-	// 与 file_repo.go Update/Delete 的取值范式一致。
+	// take the operator identity from the viewer rather than trusting tenantId/userId in the request body.
+	// consistent with the value pattern in file_repo.go Update/Delete.
 	uid, hasUser := viewerUserIDFromContext(ctx)
 	tid := uint32(0)
 	hasTenant := false
@@ -194,18 +194,18 @@ func (s *FileTransferService) directUploadFile(ctx context.Context, req *storage
 	}, nil
 }
 
-// presignedUploadFile 预签名上传文件
+// presignedUploadFile upload a file via presigned URL
 func (s *FileTransferService) presignedUploadFile(ctx context.Context, req *storageV1.UploadFileRequest) (*storageV1.UploadFileResponse, error) {
-	// 预签名上传路径已禁用：该路径无法在服务端可靠记录文件元数据
-	// （sourceFileName/tenantId/userId/sha256 无法从 MinIO 事件通知获得，
-	// 且 x-amz-meta-* 客户端可伪造）。当前业务上传统一走 directUploadFile
-	// （服务端中转，已正确落库）。待有预签名直传刚需时，需引入
-	// MinIO 事件通知 + 待确认表 + 回调端点 + 定时清理的完整闭环。
+	// The presigned upload path is disabled: it cannot reliably record file metadata server-side
+	// (sourceFileName/tenantId/userId/sha256 cannot be obtained from MinIO event notifications,
+	// and x-amz-meta-* can be forged by clients). All current uploads go through directUploadFile
+	// (server-side relay, correctly persisted). When presigned direct upload becomes a real requirement, a full loop of
+	// a complete loop of MinIO event notifications + a pending-confirmation table + callback endpoint + periodic cleanup.
 	_ = req
 	return nil, storageV1.ErrorUploadFailed("presigned upload is not implemented, use direct upload instead")
 }
 
-// UploadFile 上传文件
+// UploadFile upload a file
 func (s *FileTransferService) UploadFile(ctx context.Context, req *storageV1.UploadFileRequest) (*storageV1.UploadFileResponse, error) {
 	if req == nil {
 		return nil, storageV1.ErrorUploadFailed("invalid request")
@@ -222,7 +222,7 @@ func (s *FileTransferService) UploadFile(ctx context.Context, req *storageV1.Upl
 	}
 }
 
-// downloadFileFromURL 从指定的 URL 下载文件内容
+// downloadFileFromURL download file content from a given URL
 func (s *FileTransferService) downloadFileFromURL(ctx context.Context, downloadUrl string) (*storageV1.DownloadFileResponse, error) {
 	parsedURL, err := netutil.ValidateURL(downloadUrl)
 	if err != nil {
@@ -257,7 +257,7 @@ func (s *FileTransferService) downloadFileFromURL(ctx context.Context, downloadU
 	}, nil
 }
 
-// DownloadFile 下载文件
+// DownloadFile download a file
 func (s *FileTransferService) DownloadFile(ctx context.Context, req *storageV1.DownloadFileRequest) (*storageV1.DownloadFileResponse, error) {
 	if req == nil {
 		return nil, storageV1.ErrorDownloadFailed("invalid request")

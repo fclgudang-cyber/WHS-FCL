@@ -40,21 +40,21 @@ interface HttpResponse {
 }
 
 /**
- * 请求客户端回调接口
- * 由应用层（bootstrap）注入具体实现，基础设施层不感知业务逻辑
+ * Request client callback interface
+ * Concrete implementations are injected by the application layer (bootstrap); the infrastructure layer is unaware of business logic
  */
 interface RequestClientCallbacks {
-  /** 获取当前 access token */
+  /** Get the current access token */
   getToken: () => null | string;
-  /** 获取当前语言标识（如 zh-CN、en-US） */
+  /** Get the current locale identifier (e.g. zh-CN, en-US) */
   getLocale?: () => string;
-  /** 刷新 token，返回新的 access token */
+  /** Refresh the token and return the new access token */
   refreshToken: () => Promise<string>;
-  /** Token 彻底失效时的处理（登出 + 跳转登录页） */
+  /** Handling when the Token is completely invalid (logout + redirect to login page) */
   onReAuthenticate: (redirect?: boolean) => Promise<void>;
-  /** 错误消息处理（弹窗、toast 等） */
+  /** Error message handling (popup, toast, etc.) */
   onError?: (message: string) => void;
-  /** 从错误对象中提取用户友好的错误消息（可接入 i18n） */
+  /** Extract a user-friendly error message from the error object (can be integrated with i18n) */
   getErrorMsg?: (error: unknown) => string;
 }
 

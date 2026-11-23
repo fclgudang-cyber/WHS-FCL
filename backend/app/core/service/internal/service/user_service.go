@@ -38,9 +38,9 @@ import (
 	appViewer "github.com/Mikdad-Force/Ghost/pkg/entgo/viewer"
 )
 
-// viewerUserIDFromContext 从 viewer context 提取操作人的用户 ID。
-// core 服务经由 ent middleware 注入 viewer context（来源为 gRPC metadata 中的 OperatorMetadata）。
-// 系统上下文（初始化、定时任务等）不存在 viewer，返回 (0, false)。
+// viewerUserIDFromContext extract the operator's user ID from the viewer context.
+// core services get the viewer context injected by the ent middleware (sourced from OperatorMetadata in gRPC metadata).
+// system contexts (initialization, scheduled tasks, etc.) have no viewer and return (0, false).
 func viewerUserIDFromContext(ctx context.Context) (uint32, bool) {
 	vc, exist := viewer.FromContext(ctx)
 	if !exist || vc == nil {
@@ -68,7 +68,7 @@ type UserService struct {
 
 	membershipRepo *data.MembershipRepo
 
-	// 头像上传（MinIO + file 元数据）与联系方式验证码所需依赖。
+	// dependencies needed for avatar upload (MinIO + file metadata) and contact verification codes.
 	mc                *oss.MinIOClient
 	fileRepo          *data.FileRepo
 	contactCodeCache  *data.ContactCodeCache
@@ -379,7 +379,7 @@ func (s *UserService) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx co
 		}
 	}
 
-	// 收集所有非空列表用于求交集
+	// collect all non-empty lists for intersection
 	lists := make([][]uint32, 0, 3)
 	if orgUnitUserIDs != nil {
 		lists = append(lists, orgUnitUserIDs)
@@ -391,12 +391,12 @@ func (s *UserService) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx co
 		lists = append(lists, roleUserIDs)
 	}
 
-	// 如果没有任何实际列表（例如对应 ids 为空导致查询未执行），返回空
+	// if there are no actual lists (e.g. the query was skipped because the ids were empty), return empty
 	if len(lists) == 0 {
 		return []uint32{}, nil
 	}
 
-	// 逐步求交集
+	// intersect step by step
 	result := lists[0]
 	for i := 1; i < len(lists); i++ {
 		result = sliceutil.Intersection(result, lists[i])
@@ -451,21 +451,21 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 用户和凭证创建必须在同一事务中，避免凭证创建失败时产生孤立用户行
+	// user and credential creation must be in the same transaction, to avoid orphaned user rows when credential creation fails
 	tx, err := s.userRepo.BeginTx(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { s.userRepo.FinishTx(tx, err) }()
 
-	// 创建用户
+	// create a user
 	var user *identityV1.User
 	if user, err = s.userRepo.CreateWithTx(ctx, tx, req.GetData()); err != nil {
 		return nil, err
 	}
 
 	if len(req.GetPassword()) == 0 {
-		// 如果没有设置密码，则设置为默认密码。
+		// if no password is set, set it to the default password.
 		req.Password = trans.Ptr(constants.DefaultUserPassword)
 	}
 
@@ -495,15 +495,15 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 更新用户
+	// update a user
 	if err := s.userRepo.Update(ctx, req); err != nil {
 		s.log.Error(err)
 		return nil, err
 	}
 
 	if len(req.GetPassword()) > 0 {
-		// 通过目标用户 ID 查询其当前用户名，避免使用客户端可改的 req.Data.Username
-		// （重命名场景下新名尚不存在，或撞名会误改他人密码）
+		// query the target user's current username by ID, avoiding the client-modifiable req.Data.Username
+		// (in a rename scenario the new name may not exist yet, or a name collision would change someone else's password)
 		target, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 			QueryBy: &identityV1.GetUserRequest_Id{
 				Id: req.GetId(),
@@ -527,13 +527,13 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 }
 
 func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequest) (*emptypb.Empty, error) {
-	// 获取操作人信息（从 viewer context 提取，core 服务经由 ent middleware 注入）
+	// get operator info (extracted from the viewer context, injected by the ent middleware in core services)
 	operatorID, hasOperator := viewerUserIDFromContext(ctx)
 	if !hasOperator {
 		return nil, identityV1.ErrorBadRequest("operator context required to delete user")
 	}
 
-	// 获取将被删除的用户信息
+	// get the user info to be deleted
 	target, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: req.GetId(),
@@ -543,8 +543,8 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 		return nil, err
 	}
 
-	// 禁止删除默认超级管理员：初始化时创建的平台级 admin（恒为 id=1，
-	// 即便后续改名也由 id 兜底保护）。误删会导致系统失去超级管理员且无法自动重建。
+	// forbid deleting the default super admin: the platform-level admin created at initialization (always id=1,
+	// even if renamed later, the id still protects it). Deleting it would leave the system without a super admin and unable to recreate one automatically.
 	if target.GetId() == 1 ||
 		(target.GetUsername() == constants.DefaultAdminUserName && target.GetTenantId() == 0) {
 		s.log.Errorf("operator [%d] attempted to delete default admin user [%d]",
@@ -552,7 +552,7 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 		return nil, identityV1.ErrorBadRequest("default admin cannot be deleted")
 	}
 
-	// 禁止删除自己：误删自身账号将导致当前会话立即失去管理能力。
+	// forbid deleting oneself: accidentally deleting one's own account immediately loses admin ability in the current session.
 	if target.GetId() == operatorID {
 		s.log.Errorf("operator [%d] attempted to delete self", operatorID)
 		return nil, identityV1.ErrorBadRequest("cannot delete yourself")
@@ -566,9 +566,9 @@ func (s *UserService) UserExists(ctx context.Context, req *identityV1.UserExists
 	return s.userRepo.UserExists(ctx, req)
 }
 
-// EditUserPassword 修改用户密码
+// EditUserPassword change a user's password
 func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.EditUserPasswordRequest) (*emptypb.Empty, error) {
-	// 获取操作者的用户信息
+	// get the operator's user info
 	u, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{
 			Id: req.GetUserId(),
@@ -591,11 +591,11 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 	return &emptypb.Empty{}, nil
 }
 
-// createDefaultUser 创建默认用户，即超级用户
+// createDefaultUser create the default user, i.e. the superuser
 func (s *UserService) createDefaultUser(ctx context.Context) error {
 	var err error
 
-	// 创建默认用户
+	// create the default user
 	for _, user := range constants.DefaultUsers {
 		if _, err = s.userRepo.Create(ctx, &identityV1.CreateUserRequest{
 			Data: user,
@@ -605,7 +605,7 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 		}
 	}
 
-	// 创建默认用户凭证
+	// create the default user's credential
 	for _, userCredential := range constants.DefaultUserCredentials {
 		if err = s.userCredentialRepo.Create(ctx, &authenticationV1.CreateUserCredentialRequest{
 			Data: userCredential,
@@ -619,7 +619,7 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 	default:
 		fallthrough
 	case constants.UserTenantRelationOneToOne:
-		// 创建默认用户角色关联关系
+		// create the default user's role relation
 		for _, userRole := range constants.DefaultUserRoles {
 			if err = s.userRepo.AssignUserRole(ctx, userRole); err != nil {
 				s.log.Errorf("create default user role relation err: %v", err)
@@ -628,7 +628,7 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 		}
 
 	case constants.UserTenantRelationOneToMany:
-		// 创建默认用户租户关联关系
+		// create the default user's tenant relation
 		for _, membership := range constants.DefaultMemberships {
 			if err = s.membershipRepo.AssignTenantMembershipWith(ctx, membership); err != nil {
 				s.log.Errorf("create default user membership err: %v", err)
@@ -640,8 +640,8 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 	return err
 }
 
-// parseAvatarKey 将 MinIO 对象 key 拆分为目录/文件名/扩展名，与
-// FileTransferService.parseKey 行为一致。
+// parseAvatarKey split a MinIO object key into directory/filename/extension, consistent with
+// consistent with FileTransferService.parseKey behavior.
 func parseAvatarKey(key string) (folder, filename, ext string) {
 	folder = "/"
 	if key == "" {
@@ -663,8 +663,8 @@ func parseAvatarKey(key string) (folder, filename, ext string) {
 	return folder, name, ext
 }
 
-// recordAvatarAsset 将 MinIO 上传结果落库为 file 元数据记录，与
-// FileTransferService.recordFile 行为一致。
+// recordAvatarAsset persist the MinIO upload result as a file metadata record, consistent with
+// consistent with FileTransferService.recordFile behavior.
 func (s *UserService) recordAvatarAsset(
 	ctx context.Context,
 	tenantID, userID uint32,
@@ -694,7 +694,7 @@ func (s *UserService) recordAvatarAsset(
 	return nil
 }
 
-// fetchAvatarBytes 从 oneof（base64 或远端 URL）取出头像字节流。
+// fetchAvatarBytes extract avatar bytes from the oneof (base64 or remote URL).
 func (s *UserService) fetchAvatarBytes(ctx context.Context, req *identityV1.UploadAvatarRequest) ([]byte, error) {
 	switch src := req.GetSource().(type) {
 	case *identityV1.UploadAvatarRequest_ImageBase64:
@@ -731,8 +731,8 @@ func (s *UserService) fetchAvatarBytes(ctx context.Context, req *identityV1.Uplo
 	}
 }
 
-// UploadAvatar 将当前操作人的头像上传至 MinIO，落 file 元数据后把
-// 下载 URL 写回 user.avatar 字段。
+// UploadAvatar upload the current operator's avatar to MinIO, persist file metadata, then write
+// the download URL back to the user.avatar field.
 func (s *UserService) UploadAvatar(ctx context.Context, req *identityV1.UploadAvatarRequest) (*identityV1.UploadAvatarResponse, error) {
 	uid, hasUser := viewerUserIDFromContext(ctx)
 	tid := uint32(0)
@@ -766,7 +766,7 @@ func (s *UserService) UploadAvatar(ctx context.Context, req *identityV1.UploadAv
 		return nil, err
 	}
 
-	// 将 URL 写回当前用户 avatar 字段。
+	// write the URL back to the current user's avatar field.
 	if err = s.userRepo.Update(ctx, &identityV1.UpdateUserRequest{
 		Id:   uid,
 		Data: &identityV1.User{Avatar: trans.Ptr(downloadUrl)},
@@ -780,13 +780,13 @@ func (s *UserService) UploadAvatar(ctx context.Context, req *identityV1.UploadAv
 	return &identityV1.UploadAvatarResponse{Url: downloadUrl}, nil
 }
 
-// DeleteAvatar 清空当前操作人的 user.avatar 字段。
+// DeleteAvatar clear the current operator's user.avatar field.
 func (s *UserService) DeleteAvatar(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
 	uid, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return nil, identityV1.ErrorBadRequest("missing operator identity")
 	}
-	// avatar 在 mask 中且 Data 中为 nil → 落 NULL。
+	// avatar if avatar is in mask and Data is nil → write NULL.
 	if err := s.userRepo.Update(ctx, &identityV1.UpdateUserRequest{
 		Id:         uid,
 		Data:       &identityV1.User{},
@@ -797,7 +797,7 @@ func (s *UserService) DeleteAvatar(ctx context.Context, _ *emptypb.Empty) (*empt
 	return &emptypb.Empty{}, nil
 }
 
-// VerifyContact 向手机号/邮箱发送验证码并建立会话。
+// VerifyContact send a verification code to a phone/email and establish a session.
 func (s *UserService) VerifyContact(ctx context.Context, req *identityV1.VerifyContactRequest) (*emptypb.Empty, error) {
 	dest := ""
 	switch c := req.GetContact().(type) {
@@ -831,7 +831,7 @@ func (s *UserService) VerifyContact(ctx context.Context, req *identityV1.VerifyC
 	return &emptypb.Empty{}, nil
 }
 
-// BindContact 校验验证码，通过后写入 user.mobile/email 字段。
+// BindContact verify the code; on success write the user.mobile/email field.
 func (s *UserService) BindContact(ctx context.Context, req *identityV1.BindContactRequest) (*emptypb.Empty, error) {
 	uid, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
@@ -864,7 +864,7 @@ func (s *UserService) BindContact(ctx context.Context, req *identityV1.BindConta
 		return nil, identityV1.ErrorBadRequest("verification code invalid or expired")
 	}
 
-	// 校验通过：写回对应字段。
+	// on successful verification: write back the corresponding field.
 	data := &identityV1.User{}
 	if field == "mobile" {
 		data.Mobile = trans.Ptr(dest)
@@ -881,7 +881,7 @@ func (s *UserService) BindContact(ctx context.Context, req *identityV1.BindConta
 	return &emptypb.Empty{}, nil
 }
 
-// generateNumericCode 生成定长数字验证码。
+// generateNumericCode generate a fixed-length numeric verification code.
 func generateNumericCode(length int) (string, error) {
 	const digits = "0123456789"
 	max := big.NewInt(int64(len(digits)))

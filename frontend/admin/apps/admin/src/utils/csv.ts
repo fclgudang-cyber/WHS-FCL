@@ -1,9 +1,9 @@
 /**
- * 表格导出工具（TableExportButton 的依赖）。
+ * Table export utility (dependency of TableExportButton).
  *
- * 与上游 utils/csv.ts 同 API（downloadTableFile + CsvColumn + TableExportFormat），
- * 实现差异：XLSX 用仓内既有 SheetJS（xlsx）依赖生成，而不是上游的 exceljs——
- * 下游清单没有 exceljs，不为本文件单加依赖。CSV 手拼 + BOM 与上游一致。
+ * Same API as the upstream utils/csv.ts (downloadTableFile + CsvColumn + TableExportFormat),
+ * with implementation differences: XLSX is generated with the repository's existing SheetJS (xlsx) dependency instead of the upstream exceljs --
+ * exceljs is not in the downstream manifest, so no separate dependency is added for this file. CSV is assembled manually with BOM, consistent with upstream.
  */
 
 import * as XLSX from 'xlsx';
@@ -44,7 +44,7 @@ export function downloadCsv(
   const lines = rows.map((row) =>
     columns.map((c) => escapeCsvCell((row as any)?.[c.key])).join(','),
   );
-  // BOM：保证 Excel 打开中文不乱码
+  // BOM: ensures Chinese characters are not garbled when opened in Excel
   const content = `\uFEFF${header}\n${lines.join('\n')}`;
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
   triggerDownload(blob, filename);
@@ -65,7 +65,7 @@ async function downloadXlsx(
 }
 
 /**
- * 按格式分发导出下载。传入文件名不带扩展名，由本函数按格式追加。
+ * Dispatch the export download by format. The filename passed in has no extension; this function appends it according to the format.
  */
 export async function downloadTableFile(
   format: TableExportFormat,

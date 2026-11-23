@@ -31,11 +31,11 @@ import TableExportButton from '#/components/TableExportButton.vue';
 import TaskDrawer from './task-drawer.vue';
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Controls whether the form shows the collapse button
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when pressing Enter
   submitOnEnter: true,
   schema: [
     {
@@ -155,18 +155,18 @@ const exportFetcher = (page: number, pageSize: number) =>
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
 const [Drawer, drawerApi] = useVbenDrawer({
-  // 连接抽离的组件
+  // Connect the extracted component
   connectedComponent: TaskDrawer,
 
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      // 关闭时，重载表格数据
+      // Reload grid data when closed
       gridApi.reload();
     }
   },
 });
 
-/* 打开模态窗口 */
+/* Open the modal */
 function openModal(create: boolean, row?: any) {
   drawerApi.setData({
     create,
@@ -238,9 +238,9 @@ async function handleStopAllTask() {
 }
 
 /**
- * 控制任务
- * @param typeName 任务类型名称
- * @param controlType 控制类型
+ * Control a task
+ * @param typeName Task type name
+ * @param controlType Control type
  */
 async function controlTask(
   typeName: string,
@@ -276,7 +276,7 @@ async function handleRestartTask(row: any) {
   await controlTask(row.typeName, 'Restart');
 }
 
-/* 「更多」下拉里的重启/delete走 Modal 确认（下拉里放不下 Popconfirm） */
+/* Restart/delete in the "More" dropdown use Modal confirmation (Popconfirm does not fit in the dropdown) */
 function confirmRestartTask(row: any) {
   Modal.confirm({
     title: $t('page.task.text.do_you_want_restart_task', {
@@ -306,9 +306,9 @@ function handleEdit(row: any) {
   openModal(false, row);
 }
 
-/* 操作列描述符：行内只留前 3 个（edit/启动/停止），重启/delete溢出进「更多」，
-   下拉里放不下 Popconfirm 由组件自动降级 Modal.confirm（confirmRestart/confirmDelete）。
-   行参数在点击时由组件回传（onClick(row)），这里只需静态描述。 */
+/* Action column descriptors: only the first 3 are inline (edit/start/stop); restart/delete overflow into "More",
+   where Popconfirm does not fit so the component automatically falls back to Modal.confirm (confirmRestart/confirmDelete).
+   The row parameter is passed back by the component on click (onClick(row)), so only a static description is needed here. */
 function buildRowActions(): TableAction[] {
   return [
     {
@@ -386,7 +386,7 @@ async function handleDelete(row: any) {
   }
 }
 
-/* Change状态 */
+/* Change status */
 async function handleEnableChanged(row: any, checked: boolean) {
   console.log('handleStatusChanged', row.enable, checked);
 

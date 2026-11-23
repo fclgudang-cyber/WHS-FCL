@@ -25,10 +25,10 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// StockQuantRepo 库存量仓储（借鉴 Odoo stock.quant）。
-// quantity 是库存唯一真相，仅由 StockPickingService.Validate 通过创建
-// StockMoveLine 来变更。本仓储提供原子 ApplyDelta（防负）与 EnsureForLocation
-// （确保自然键行存在），但不对 API 暴露直接写入口。
+// StockQuantRepo Inventory quantity repository (modeled after Odoo stock.quant).
+// quantity is the single source of truth for inventory, changed only by StockPickingService.Validate through creating
+// StockMoveLine. This repository provides atomic ApplyDelta (prevent negatives) and EnsureForLocation
+// (ensure the natural-key row exists), but exposes no direct write entry point to the API.
 type StockQuantRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -56,8 +56,8 @@ func NewStockQuantRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent
 	return repo
 }
 
-// BeginTx 开启一个 DB 事务，供需跨多表原子执行的场景（如拣货校验）使用。
-// 配合 FinishTx 在 defer 中按 err 决定提交/回滚。
+// BeginTx Start a DB transaction for scenarios requiring atomic execution across multiple tables (e.g., picking validation).
+// Used with FinishTx in a defer to commit/roll back based on err.
 func (r *StockQuantRepo) BeginTx(ctx context.Context) (tx *ent.Tx, err error) {
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -67,7 +67,7 @@ func (r *StockQuantRepo) BeginTx(ctx context.Context) (tx *ent.Tx, err error) {
 	return tx, nil
 }
 
-// FinishTx 根据调用方的命名返回值 err 决定回滚或提交。
+// FinishTx Decide whether to roll back or commit based on the caller's named return value err.
 func (r *StockQuantRepo) FinishTx(tx *ent.Tx, err error) {
 	if tx == nil {
 		return
@@ -168,7 +168,7 @@ func (r *StockQuantRepo) Get(ctx context.Context, req *inventoryV1.GetStockQuant
 	return dto, err
 }
 
-// FindByLocationProduct 按 location+product 查库存行（读路径走租户策略）。
+// FindByLocationProduct Find a quant row by location+product (read path follows tenant policy).
 func (r *StockQuantRepo) FindByLocationProduct(
 	ctx context.Context,
 	locationID uint32,
@@ -186,8 +186,8 @@ func (r *StockQuantRepo) FindByLocationProduct(
 	return r.mapper.ToDTO(row), nil
 }
 
-// FindByLocationProductTx 与 FindByLocationProduct 同语义的事务变体，接受显式
-// *ent.Tx，使调用方可在单个 DB 事务内运行（如拣货校验）。
+// FindByLocationProductTx Transactional variant with the same semantics as FindByLocationProduct, accepting an explicit
+// *ent.Tx so the caller can run within a single DB transaction (e.g., picking validation).
 func (r *StockQuantRepo) FindByLocationProductTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -204,12 +204,12 @@ func (r *StockQuantRepo) FindByLocationProductTx(
 		return nil, inventoryV1.ErrorInternalServerError("query stock_quant failed")
 	}
 	dto := r.mapper.ToDTO(row)
-	// frozen：Nillable 指针字段 copier 静默丢——显式回填。
+	// frozen: Nillable pointer field silently dropped by copier - backfill explicitly.
 	dto.Frozen = row.Frozen
 	return dto, nil
 }
 
-// EnsureForLocation 入库前确保库存行存在（不存在则以 0 创建；已存在则无动作）。
+// EnsureForLocation Ensure a quant row exists before inbound (create with 0 if absent; no-op if present).
 func (r *StockQuantRepo) EnsureForLocation(
 	ctx context.Context,
 	locationID uint32,
@@ -239,7 +239,7 @@ func (r *StockQuantRepo) EnsureForLocation(
 	return nil
 }
 
-// EnsureForLocationTx 与 EnsureForLocation 同语义的事务变体。
+// EnsureForLocationTx Transactional variant with the same semantics as EnsureForLocation.
 func (r *StockQuantRepo) EnsureForLocationTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -270,9 +270,9 @@ func (r *StockQuantRepo) EnsureForLocationTx(
 	return nil
 }
 
-// ApplyDelta 原子回写库存数量：quantity = quantity + delta，条件
-// quantity + delta >= 0 防负库存（对当前值求值，并发安全）。
-// 返回回写后的数量；0 行受影响 → 负库存或行不存在。
+// ApplyDelta Atomically write back inventory quantity: quantity = quantity + delta, with the condition
+// quantity + delta >= 0 to prevent negative stock (evaluated against the current value, concurrency-safe).
+// Return the updated quantity; zero affected rows -> negative stock or row not found.
 func (r *StockQuantRepo) ApplyDelta(
 	ctx context.Context,
 	id uint32,
@@ -309,7 +309,7 @@ func (r *StockQuantRepo) ApplyDelta(
 	return *after.Quantity, nil
 }
 
-// ApplyDeltaTx 与 ApplyDelta 同语义的事务变体。
+// ApplyDeltaTx Transactional variant with the same semantics as ApplyDelta.
 func (r *StockQuantRepo) ApplyDeltaTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -347,8 +347,8 @@ func (r *StockQuantRepo) ApplyDeltaTx(
 	return *after.Quantity, nil
 }
 
-// GetCostPriceTx 在事务内读取某 quant 的当前加权平均成本（出库时冻结
-// 到 stock_move_line.unit_cost 用于 COGS 核算）。
+// GetCostPriceTx Read a quant's current weighted average cost within a transaction (frozen at outbound
+// into stock_move_line.unit_cost for COGS accounting).
 func (r *StockQuantRepo) GetCostPriceTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -373,11 +373,11 @@ func (r *StockQuantRepo) GetCostPriceTx(
 	return *quant.CostPrice, nil
 }
 
-// ApplyInboundWithCostTx 入库腿的原子回写：同时更新 quantity（+=delta）
-// 和 cost_price（加权平均），在单条 UPDATE 内完成。防负守卫与 ApplyDeltaTx
-// 相同（quantity + delta >= 0）。加权平均公式：
+// ApplyInboundWithCostTx Atomic write-back for the inbound leg: update quantity (+=delta)
+// and cost_price (weighted average) in a single UPDATE. The negative-stock guard is the same as ApplyDeltaTx
+// (quantity + delta >= 0). Weighted average formula:
 //   new_cost = (old_qty * old_cost + delta_qty * unit_cost) / (old_qty + delta_qty)
-// 当 old_qty + delta_qty = 0（清仓后重新入库）时重置为 unit_cost。
+// Reset to unit_cost when old_qty + delta_qty = 0 (re-inbound after clearing stock).
 func (r *StockQuantRepo) ApplyInboundWithCostTx(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -388,7 +388,7 @@ func (r *StockQuantRepo) ApplyInboundWithCostTx(
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 	builder := tx.StockQuant.Update().
 		Where(stockquant.IDEQ(quantID)).
-		// 防负：quantity + delta >= 0
+		// Negative-stock guard: quantity + delta >= 0
 		Where(func(s *sql.Selector) {
 			s.Where(sql.ExprP(fmt.Sprintf(
 				"%s + %d >= 0", s.C(stockquant.FieldQuantity), qtyDelta,
@@ -399,8 +399,8 @@ func (r *StockQuantRepo) ApplyInboundWithCostTx(
 		builder.Where(stockquant.TenantIDEQ(tid))
 	}
 
-	// 加权平均成本：在 SQL 层用 CASE 表达式推导。当新总量为 0 时直接取
-	// unit_cost（避免除零），否则取加权平均。
+	// Weighted average cost: derived with a CASE expression at the SQL layer. When the new total is 0, take
+	// unit_cost directly (avoid division by zero); otherwise take the weighted average.
 	builder.Modify(func(u *sql.UpdateBuilder) {
 		u.Set(
 			stockquant.FieldCostPrice,
@@ -425,10 +425,10 @@ func (r *StockQuantRepo) ApplyInboundWithCostTx(
 	return nil
 }
 
-// SumQuantity 库存总量（所有记录 quantity 之和）。
-// 无 GROUP BY 的 SUM 在空集（或全 NULL 列）时返回一行 NULL 而非零行，
-// 直接扫 []int64 会被 database/sql 拒绝导致空库看板 500；用 COALESCE
-// 在 SQL 层保证非 NULL（ent ScanSlice 不支持 []NullInt64 结构体切片）。
+// SumQuantity Total inventory quantity (sum of quantity across all records).
+// A SUM without GROUP BY returns one NULL row rather than zero rows on an empty set (or all-NULL column),
+// and scanning directly into []int64 is rejected by database/sql, causing a dashboard 500 on an empty DB; use COALESCE
+// at the SQL layer to guarantee non-NULL (ent ScanSlice does not support []NullInt64 struct slices).
 func (r *StockQuantRepo) SumQuantity(ctx context.Context) (int64, error) {
 	var totals []int64
 	if err := r.entClient.Client().StockQuant.Query().
@@ -445,8 +445,8 @@ func (r *StockQuantRepo) SumQuantity(ctx context.Context) (int64, error) {
 	return totals[0], nil
 }
 
-// CountDistinctSku 在库 SKU 数（按 product_code 去重计数）。
-// product_code 可空，NULL 组会使 []string 扫描失败，先过滤空值。
+// CountDistinctSku Number of SKUs in stock (distinct count by product_code).
+// product_code is nullable; NULL groups make []string scanning fail, so filter out empty values first.
 func (r *StockQuantRepo) CountDistinctSku(ctx context.Context) (int, error) {
 	var distinctSkus []string
 	if err := r.entClient.Client().StockQuant.Query().
@@ -459,7 +459,7 @@ func (r *StockQuantRepo) CountDistinctSku(ctx context.Context) (int, error) {
 	return len(distinctSkus), nil
 }
 
-// ListLowStock 低库存清单：quantity < threshold，按数量升序，最多 limit 条。
+// ListLowStock Low-stock list: quantity < threshold, ascending by quantity, at most limit rows.
 func (r *StockQuantRepo) ListLowStock(ctx context.Context, threshold int64, limit int) ([]*inventoryV1.StockQuant, error) {
 	rows, err := r.entClient.Client().StockQuant.Query().
 		Where(stockquant.QuantityLT(threshold)).
@@ -479,7 +479,7 @@ func (r *StockQuantRepo) ListLowStock(ctx context.Context, threshold int64, limi
 }
 
 
-// SetFrozen 冻结/解冻库存行（条件更新）。
+// SetFrozen Freeze/unfreeze a quant row (conditional update).
 func derefStr(p *string) string {
 	if p == nil {
 		return ""
@@ -513,7 +513,7 @@ func (r *StockQuantRepo) SetFrozen(ctx context.Context, id uint32, frozen bool) 
 	return nil
 }
 
-// agingRow 库龄聚合查询行。
+// agingRow Inventory aging aggregation query row.
 type agingRow struct {
 	LocationID    uint32     `json:"location_id"`
 	WarehouseCode *string    `json:"warehouse_code"`
@@ -523,13 +523,13 @@ type agingRow struct {
 	LastInbound   *time.Time `json:"last_inbound"`
 }
 
-// ListAging 库龄聚合：quant 行 + 最近 INCOMING move-line 时间。
-// 纯 ent 实现：三步查询 + 内存聚合（quant/location/move-line），规模可控；
-// 生产量大时再换物化视图。
+// ListAging Inventory aging aggregation: quant rows + most recent INCOMING move-line time.
+// Pure ent implementation: three queries + in-memory aggregation (quant/location/move-line), manageable at current scale;
+// switch to a materialized view if production volume grows.
 func (r *StockQuantRepo) ListAging(ctx context.Context, warehouseCode string) ([]*inventoryV1.StockAgingRow, error) {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 
-	// 1) 在库 quant 行（quantity > 0）
+	// 1) In-stock quant rows (quantity > 0)
 	q := r.entClient.Client().StockQuant.Query().
 		Where(stockquant.QuantityGT(0))
 	if hasTenant {
@@ -544,7 +544,7 @@ func (r *StockQuantRepo) ListAging(ctx context.Context, warehouseCode string) ([
 		return []*inventoryV1.StockAgingRow{}, nil
 	}
 
-	// 2) 位置（INTERNAL）映射 warehouse_code
+	// 2) Locations (INTERNAL) mapped to warehouse_code
 	locIDs := make([]uint32, 0, len(quants))
 	for _, qt := range quants {
 		if qt.LocationID != nil {
@@ -565,7 +565,7 @@ func (r *StockQuantRepo) ListAging(ctx context.Context, warehouseCode string) ([
 		}
 	}
 
-	// 3) 最近入库时间：product_code + source_location_id 聚合
+	// 3) Most recent inbound time: aggregate by product_code + source_location_id
 	ml, err := r.entClient.Client().StockMoveLine.Query().All(ctx)
 	if err != nil {
 		r.log.Errorf("query aging move-lines failed: %s", err.Error())
@@ -582,7 +582,7 @@ func (r *StockQuantRepo) ListAging(ctx context.Context, warehouseCode string) ([
 		}
 	}
 
-	// 4) 装配（warehouseCode 过滤在内存侧）
+	// 4) Assembly (warehouseCode filtering done in memory)
 	out := make([]*inventoryV1.StockAgingRow, 0, len(quants))
 	for _, qt := range quants {
 		if qt.LocationID == nil {
@@ -611,7 +611,7 @@ func (r *StockQuantRepo) ListAging(ctx context.Context, warehouseCode string) ([
 	return out, nil
 }
 
-// ListByProductCodes 按 SKU 列出库存行（任一仓库），用于 cek stok。
+// ListByProductCodes List quant rows by SKU (any warehouse), for stock checks.
 func (r *StockQuantRepo) ListByProductCodes(ctx context.Context, tenantID uint32, codes []string) ([]*inventoryV1.StockQuant, error) {
 	if len(codes) == 0 {
 		return nil, nil
@@ -632,7 +632,7 @@ func (r *StockQuantRepo) ListByProductCodes(ctx context.Context, tenantID uint32
 	return result, nil
 }
 
-// ListByProductCodeWithTenant 按 租户+产品代码 查询库存行。
+// ListByProductCodeWithTenant Query quant rows by tenant + product code.
 func (r *StockQuantRepo) ListByProductCodeWithTenant(ctx context.Context, tenantID uint32, productCode string) ([]*ent.StockQuant, error) {
 	return r.entClient.Client().StockQuant.Query().
 		Where(
@@ -642,7 +642,7 @@ func (r *StockQuantRepo) ListByProductCodeWithTenant(ctx context.Context, tenant
 		All(ctx)
 }
 
-// ReserveForLocationTx 在事务内给指定 lokasi 的库存行增加 reserved_quantity。
+// ReserveForLocationTx Increase reserved_quantity on the quant row for the given location within a transaction.
 func (r *StockQuantRepo) ReserveForLocationTx(ctx context.Context, tx *ent.Tx, locationID uint32, productCode string, qty int64) error {
 	rows, err := tx.StockQuant.Query().
 		Where(

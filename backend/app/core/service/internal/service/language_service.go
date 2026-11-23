@@ -106,7 +106,7 @@ func (s *LanguageService) Delete(ctx context.Context, req *dictV1.DeleteLanguage
 	return &emptypb.Empty{}, nil
 }
 
-// createDefaultLanguage 创建默认语言
+// createDefaultLanguage create the default language
 func (s *LanguageService) createDefaultLanguage(ctx context.Context) (err error) {
 	for _, user := range constants.DefaultLanguages {
 		if err = s.languageRepo.Create(ctx, &dictV1.CreateLanguageRequest{

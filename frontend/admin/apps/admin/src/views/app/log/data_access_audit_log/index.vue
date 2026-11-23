@@ -27,11 +27,11 @@ import type { TableAction } from '#/components/TableActions.vue';
 import DataAccessAuditLogDetailDrawer from './data-access-audit-log-detail-drawer.vue';
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Whether to show the collapse button on the form
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when Enter is pressed
   submitOnEnter: true,
   schema: [
     {
@@ -231,7 +231,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
   connectedComponent: DataAccessAuditLogDetailDrawer,
 });
 
-/* 操作列描述符：单详情钮（定式由 TableActions 统一执行） */
+/* Action column descriptors: single detail button (the convention is enforced uniformly by TableActions) */
 function buildRowActions(): TableAction[] {
   return [
     {

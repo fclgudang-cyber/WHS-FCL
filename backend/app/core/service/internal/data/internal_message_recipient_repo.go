@@ -85,7 +85,7 @@ func (r *InternalMessageRecipientRepo) Count(ctx context.Context, whereCond []fu
 }
 
 func (r *InternalMessageRecipientRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
-	// 强制按调用者 user_id 过滤——只能查询自己的收件箱记录
+	// Always filter by the caller's user_id - only the caller's own inbox records can be queried
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return false, internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -109,7 +109,7 @@ func (r *InternalMessageRecipientRepo) List(ctx context.Context, req *pagination
 		return nil, internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 强制按调用者 user_id 过滤——收件箱只能看到自己的消息
+	// Always filter by the caller's user_id - the inbox can only see one's own messages
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return nil, internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -136,7 +136,7 @@ func (r *InternalMessageRecipientRepo) Get(ctx context.Context, req *internalMes
 	if req == nil {
 		return nil, internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
-	// 强制按调用者 user_id 过滤——只能获取自己的收件箱记录
+	// Always filter by the caller's user_id - only one's own inbox records can be retrieved
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return nil, internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -189,13 +189,13 @@ func (r *InternalMessageRecipientRepo) Update(ctx context.Context, req *internal
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 强制按调用者 user_id 过滤——只能更新自己的收件箱记录
+	// Always filter by the caller's user_id - only one's own inbox records can be updated
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return internalMessageV1.ErrorBadRequest("missing viewer context")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -221,7 +221,7 @@ func (r *InternalMessageRecipientRepo) Update(ctx context.Context, req *internal
 				SetUpdatedAt(time.Now())
 		},
 		func(s *sql.Selector) {
-			// 仅允许更新属于调用者本人的收件箱记录，防止 IDOR
+			// Only allow updating inbox records belonging to the caller, to prevent IDOR
 			s.Where(
 				sql.And(
 					sql.EQ(internalmessagerecipient.FieldID, req.GetId()),
@@ -239,7 +239,7 @@ func (r *InternalMessageRecipientRepo) Delete(ctx context.Context, id uint32) er
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 强制按调用者 user_id 过滤——只能删除自己的收件箱记录
+	// Always filter by the caller's user_id - only one's own inbox records can be deleted
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -263,12 +263,12 @@ func (r *InternalMessageRecipientRepo) Delete(ctx context.Context, id uint32) er
 	return nil
 }
 
-// MarkNotificationAsRead 将通知标记为已读
+// MarkNotificationAsRead Mark notifications as read
 func (r *InternalMessageRecipientRepo) MarkNotificationAsRead(ctx context.Context, req *internalMessageV1.MarkNotificationAsReadRequest) error {
 	if len(req.GetRecipientIds()) == 0 {
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
-	// 强制使用调用者 user_id，忽略请求体中的 user_id
+	// Always use the caller's user_id; ignore the user_id in the request body
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -288,12 +288,12 @@ func (r *InternalMessageRecipientRepo) MarkNotificationAsRead(ctx context.Contex
 	return err
 }
 
-// MarkNotificationsStatus 标记特定用户的某些或所有通知的状态
+// MarkNotificationsStatus Mark the status of some or all notifications for a given user
 func (r *InternalMessageRecipientRepo) MarkNotificationsStatus(ctx context.Context, req *internalMessageV1.MarkNotificationsStatusRequest) error {
 	if len(req.GetRecipientIds()) == 0 {
 		return internalMessageV1.ErrorBadRequest("invalid parameter")
 	}
-	// 强制使用调用者 user_id，忽略请求体中的 user_id
+	// Always use the caller's user_id; ignore the user_id in the request body
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -323,9 +323,9 @@ func (r *InternalMessageRecipientRepo) MarkNotificationsStatus(ctx context.Conte
 	return err
 }
 
-// RevokeMessage 撤销某条消息
-// CleanByMessageID 事务级联清理：删除某条消息的所有收件人记录。
-// 仅在消息删除事务中调用，保证与主删除一起提交/回滚，避免留下悬空收件人行。
+// RevokeMessage Revoke a message
+// CleanByMessageID Transactional cascading cleanup: delete all recipient records for a message.
+// Only call within the message deletion transaction so it commits/rolls back together with the main delete, avoiding dangling recipient rows.
 func (r *InternalMessageRecipientRepo) CleanByMessageID(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -346,7 +346,7 @@ func (r *InternalMessageRecipientRepo) CleanByMessageID(
 }
 
 func (r *InternalMessageRecipientRepo) RevokeMessage(ctx context.Context, req *internalMessageV1.RevokeMessageRequest) error {
-	// 强制使用调用者 user_id，忽略请求体中的 user_id
+	// Always use the caller's user_id; ignore the user_id in the request body
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return internalMessageV1.ErrorBadRequest("missing viewer context")
@@ -361,7 +361,7 @@ func (r *InternalMessageRecipientRepo) RevokeMessage(ctx context.Context, req *i
 }
 
 func (r *InternalMessageRecipientRepo) DeleteNotificationFromInbox(ctx context.Context, req *internalMessageV1.DeleteNotificationFromInboxRequest) error {
-	// 强制使用调用者 user_id，忽略请求体中的 user_id
+	// Always use the caller's user_id; ignore the user_id in the request body
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return internalMessageV1.ErrorBadRequest("missing viewer context")

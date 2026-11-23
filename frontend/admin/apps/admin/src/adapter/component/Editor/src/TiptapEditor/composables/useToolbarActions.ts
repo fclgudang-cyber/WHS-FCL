@@ -15,9 +15,9 @@ interface ModalActions {
 }
 
 /**
- * 工具栏所有操作函数
- * - 接收 editor ref + modal 操作（避免循环依赖）
- * - 返回可直接在模板中使用的方法集合
+ * All toolbar action functions.
+ * - Takes an editor ref + modal actions (to avoid circular dependencies)
+ * - Returns a set of methods that can be used directly in templates
  */
 export function useToolbarActions(
   editor: Ref<Editor | undefined>,

@@ -5,48 +5,48 @@ import { VbenTooltip } from '@vben-core/shadcn-ui';
 
 interface Props {
   /**
-   * 是否启用点击文本展开全部
+   * Whether to enable expanding the full text on click
    * @default false
    */
   expand?: boolean;
   /**
-   * 文本最大行数
+   * Maximum number of text lines
    * @default 1
    */
   line?: number;
   /**
-   * 文本最大宽度
+   * Maximum text width
    * @default '100%'
    */
   maxWidth?: number | string;
   /**
-   * 提示框位置
+   * Tooltip position
    * @default 'top'
    */
   placement?: 'bottom' | 'left' | 'right' | 'top';
   /**
-   * 是否启用文本提示框
+   * Whether to enable the text tooltip
    * @default true
    */
   tooltip?: boolean;
   /**
-   * 提示框背景颜色，优先级高于 overlayStyle
+   * Tooltip background color, takes precedence over overlayStyle
    */
   tooltipBackgroundColor?: string;
   /**
-   * 提示文本字体颜色，优先级高于 overlayStyle
+   * Tooltip text color, takes precedence over overlayStyle
    */
   tooltipColor?: string;
   /**
-   * 提示文本字体大小，单位px，优先级高于 overlayStyle
+   * Tooltip text font size, in px, takes precedence over overlayStyle
    */
   tooltipFontSize?: number;
   /**
-   * 提示框内容最大宽度，单位px，默认不设置时，提示文本内容自动与展示文本宽度保持一致
+   * Maximum width of the tooltip content, in px; when not set, the tooltip text width automatically matches the displayed text width
    */
   tooltipMaxWidth?: number;
   /**
-   * 提示框内容区域样式
+   * Style of the tooltip content area
    * @default { textAlign: 'justify' }
    */
   tooltipOverlayStyle?: CSSProperties;

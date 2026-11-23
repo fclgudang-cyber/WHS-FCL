@@ -57,7 +57,7 @@ func (s *PermissionGroupService) Create(ctx context.Context, req *permissionV1.C
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func (s *PermissionGroupService) Update(ctx context.Context, req *permissionV1.U
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

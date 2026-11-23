@@ -24,8 +24,8 @@ import (
 	waveV1 "github.com/Mikdad-Force/Ghost/api/gen/go/wave/service/v1"
 )
 
-// WaveRepo 波次仓储：单据 CRUD + 成员编排的事务操作。
-// 成员资格校验（OUTGOING/CONFIRMED/未入波次）依赖行级条件更新，并发安全。
+// WaveRepo wave repository: document CRUD + transactional operations for member orchestration.
+// membership checks (OUTGOING/CONFIRMED/not in a wave) rely on row-level conditional updates and are concurrency-safe.
 type WaveRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -54,8 +54,8 @@ func NewWaveRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*ent.Clien
 	return repo
 }
 
-// backfillStatus 回填波次状态（Nillable 指针字段与值类型转换 pair 不匹配，
-// copier 静默错值——显式按 id 回填）。
+// backfillStatus backfill the wave status (the Nillable pointer field and value-type conversion pair do not match,
+// copier silently assigns the wrong value — backfill explicitly by id).
 func (r *WaveRepo) backfillStatus(ctx context.Context, items []*waveV1.Wave) {
 	if len(items) == 0 {
 		return
@@ -105,9 +105,9 @@ func (r *WaveRepo) init() {
 	](r.mapper)
 }
 
-// waveStatusToProto ent 状态 → proto 状态。两侧枚举字符串不同（ent 存
-// "RUNNING"，proto 为 "WAVE_RUNNING"），通用转换器按 proto 值查 ent 值必
-// miss；copier 的 string→int32 静默错值更危险——必须显式映射。
+// waveStatusToProto ent status → proto status. The enum strings differ on the two sides (ent stores
+// "RUNNING", proto uses "WAVE_RUNNING"); the generic converter looking up the ent value by the proto value will
+// miss; the copier's silent string→int32 wrong value is even more dangerous — an explicit mapping is required.
 func waveStatusToProto(s wave.Status) *waveV1.WaveStatus {
 	switch s {
 	case wave.StatusDraft:
@@ -178,9 +178,9 @@ func (r *WaveRepo) Get(ctx context.Context, id uint32) (*waveV1.Wave, error) {
 	return dto, nil
 }
 
-// CreateTx 创建波次（DRAFT）+ 绑定成员拣货单（单事务）。
-// 成员资格由行级条件更新把关：仅 OUTGOING + CONFIRMED + 未入波次 的单据
-// 会被绑定；受影响行数不足即返回 CONFLICT（并发下安全）。
+// CreateTx create a wave (DRAFT) + bind member pickings (single transaction).
+// membership is guarded by row-level conditional updates: only documents that are OUTGOING + CONFIRMED + not in a wave
+// will be bound; if the affected row count is insufficient, return CONFLICT (safe under concurrency).
 func (r *WaveRepo) CreateTx(ctx context.Context, pickingIDs []uint32, remark *string, createdBy *uint32) (*ent.Wave, error) {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -205,7 +205,7 @@ func (r *WaveRepo) CreateTx(ctx context.Context, pickingIDs []uint32, remark *st
 		return nil, waveV1.ErrorInternalServerError("insert wave failed")
 	}
 
-	// 绑定成员：行级条件更新（OUTGOING + CONFIRMED + wave_id=0）。
+	// bind members: row-level conditional update (OUTGOING + CONFIRMED + wave_id=0).
 	n, txErr := tx.StockPicking.Update().
 		Where(
 			stockpicking.IDIn(pickingIDs...),
@@ -220,7 +220,7 @@ func (r *WaveRepo) CreateTx(ctx context.Context, pickingIDs []uint32, remark *st
 		return nil, waveV1.ErrorInternalServerError("bind pickings failed")
 	}
 	if int(n) != len(pickingIDs) {
-		// 有单不满足成员资格（类型/状态/已入波次），整体回滚。
+		// if any document fails membership checks (type/status/already in a wave), roll back everything.
 		txErr = waveV1.ErrorConflict(
 			"only OUTGOING pickings in CONFIRMED state and not in another wave can join; %d of %d bound", n, len(pickingIDs))
 		return nil, txErr
@@ -230,7 +230,7 @@ func (r *WaveRepo) CreateTx(ctx context.Context, pickingIDs []uint32, remark *st
 	return t, nil
 }
 
-// GetWithPickingsTx 取波次 + 成员拣货单 ent（事务内外均可）。
+// GetWithPickingsTx get a wave + member picking ents (works inside or outside a transaction).
 func (r *WaveRepo) GetWithPickingsTx(ctx context.Context, tx *ent.Tx, id uint32) (*ent.Wave, []*ent.StockPicking, error) {
 	client := r.entClient.Client()
 	if tx != nil {
@@ -260,7 +260,7 @@ func (r *WaveRepo) GetWithPickingsTx(ctx context.Context, tx *ent.Tx, id uint32)
 	return t, pickings, nil
 }
 
-// TransitionStatusTx 状态机流转（条件更新：仅 from 态可迁 to 态）。
+// TransitionStatusTx state-machine transition (conditional update: only the from state can transition to the to state).
 func (r *WaveRepo) TransitionStatusTx(ctx context.Context, tx *ent.Tx, id uint32, from, to wave.Status) error {
 	n, err := tx.Wave.Update().
 		Where(
@@ -280,7 +280,7 @@ func (r *WaveRepo) TransitionStatusTx(ctx context.Context, tx *ent.Tx, id uint32
 	return nil
 }
 
-// CompleteTx 自动完结：DRAFT/RUNNING → COMPLETED（幂等，条件更新）。
+// CompleteTx auto-complete: DRAFT/RUNNING → COMPLETED (idempotent, conditional update).
 func (r *WaveRepo) CompleteTx(ctx context.Context, tx *ent.Tx, id uint32) error {
 	n, err := tx.Wave.Update().
 		Where(
@@ -300,7 +300,7 @@ func (r *WaveRepo) CompleteTx(ctx context.Context, tx *ent.Tx, id uint32) error 
 	return nil
 }
 
-// ReleasePickingsTx 释放成员（wave_id 置 0），供取消波次用。
+// ReleasePickingsTx release members (set wave_id to 0), used when cancelling a wave.
 func (r *WaveRepo) ReleasePickingsTx(ctx context.Context, tx *ent.Tx, waveID uint32) error {
 	_, err := tx.StockPicking.Update().
 		Where(stockpicking.WaveIDEQ(waveID)).
@@ -314,7 +314,7 @@ func (r *WaveRepo) ReleasePickingsTx(ctx context.Context, tx *ent.Tx, waveID uin
 	return nil
 }
 
-// BeginTx 开启事务。
+// BeginTx begin a transaction.
 func (r *WaveRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
 	tx, err := r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -324,7 +324,7 @@ func (r *WaveRepo) BeginTx(ctx context.Context) (*ent.Tx, error) {
 	return tx, nil
 }
 
-// FinishTx 提交/回滚事务（err 非 nil 回滚）。
+// FinishTx commit/rollback the transaction (rollback if err is non-nil).
 func (r *WaveRepo) FinishTx(tx *ent.Tx, err error) {
 	if tx == nil {
 		return
@@ -340,7 +340,7 @@ func (r *WaveRepo) FinishTx(tx *ent.Tx, err error) {
 	}
 }
 
-// AddWaveOrder 记录 wave↔order 关联（幂等 upsert）。
+// AddWaveOrder record the wave↔order association (idempotent upsert).
 func (r *WaveRepo) AddWaveOrder(ctx context.Context, tenantID uint32, waveID uint32, orderID uint32) error {
 	rows, err := r.entClient.Client().WaveOrder.Query().
 		Where(waveorder.WaveIDEQ(waveID), waveorder.OrderIDEQ(orderID)).

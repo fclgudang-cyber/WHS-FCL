@@ -34,7 +34,7 @@ function parseSvg(svgData: string): IconifyIconStructure {
 }
 
 /**
- * 自定义的svg图片转化为组件
+ * Convert custom SVG images into components
  * @example ./svg/avatar.svg
  * <Icon icon="svg:avatar"></Icon>
  */

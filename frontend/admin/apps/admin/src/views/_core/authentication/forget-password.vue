@@ -29,8 +29,8 @@ const formSchema = computed((): VbenFormSchema[] => {
 });
 
 function handleSubmit(_value: Recordable<any>) {
-  // 重置密码提交由 AuthenticationForgetPassword 内部处理，此处仅占位；
-  // 不再打印表单值，避免邮箱等凭证信息泄露到控制台。
+  // Password reset submission is handled internally by AuthenticationForgetPassword; this is just a placeholder;
+  // Form values are no longer printed to avoid leaking credentials such as email to the console.
 }
 </script>
 

@@ -2,11 +2,11 @@
 import { LucidePlus } from '@vben/icons';
 
 /**
- * 列表工具栏「新增」按钮（与 TableExportButton 配对）。
- * icon↔文本间距与 y 轴居中由全局 .ant-btn flex 基座统一负责
- * （framework/styles/antd/index.css），此处只保留工具栏间距与防换行；
- * 默认文案 ui.button.add、加号图标；@click、disabled 等属性透传内部
- * a-button；text 传最终文案（需自行翻译）。
+ * Table toolbar "Add" button (paired with TableExportButton).
+ * Icon↔text spacing and vertical centering are handled globally by the .ant-btn flex base
+ * (framework/styles/antd/index.css); here we only keep toolbar spacing and no-wrap;
+ * default text ui.button.add with a plus icon; attributes like @click and disabled are passed through to the inner
+ * a-button; `text` supplies the final label (translation is the caller's responsibility).
  */
 defineProps<{ text?: string }>();
 </script>

@@ -13,7 +13,7 @@ import (
 	productV1 "github.com/Mikdad-Force/Ghost/api/gen/go/product/service/v1"
 )
 
-// ProductService 仓库服务
+// ProductService warehouse service
 type ProductService struct {
 	productV1.UnimplementedProductServiceServer
 

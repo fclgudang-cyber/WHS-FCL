@@ -19,7 +19,7 @@ import (
 	_ "github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/runtime"
 )
 
-// NewEntClient 创建Ent ORM数据库客户端
+// NewEntClient Create an Ent ORM database client
 func NewEntClient(ctx *bootstrap.Context) (*entCrud.EntClient[*ent.Client], func(), error) {
 	l := ctx.NewLoggerHelper("ent/data/core-service")
 

@@ -14,19 +14,19 @@ import {
 } from '#/api';
 
 /**
- * 字典视图状态接口
+ * Dictionary view state interface
  */
 interface DictViewState {
-  loading: boolean; // 加载状态
+  loading: boolean; // Loading state
 
-  currentTypeId: null | number; // 当前选中的字典类型ID
-  typeList: ListDictTypeResponse; // 字典类型列表
-  entryList: ListDictEntryResponse; // 字典项列表
-  languageList: ListLanguageResponse; // 语言列表
+  currentTypeId: null | number; // Currently selected dictionary type ID
+  typeList: ListDictTypeResponse; // Dictionary type list
+  entryList: ListDictEntryResponse; // Dictionary entry list
+  languageList: ListLanguageResponse; // Language list
 }
 
 /**
- * 字典视图状态
+ * Dictionary view state
  */
 export const useDictViewStore = defineStore('dict-view', {
   state: (): DictViewState => ({
@@ -39,7 +39,7 @@ export const useDictViewStore = defineStore('dict-view', {
 
   actions: {
     /**
-     * 获取语言列表
+     * Fetch the language list
      * @param currentPage
      * @param pageSize
      * @param formValues
@@ -73,7 +73,7 @@ export const useDictViewStore = defineStore('dict-view', {
     },
 
     /**
-     * 获取字典类型列表
+     * Fetch the dictionary type list
      */
     async fetchTypeList(
       currentPage: number,
@@ -103,8 +103,8 @@ export const useDictViewStore = defineStore('dict-view', {
     },
 
     /**
-     * 根据字典类型ID获取字典项列表
-     * @param typeId 字典类型ID
+     * Fetch the dictionary entry list by dictionary type ID
+     * @param typeId Dictionary type ID
      * @param currentPage
      * @param pageSize
      * @param formValues
@@ -116,7 +116,7 @@ export const useDictViewStore = defineStore('dict-view', {
       formValues: any,
     ) {
       if (!typeId) {
-        this.resetEntryList(); // 无字典类型ID时清空子列表
+        this.resetEntryList(); // Clear the sub-list when there is no dictionary type ID
         return this.entryList;
       }
 
@@ -142,11 +142,11 @@ export const useDictViewStore = defineStore('dict-view', {
     },
 
     /**
-     * 点击字典类型时触发：设置当前字典类型ID + 刷新字典项列表
-     * @param typeId 字典类型ID
+     * Triggered when a dictionary type is clicked: set the current dictionary type ID + refresh the entry list
+     * @param typeId Dictionary type ID
      */
     async setCurrentTypeId(typeId: null | number) {
-      this.currentTypeId = typeId; // 更新当前选中的字典类型ID
+      this.currentTypeId = typeId; // Update the currently selected dictionary type ID
     },
 
     resetTypeList() {

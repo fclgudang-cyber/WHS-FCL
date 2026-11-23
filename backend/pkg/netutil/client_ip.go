@@ -8,9 +8,9 @@ import (
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
 )
 
-// HeaderFromContext 从 kratos context 中提取 HTTP 请求头。
-// 用于 service 层读取通过 header 传递的参数（如验证码 id/value）。
-// 若上下文非 HTTP 传输或取不到 request，返回 nil。
+// HeaderFromContext extracts HTTP request headers from the kratos context.
+// Used by the service layer to read parameters passed via headers (e.g., captcha id/value).
+// Returns nil if the context is not an HTTP transport or the request cannot be obtained.
 func HeaderFromContext(ctx context.Context) http.Header {
 	tr, ok := transport.FromServerContext(ctx)
 	if !ok {

@@ -10,24 +10,24 @@ export function useLayout(props: VbenLayoutProps) {
   );
 
   /**
-   * 是否全屏显示content，不需要侧边、底部、顶部、tab区域
+   * Whether to display content in fullscreen, without sidebar, footer, header, or tab areas
    */
   const isFullContent = computed(() => currentLayout.value === 'full-content');
 
   /**
-   * 是否侧边混合模式
+   * Whether it is sidebar mixed mode
    */
   const isSidebarMixedNav = computed(
     () => currentLayout.value === 'sidebar-mixed-nav',
   );
 
   /**
-   * 是否为头部导航模式
+   * Whether it is header navigation mode
    */
   const isHeaderNav = computed(() => currentLayout.value === 'header-nav');
 
   /**
-   * 是否为混合导航模式
+   * Whether it is mixed navigation mode
    */
   const isMixedNav = computed(() => currentLayout.value === 'mixed-nav');
 

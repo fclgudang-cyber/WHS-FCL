@@ -48,7 +48,7 @@ func (s *LocationService) Create(ctx context.Context, req *inventoryV1.CreateLoc
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -65,7 +65,7 @@ func (s *LocationService) Update(ctx context.Context, req *inventoryV1.UpdateLoc
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

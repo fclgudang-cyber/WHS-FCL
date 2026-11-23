@@ -25,7 +25,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 菜单管理
+// Menu management
 // ==============================
 
 export function useListMenus(
@@ -101,26 +101,26 @@ export function useDeleteMenu(
 }
 
 // ==============================
-// 同步菜单（将前端静态路由推送到后端）
+// Sync menus (push frontend static routes to the backend)
 // ==============================
 
 
 /**
- * 将前端静态路由定义转换为后端菜单同步请求格式
+ * Convert frontend static route definitions to the backend menu sync request format
  *
- * 遍历路由树，提取 path / name / component / redirect / meta 等字段，
- * 映射为 permissionservicev1_Menu 结构。
+ * Traverse the route tree, extract fields such as path / name / component / redirect / meta,
+ * and map them to the permissionservicev1_Menu structure.
  *
- * component 路径规则:
- * - 布局组件 → "BasicLayout" / "IFrameView"
- * - 页面组件 → 相对于 views/ 的路径，如 "app/opm/user/index.vue"
+ * component path rules:
+ * - Layout components → "BasicLayout" / "IFrameView"
+ * - Page components → paths relative to views/, e.g. "app/opm/user/index.vue"
  */
 /**
- * 将前端静态路由定义列表转换为后端菜单同步请求
+ * Convert a list of frontend static route definitions into a backend menu sync request
  */
 
 // ==============================
-// 菜单枚举与工具函数
+// Menu enums and utility functions
 // ==============================
 
 export const menuTypeList = computed(() => [
@@ -187,7 +187,7 @@ export function travelMenuChild(
 }
 
 export function buildMenuTree(menus: Menu[]): Menu[] {
-  // 深拷贝，避免修改 vue-query 缓存中的原始数据
+  // Deep copy to avoid mutating the original data in the vue-query cache
   const cloned = structuredClone(menus);
   const tree: Menu[] = [];
   for (const menu of cloned) {

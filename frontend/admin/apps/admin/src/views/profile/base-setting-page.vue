@@ -30,7 +30,7 @@ const avatar = computed(() => {
 async function refreshProfile() {
   data.value = await getMe();
   await baseFormApi.setValues(data.value || {});
-  // 同步全局 userStore，使布局等处的头像展示随之更新。
+  // Sync the global userStore so avatars in the layout and elsewhere update accordingly.
   const fresh = await fetchUserProfile();
   if (fresh) {
     userStore.setUserInfo(fresh as any);
@@ -128,7 +128,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
 async function handleSubmit() {
   console.log('submit');
 
-  // 校验输入的数据
+  // Validate the input data
   const validate = await baseFormApi.validate();
   if (!validate.valid) {
     return;
@@ -136,7 +136,7 @@ async function handleSubmit() {
 
   setLoading(true);
 
-  // 获取表单数据
+  // Get form data
   const values = await baseFormApi.getValues();
 
   try {
@@ -163,7 +163,7 @@ function setLoading(loading: boolean) {
 }
 
 /**
- * 重新加载用户信息
+ * Reload user information
  */
 async function reload() {
   await refreshProfile();

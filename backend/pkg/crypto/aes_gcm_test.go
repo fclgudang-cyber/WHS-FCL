@@ -66,7 +66,7 @@ func TestEncryptor_EncryptDecrypt(t *testing.T) {
 		},
 		{
 			name:      "unicode characters",
-			plaintext: "こんにちは世界 🔐 مرحبا بالعالم",
+			plaintext: "Hello World 🔐 مرحبا بالعالم",
 		},
 	}
 

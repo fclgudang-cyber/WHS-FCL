@@ -4,13 +4,13 @@ import { Modal } from 'ant-design-vue';
 import { $t } from '@vben/locales';
 
 /**
- * 表单抽屉关闭守卫（规范见 docs/form_drawer_close_guard.md）
+ * Form drawer close guard (see docs/form_drawer_close_guard.md for the specification)
  *
- * 遮罩 / ESC / 标题栏 X / 底部取消四条关闭路径在 DrawerApi 中统一汇入 close()，
- * 把 onBeforeClose 接到 useVbenDrawer options 即可全路径生效。
- * 脏判定：打开填充完成后 syncBaseline() 记 getValues() JSON 快照，关闭尝试时对比
- * 当前值（程序化回填不算脏；vben 表单的 handleValuesChange 连 setValues 都会触发，
- * 因此不用事件置脏）。提交成功后先 markClean() 再 close()。
+ * All four close paths — mask / ESC / title-bar X / bottom cancel — funnel into close() in DrawerApi,
+ * so hooking onBeforeClose into the useVbenDrawer options covers every path.
+ * Dirty detection: after opening and populating, syncBaseline() records a JSON snapshot of getValues(); on a close attempt
+ * the current value is compared (programmatic backfill doesn't count as dirty; vben form's handleValuesChange fires even for setValues,
+ * so we don't use events to flag dirty). On successful submit, call markClean() before close().
  *
  * @example
  * ```ts
@@ -18,7 +18,7 @@ import { $t } from '@vben/locales';
  * const [Drawer, drawerApi] = useVbenDrawer({
  *   onBeforeClose: () => closeGuard.onBeforeClose(),
  *   async onConfirm() {
- *     // ...提交成功后：
+ *     // ...after successful submission:
  *     closeGuard.markClean();
  *     drawerApi.close();
  *   },
@@ -34,17 +34,17 @@ import { $t } from '@vben/locales';
 export function useFormCloseGuard(formApi: ExtendedFormApi, getExtra?: () => unknown) {
   let baseline: string | null = null;
 
-  /** 打开填充完成后调用：记录基线快照（回填不算脏） */
+  /** Call after opening and populating: record the baseline snapshot (backfill doesn't count as dirty) */
   async function syncBaseline() {
     baseline = JSON.stringify([await formApi.getValues(), getExtra?.()]);
   }
 
-  /** 保存成功后手动清脏（后续关闭不再确认） */
+  /** Manually clear the dirty state after a successful save (later closes won't prompt) */
   function markClean() {
     baseline = null;
   }
 
-  /** 接 useVbenDrawer 的 onBeforeClose：脏则弹确认，确定放弃才关闭 */
+  /** Hook into useVbenDrawer's onBeforeClose: prompt for confirmation if dirty, close only after confirming discard */
   async function onBeforeClose(): Promise<boolean> {
     if (baseline === null) return true;
     const current = JSON.stringify([await formApi.getValues(), getExtra?.()]);

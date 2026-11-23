@@ -145,7 +145,7 @@ func (r *ApprovalRequestRepo) Create(ctx context.Context, req *approvalV1.Create
 		return nil, approvalV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// applicant 由服务端 viewer context 推导，忽略客户端传入值
+	// applicant is derived from the server-side viewer context; ignore the client-provided value
 	applicantID := req.Data.ApplicantId
 	if uid, hasUser := viewerUserIDFromContext(ctx); hasUser {
 		applicantID = trans.Ptr(uid)
@@ -157,16 +157,16 @@ func (r *ApprovalRequestRepo) Create(ctx context.Context, req *approvalV1.Create
 		SetNillableBizType(req.Data.BizType).
 		SetNillableBizRef(req.Data.BizRef).
 		SetNillableSummary(req.Data.Summary).
-		// 状态强制为 PENDING，忽略客户端传入值
+		// Status is forced to PENDING; ignore the client-provided value
 		SetStatus(approvalrequest.StatusPending).
 		SetNillableApplicantID(applicantID).
 		SetNillableRemark(req.Data.Remark).
 		SetNillableCreatedBy(req.Data.CreatedBy).
 		SetCreatedAt(time.Now())
 
-	// 多级审批快照：按 (租户, biz_type) 取生效流程固化级数（在途单不受
-	// 流程后续编辑影响）。在此下沉而非服务层，是因为 PO/SO/付款/收款/
-	// 补货的提交路径均直连本仓储建单——单点覆盖全部入口。无流程 → 1/1。
+	// Multi-level approval snapshot: capture the active flow's step count by (tenant, biz_type) (in-flight requests are unaffected by
+	// later flow edits). This is pushed down here rather than to the service layer because the submission paths for PO/SO/payments/receipts/
+	// and replenishment all create orders directly through this repository - a single point covering all entry points. No flow -> 1/1.
 	cur, total, flowID := r.snapshotFlowSteps(ctx, req.Data.GetBizType())
 	builder = builder.
 		SetCurrentStep(cur).
@@ -186,8 +186,8 @@ func (r *ApprovalRequestRepo) Create(ctx context.Context, req *approvalV1.Create
 	return r.mapper.ToDTO(t), nil
 }
 
-// snapshotFlowSteps 取生效流程的级数快照（current=1, total=N, flowID）；
-// 无流程返回 1/1/0（传统单级审批）。
+// snapshotFlowSteps Get a snapshot of the active flow's step count (current=1, total=N, flowID);
+// returns 1/1/0 if no flow exists (traditional single-level approval).
 func (r *ApprovalRequestRepo) snapshotFlowSteps(
 	ctx context.Context,
 	bizType string,
@@ -213,7 +213,7 @@ func (r *ApprovalRequestRepo) snapshotFlowSteps(
 	return 1, uint32(stepCount), flow.ID
 }
 
-// HasPendingByBizRef 是否存在指定 biz_ref 的待审批单（补货建议幂等检查）。
+// HasPendingByBizRef Check whether a pending approval exists for the given biz_ref (idempotency check for replenishment suggestions).
 func (r *ApprovalRequestRepo) HasPendingByBizRef(ctx context.Context, bizRef string) (bool, error) {
 	return r.entClient.Client().ApprovalRequest.Query().
 		Where(approvalrequest.BizRefEQ(bizRef)).
@@ -222,8 +222,8 @@ func (r *ApprovalRequestRepo) HasPendingByBizRef(ctx context.Context, bizRef str
 }
 
 
-// TransitionStatus 原子状态迁移：仅当当前状态为 from 时才更新为 to，
-// 同时盖章审批人与审批意见。0 行受影响说明已被并发变更，返回 Conflict。
+// TransitionStatus Atomic status transition: only update to `to` when the current status is `from`,
+// also stamping the approver and approval comment. Zero affected rows means a concurrent change occurred; return Conflict.
 func (r *ApprovalRequestRepo) TransitionStatus(
 	ctx context.Context,
 	id uint32,
@@ -243,7 +243,7 @@ func (r *ApprovalRequestRepo) TransitionStatus(
 		builder.Where(approvalrequest.TenantIDEQ(tid))
 	}
 	if hasUser {
-		// 审批人由服务端 viewer context 推导
+		// The approver is derived from the server-side viewer context
 		builder.SetApproverID(callerUserID)
 		builder.SetUpdatedBy(callerUserID)
 	}
@@ -265,8 +265,8 @@ func (r *ApprovalRequestRepo) TransitionStatus(
 	})
 }
 
-// AdvanceStep 多级审批级进：仅当 PENDING 且 current_step=from 时推进到
-// to（保持 PENDING），盖章审批人。0 行→409 并发冲突。
+// AdvanceStep Multi-level approval step advance: only advance to `to` when status is PENDING and current_step=from
+// (status stays PENDING), stamping the approver. Zero rows -> 409 conflict.
 func (r *ApprovalRequestRepo) AdvanceStep(
 	ctx context.Context,
 	id uint32,
@@ -301,8 +301,8 @@ func (r *ApprovalRequestRepo) AdvanceStep(
 	return nil
 }
 
-// PendingStepsByBizRef 查 biz_ref 对应 PENDING 单的级进度（多级直审守卫）。
-// 无在途单返回 ok=false。
+// PendingStepsByBizRef Get the step progress of the PENDING request for a biz_ref (guard for direct multi-level approval).
+// Returns ok=false if there is no in-flight request.
 func (r *ApprovalRequestRepo) PendingStepsByBizRef(
 	ctx context.Context,
 	bizRef string,
@@ -332,7 +332,7 @@ func (r *ApprovalRequestRepo) PendingStepsByBizRef(
 	return *cur, *t, true, nil
 }
 
-// CancelAsApplicant 撤销：仅当 PENDING 且申请人为 caller 时更新为 CANCELLED。
+// CancelAsApplicant Cancel: only update to CANCELLED when status is PENDING and the applicant is the caller.
 func (r *ApprovalRequestRepo) CancelAsApplicant(ctx context.Context, id uint32, applicantID uint32) error {
 	tid, hasTenant := maybeTenantFromViewer(ctx)
 

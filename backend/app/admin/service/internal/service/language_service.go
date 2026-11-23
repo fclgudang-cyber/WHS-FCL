@@ -47,7 +47,7 @@ func (s *LanguageService) Create(ctx context.Context, req *dictV1.CreateLanguage
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -67,7 +67,7 @@ func (s *LanguageService) Update(ctx context.Context, req *dictV1.UpdateLanguage
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

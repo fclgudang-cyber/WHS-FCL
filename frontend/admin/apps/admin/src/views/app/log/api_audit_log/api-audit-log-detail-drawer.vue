@@ -11,7 +11,7 @@ import { Card, Descriptions, DescriptionsItem, Tag } from 'ant-design-vue';
 import { successToColor, successToNameWithStatusCode } from '#/api';
 import { $t } from '#/locales';
 
-// 与列表 httpMethod 列语义同源：GET 成功绿 / POST 处理蓝 / PUT 警告橙 / DELETE 错误红
+// Semantics match the httpMethod column in the list: GET success green / POST processing blue / PUT warning orange / DELETE error red
 const methodColorMap: Record<string, string> = {
   GET: 'success',
   POST: 'processing',

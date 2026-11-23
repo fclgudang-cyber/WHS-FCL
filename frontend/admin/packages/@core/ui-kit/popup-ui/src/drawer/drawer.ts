@@ -8,112 +8,112 @@ export type DrawerPlacement = 'bottom' | 'left' | 'right' | 'top';
 
 export interface DrawerProps {
   /**
-   * 是否挂载到内容区域
+   * Whether to mount to the content area
    * @default false
    */
   appendToMain?: boolean;
   /**
-   * 取消按钮文字
+   * Cancel button text
    */
   cancelText?: string;
   class?: ClassType;
   /**
-   * 是否显示右上角的关闭按钮
+   * Whether to show the close button in the top right corner
    * @default true
    */
   closable?: boolean;
   /**
-   * 点击弹窗遮罩是否关闭弹窗
+   * Whether clicking the popup mask closes the popup
    * @default true
    */
   closeOnClickModal?: boolean;
   /**
-   * 按下 ESC 键是否关闭弹窗
+   * Whether pressing the ESC key closes the popup
    * @default true
    */
   closeOnPressEscape?: boolean;
   /**
-   * 确定按钮 loading
+   * Confirm button loading state
    * @default false
    */
   confirmLoading?: boolean;
   /**
-   * 确定按钮文字
+   * Confirm button text
    */
   confirmText?: string;
   contentClass?: string;
   /**
-   * 弹窗描述
+   * Popup description
    */
   description?: string;
   /**
-   * 是否显示底部
+   * Whether to show the footer
    * @default true
    */
   footer?: boolean;
   /**
-   * 弹窗底部样式
+   * Popup footer style
    */
   footerClass?: ClassType;
   /**
-   * 是否显示顶栏
+   * Whether to show the header
    * @default true
    */
   header?: boolean;
   /**
-   * 弹窗头部样式
+   * Popup header style
    */
   headerClass?: ClassType;
   /**
-   * 弹窗是否显示
+   * Whether the popup is visible
    * @default false
    */
   loading?: boolean;
 
   /**
-   * 是否显示遮罩
+   * Whether to show the mask
    * @default true
    */
   modal?: boolean;
   /**
-   * 是否自动聚焦
+   * Whether to auto-focus
    */
   openAutoFocus?: boolean;
   /**
-   * 抽屉位置
+   * Drawer placement
    * @default right
    */
   placement?: DrawerPlacement;
 
   /**
-   * 是否显示取消按钮
+   * Whether to show the cancel button
    * @default true
    */
   showCancelButton?: boolean;
   /**
-   * 是否显示确认按钮
+   * Whether to show the confirm button
    * @default true
    */
   showConfirmButton?: boolean;
   /**
-   * 弹窗标题
+   * Popup title
    */
   title?: string;
   /**
-   * 弹窗标题提示
+   * Popup title tooltip
    */
   titleTooltip?: string;
   /**
-   * 抽屉层级
+   * Drawer z-index
    */
   zIndex?: number;
 }
 
 export interface DrawerState extends DrawerProps {
-  /** 弹窗打开状态 */
+  /** Whether the popup is open */
   isOpen?: boolean;
   /**
-   * 共享数据
+   * Shared data
    */
   sharedData?: Record<string, any>;
 }
@@ -126,25 +126,25 @@ export type ExtendedDrawerApi = {
 
 export interface DrawerApiOptions extends DrawerState {
   /**
-   * 独立的弹窗组件
+   * Independent popup component
    */
   connectedComponent?: Component;
   /**
-   * 关闭前的回调，返回 false 可以阻止关闭；
-   * 返回 Promise 时以 resolve 值决定是否关闭（表单抽屉脏数据确认场景，
-   * 见 docs/form_drawer_close_guard.md）
+   * Callback before closing; returning false prevents closing.
+   * When a Promise is returned, its resolved value determines whether to close (e.g. dirty-data confirmation for form drawers,
+   * see docs/form_drawer_close_guard.md)
    */
   onBeforeClose?: () => boolean | Promise<boolean> | void;
   /**
-   * 点击取消按钮的回调
+   * Callback when the cancel button is clicked
    */
   onCancel?: () => void;
   /**
-   * 点击确定按钮的回调
+   * Callback when the confirm button is clicked
    */
   onConfirm?: () => void;
   /**
-   * 弹窗状态变化回调
+   * Callback when the popup state changes
    * @param isOpen
    * @returns
    */

@@ -12,7 +12,7 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// LocationService 库存位置（PDA 只读转发）：上架时选择目标库位。
+// LocationService stock locations (PDA read-only forwarding): select the target location when putaway.
 type LocationService struct {
 	appV1.LocationServiceHTTPServer
 

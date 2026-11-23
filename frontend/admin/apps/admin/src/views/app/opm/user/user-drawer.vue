@@ -51,9 +51,9 @@ const getTitle = computed(() =>
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  // Shared by all form items, can be overridden individually within the form
   commonConfig: {
-    // 所有表单项
+    // All form items
     componentProps: {
       class: 'w-full',
     },
@@ -204,7 +204,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       componentProps: {
         optionType: 'button',
         buttonStyle: 'solid',
-        class: 'flex flex-wrap', // 如果选项过多，可以添加class来自动折叠
+        class: 'flex flex-wrap', // If there are too many options, add a class to wrap automatically
         options: userStatusList,
       },
     },
@@ -228,16 +228,16 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onConfirm() {
 
-    // 校验输入的数据
+    // Validate the input data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
     }
 
-    // 加载条设置为加载状态
+    // Set the loading bar to the loading state
     setLoading(true);
 
-    // 获取表单数据
+    // Get form data
     const values = await baseFormApi.getValues();
 
 
@@ -247,8 +247,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
         : apiClient.userService.Update({
             id: data.value.row.id,
             data: { ...values } as any,
-            // 凭据/身份字段不在通用更新路径中修改：password 走专用改密流程，
-            // username 创建后不可变。排除它们避免误传/误更新。
+            // Credential/identity fields are not modified via the generic update path: password uses
+            // the dedicated password-change flow, and username is immutable after creation. Exclude them.
             updateMask: makeUpdateMask(
               Object.keys(values).filter(
                 (k) => k !== 'password' && k !== 'username',
@@ -268,7 +268,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : $t('ui.notification.update_failed'),
       });
     } finally {
-      // 关闭窗口
+      // Close the window
       drawerApi.close();
       setLoading(false);
     }
@@ -277,10 +277,10 @@ const [Drawer, drawerApi] = useVbenDrawer({
   onOpenChange(isOpen: boolean) {
     if (isOpen) {
       void loadKaryawan();
-      // 获取传入的数据
+      // Get the passed-in data
       data.value = drawerApi.getData<Record<string, any>>();
 
-      // 为表单赋值
+      // Set values for the form
       if (data.value.row !== undefined) {
         baseFormApi.setValues(data.value?.row);
       }

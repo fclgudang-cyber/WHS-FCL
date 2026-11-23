@@ -17,14 +17,15 @@ import (
 	"github.com/Mikdad-Force/Ghost/pkg/netutil"
 )
 
-// 验证码相关请求头（H5：登录强制验证码，通过 header 传递以避免改动 proto 与三套前端生成代码）。
+// Captcha-related request headers (H5: login requires captcha; passed via headers to avoid changing the proto and three sets of generated frontend code).
 const (
 	headerCaptchaID    = "X-Captcha-Id"
 	headerCaptchaValue = "X-Captcha-Value"
 )
 
-// CaptchaEnabled 控制登录是否强制校验验证码。
-// 开发/无 Redis 等环境可改为 false 跳过验证码校验，避免登录被 400 invalid or missing captcha 阻断。
+// CaptchaEnabled controls whether login requires captcha validation.
+// In dev / no-Redis environments this can be set to false to skip captcha validation,
+// avoiding login being blocked by 400 invalid or missing captcha.
 const CaptchaEnabled = false
 
 type AuthenticationService struct {
@@ -49,17 +50,17 @@ func NewAuthenticationService(
 	}
 }
 
-// verifyLoginCaptcha 校验登录请求携带的验证码。
-// 验证码 id/value 通过 HTTP Header（X-Captcha-Id / X-Captcha-Value）传递。
-// captchaClient.Verify 已是 verify-and-delete 单次有效语义。
-// 注意：refresh_token / client_credentials 等非密码授权不走此校验（仅 password 授权调用）。
+// verifyLoginCaptcha validates the captcha carried in the login request.
+// The captcha id/value are passed via HTTP headers (X-Captcha-Id / X-Captcha-Value).
+// captchaClient.Verify already has verify-and-delete single-use semantics.
+// Note: non-password grants such as refresh_token / client_credentials skip this check (only password grant calls it).
 func (s *AuthenticationService) verifyLoginCaptcha(ctx context.Context) bool {
 	if !CaptchaEnabled {
-		// 验证码开关关闭，跳过校验
+		// Captcha is disabled, skip validation
 		return true
 	}
 	if s.captchaClient == nil {
-		// captcha 未配置时 fail-open（仅记录告警），避免影响登录基本功能
+		// Fail-open when captcha is not configured (log a warning only) to avoid affecting basic login
 		return true
 	}
 	header := netutil.HeaderFromContext(ctx)
@@ -86,7 +87,7 @@ func (s *AuthenticationService) GenerateCaptcha(ctx context.Context, _ *emptypb.
 		return nil, authenticationV1.ErrorInternalServerError("generate captcha failed")
 	}
 
-	// Generate() 只生成验证码但不落盘，必须手动 Save 到 Redis，否则 Verify 时查不到。
+	// Generate() only creates a captcha but does not persist it; you must call Save to Redis manually, otherwise Verify will not find it.
 	if err = s.captchaClient.Save(ctx, captchaId, answer); err != nil {
 		s.log.Errorf("save captcha failed: %s", err.Error())
 		return nil, authenticationV1.ErrorInternalServerError("save captcha failed")
@@ -110,7 +111,7 @@ func (s *AuthenticationService) VerifyCaptcha(ctx context.Context, req *authenti
 	}, nil
 }
 
-// Login 登录
+// Login logs a user in
 func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")
@@ -127,7 +128,7 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 		req.Jti = operator.Jti
 		req.UserId = trans.Ptr(operator.GetUserId())
 	} else if req.GetGrantType() == authenticationV1.GrantType_password {
-		// ===== 强制验证码（仅密码授权；通过 HTTP Header 传递，避免改动 proto/前端生成代码）=====
+		// ===== Mandatory captcha (password grant only; passed via HTTP headers to avoid changing proto/frontend generated code) =====
 		if !s.verifyLoginCaptcha(ctx) {
 			return nil, authenticationV1.ErrorBadRequest("invalid or missing captcha")
 		}
@@ -136,7 +137,7 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 	return s.authenticationServiceClient.Login(ctx, req)
 }
 
-// Logout 登出
+// Logout signs out
 func (s *AuthenticationService) Logout(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
@@ -149,7 +150,7 @@ func (s *AuthenticationService) Logout(ctx context.Context, _ *emptypb.Empty) (*
 	})
 }
 
-// RefreshToken 刷新令牌
+// RefreshToken refreshes the token
 func (s *AuthenticationService) RefreshToken(ctx context.Context, req *authenticationV1.LoginRequest) (*authenticationV1.LoginResponse, error) {
 	if req == nil {
 		return nil, authenticationV1.ErrorBadRequest("invalid request")
@@ -168,7 +169,7 @@ func (s *AuthenticationService) RefreshToken(ctx context.Context, req *authentic
 }
 
 func (s *AuthenticationService) WhoAmI(ctx context.Context, _ *emptypb.Empty) (*authenticationV1.WhoAmIResponse, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

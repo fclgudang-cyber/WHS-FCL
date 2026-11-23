@@ -22,7 +22,7 @@ func NewApiPermissionConverter() *ApiPermissionConverter {
 	return &ApiPermissionConverter{}
 }
 
-// ConvertCodeByOperationID 通过 operationID 生成 resource:action 风格的 code（如 users:delete, users:list）
+// ConvertCodeByOperationID generates a resource:action style code from an operationID (e.g., users:delete, users:list)
 func (c *ApiPermissionConverter) ConvertCodeByOperationID(operationID string) string {
 	service, action, name, ok := c.splitOperationID(operationID)
 	if !ok {
@@ -50,21 +50,21 @@ func (c *ApiPermissionConverter) ConvertCodeByOperationID(operationID string) st
 	return resource + ":" + action
 }
 
-// ConvertCodeByPath 通过 HTTP 方法和路径生成 resource:action 风格的 code（如 users:delete, users:list）
+// ConvertCodeByPath generates a resource:action style code from an HTTP method and path (e.g., users:delete, users:list)
 func (c *ApiPermissionConverter) ConvertCodeByPath(method, path string) string {
 	resource := c.pathToResource(path)
 	action := c.methodToAction(method, path)
 	return (resource) + ":" + action
 }
 
-// methodToAction 将 HTTP 方法转换为动作字符串
+// methodToAction converts an HTTP method to an action string
 func (c *ApiPermissionConverter) methodToAction(method string, path string) string {
-	// 特殊路径处理
+	// Handle special paths
 	if strings.HasSuffix(path, "/list") {
 		return "view"
 	}
 
-	// 映射常见方法到动作
+	// Map common methods to actions
 	var mapMethods = map[string]string{
 		"GET":    "view",
 		"POST":   "create",
@@ -76,17 +76,17 @@ func (c *ApiPermissionConverter) methodToAction(method string, path string) stri
 		return action
 	}
 
-	// 默认使用小写方法名作为动作
+	// Default to the lowercase method name as the action
 	return strings.ToLower(method)
 }
 
-// pathToResource 从路径中解析资源标识符
+// pathToResource parses a resource identifier from a path
 func (c *ApiPermissionConverter) pathToResource(path string) string {
 	if path == "" {
 		return ""
 	}
 
-	// 预处理路径
+	// Preprocess the path
 	path = c.stripVersionPrefix(path)
 	path = c.removePathParams(path)
 	if path == "" {
@@ -96,8 +96,8 @@ func (c *ApiPermissionConverter) pathToResource(path string) string {
 	parts := strings.Split(path, "/")
 	var segs []string
 
-	// 折叠多级路径为单级资源标识符
-	// 仅保留第一个路径段的主要部分
+	// Collapse multi-level paths into a single resource identifier.
+	// Keep only the main part of the first path segment.
 	if len(parts) >= 1 {
 		p := parts[0]
 		raw := strings.TrimSpace(p)
@@ -120,7 +120,7 @@ func (c *ApiPermissionConverter) pathToResource(path string) string {
 	return strings.Join(segs, ":")
 }
 
-// splitOperationID 分割 operationID 为 resource 和 action
+// splitOperationID splits an operationID into resource and action
 func (c *ApiPermissionConverter) splitOperationID(operationID string) (service, action, name string, ok bool) {
 	if operationID == "" {
 		return "", "", "", false
@@ -129,7 +129,7 @@ func (c *ApiPermissionConverter) splitOperationID(operationID string) (service, 
 	if len(m) < 5 {
 		return "", "", "", false
 	}
-	// 取非空的 service 捕获组
+	// Take the non-empty service capture group
 	if m[1] != "" {
 		service = m[1]
 	} else if m[2] != "" {
@@ -142,7 +142,7 @@ func (c *ApiPermissionConverter) splitOperationID(operationID string) (service, 
 	nameRaw := m[4]
 
 	if nameRaw == "" {
-		// 尝试从 actionRaw 中按驼峰边界拆分出 name
+		// Try to split out the name from actionRaw at camel-case boundaries
 		a, n := c.splitCamelAfterFirstWord(actionRaw)
 		action = a
 		name = n
@@ -153,8 +153,8 @@ func (c *ApiPermissionConverter) splitOperationID(operationID string) (service, 
 	return service, action, name, true
 }
 
-// splitCamelAfterFirstWord 将驼峰字符串拆为第一个大写词和剩余部分。
-// 例如 ListTaskTypeName -> ("List","TaskTypeName")，List -> ("List","")
+// splitCamelAfterFirstWord splits a camel-case string into the first capitalized word and the rest.
+// For example, ListTaskTypeName -> ("List","TaskTypeName"), List -> ("List","")
 func (c *ApiPermissionConverter) splitCamelAfterFirstWord(s string) (first, rest string) {
 	if s == "" {
 		return "", ""
@@ -168,8 +168,8 @@ func (c *ApiPermissionConverter) splitCamelAfterFirstWord(s string) (first, rest
 	return s, ""
 }
 
-// stripVersionPrefix 移除路径开头的 /api/ 和 /vN/
-// 例如:
+// stripVersionPrefix removes leading /api/ and /vN/ segments from a path.
+// For example:
 //
 //	/api/v1/admin/settings -> admin/settings
 //	/admin/api/v1/settings -> settings
@@ -187,12 +187,12 @@ func (c *ApiPermissionConverter) stripVersionPrefix(p string) string {
 
 	parts := strings.Split(p, "/")
 
-	// 去掉开头的 "api"
+	// Remove the leading "api"
 	if len(parts) > 0 && strings.EqualFold(parts[0], "api") {
 		parts = parts[1:]
 	}
 
-	// 找到第一个版本段
+	// Find the first version segment
 	idx := -1
 	for i, seg := range parts {
 		if segVersionRe.MatchString(seg) {
@@ -201,7 +201,7 @@ func (c *ApiPermissionConverter) stripVersionPrefix(p string) string {
 		}
 	}
 
-	// 如果找到了且位置在前两段（索引 0 或 1），移除从头到该版本段（含）
+	// If found within the first two segments (index 0 or 1), remove everything up to and including it
 	if idx != -1 && idx <= 1 {
 		if idx+1 <= len(parts) {
 			parts = parts[idx+1:]
@@ -210,7 +210,7 @@ func (c *ApiPermissionConverter) stripVersionPrefix(p string) string {
 		}
 	}
 
-	// 过滤空段及残余的 "api"
+	// Filter out empty segments and any remaining "api"
 	var out []string
 	for _, seg := range parts {
 		seg = strings.TrimSpace(seg)
@@ -223,8 +223,9 @@ func (c *ApiPermissionConverter) stripVersionPrefix(p string) string {
 	return strings.Join(out, "/")
 }
 
-// removePathParams 移除路径中的参数段（形如 /{id} 或 /{id}/ ）。
-// 返回的结果不包含首尾斜杠，空或全为参数时返回空字符串。
+// removePathParams removes parameter segments from a path (e.g., /{id} or /{id}/).
+// The result has no leading/trailing slashes; an empty string is returned when the path is empty
+// or consists only of parameters.
 func (c *ApiPermissionConverter) removePathParams(p string) string {
 	if strings.TrimSpace(p) == "" {
 		return ""
@@ -242,7 +243,7 @@ func (c *ApiPermissionConverter) removePathParams(p string) string {
 		if seg == "" {
 			continue
 		}
-		// 如果是参数段则跳过
+		// Skip parameter segments
 		if paramSegmentRe.MatchString(seg) {
 			continue
 		}
@@ -252,8 +253,9 @@ func (c *ApiPermissionConverter) removePathParams(p string) string {
 	return strings.Join(out, "/")
 }
 
-// singularizeSegments 将输入按非字母数字字符分段，单独对每个段使用 inflection.Singular，然后保留原始分隔符拼回。
-// 例如: `tasks:names` -> `task:name`, `tasks-users` -> `task-user`
+// singularizeSegments splits the input on non-alphanumeric characters, applies inflection.Singular
+// to each segment, then reassembles them with the original separators.
+// For example: `tasks:names` -> `task:name`, `tasks-users` -> `task-user`
 func (c *ApiPermissionConverter) singularizeSegments(s string) string {
 	if strings.TrimSpace(s) == "" {
 		return s
@@ -264,7 +266,7 @@ func (c *ApiPermissionConverter) singularizeSegments(s string) string {
 	flush := func() {
 		if len(token) > 0 {
 			t := string(token)
-			// 使用 inflection.Singular 对单个 token 进行单数转换
+			// Singularize a single token with inflection.Singular
 			b.WriteString(inflection.Singular(t))
 			token = token[:0]
 		}
@@ -275,7 +277,7 @@ func (c *ApiPermissionConverter) singularizeSegments(s string) string {
 			token = append(token, r)
 			continue
 		}
-		// 非字母数字为分隔符，先 flush 当前 token，再写入分隔符
+		// Non-alphanumeric characters are separators: flush the current token, then write the separator
 		flush()
 		b.WriteRune(r)
 	}

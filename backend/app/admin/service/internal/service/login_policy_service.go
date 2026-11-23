@@ -43,7 +43,7 @@ func (s *LoginPolicyService) Create(ctx context.Context, req *authenticationV1.C
 		return nil, adminV1.ErrorBadRequest("invalid request")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -59,7 +59,7 @@ func (s *LoginPolicyService) Update(ctx context.Context, req *authenticationV1.U
 		return nil, adminV1.ErrorBadRequest("invalid request")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err

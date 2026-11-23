@@ -20,12 +20,12 @@ import (
 )
 
 const (
-	defaultExpiryTime = time.Minute * 60 // 默认的预签名时间，默认为：1小时
+	defaultExpiryTime = time.Minute * 60 // default presign expiry: 1 hour
 
 	DefaultContentType = "application/octet-stream"
 )
 
-// MinIOClient MinIO 客户端封装
+// MinIOClient wraps a MinIO client
 type MinIOClient struct {
 	mc         *minio.Client
 	conf       *conf.OSS
@@ -84,7 +84,7 @@ func (c *MinIOClient) EnsureBucketExists(ctx context.Context, bucketName string)
 	return nil
 }
 
-// GetUploadPresignedUrl 获取上传地址
+// GetUploadPresignedUrl gets an upload URL
 func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.GetUploadPresignedUrlRequest) (*storageV1.GetUploadPresignedUrlResponse, error) {
 	var bucketName string
 	if req.BucketName != nil {
@@ -122,8 +122,9 @@ func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.
 			return nil, storageV1.ErrorUploadFailed("failed to generate presigned PUT policy")
 		}
 
-		// 先各自基于 presignedURL 独立计算，再分别替换为对外端点，
-		// 避免 uploadUrl/downloadUrl 互相引用尚未赋值的变量。
+		// Compute each URL independently from presignedURL first, then replace the public
+		// endpoints separately, to avoid uploadUrl/downloadUrl referencing variables that
+		// have not been assigned yet.
 		uploadUrl = presignedURL.String()
 		uploadUrl = ReplaceEndpointHost(uploadUrl, c.conf.Minio.UploadHost, c.conf.Minio.Endpoint)
 
@@ -146,8 +147,9 @@ func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.
 			return nil, storageV1.ErrorUploadFailed("failed to generate presigned POST policy")
 		}
 
-		// 先各自基于 presignedURL 独立计算，再分别替换为对外端点，
-		// 避免 uploadUrl/downloadUrl 互相引用尚未赋值的变量。
+		// Compute each URL independently from presignedURL first, then replace the public
+		// endpoints separately, to avoid uploadUrl/downloadUrl referencing variables that
+		// have not been assigned yet.
 		uploadUrl = presignedURL.String()
 		uploadUrl = ReplaceEndpointHost(uploadUrl, c.conf.Minio.UploadHost, c.conf.Minio.Endpoint)
 
@@ -167,7 +169,7 @@ func (c *MinIOClient) GetUploadPresignedUrl(ctx context.Context, req *storageV1.
 	}, nil
 }
 
-// ListFile 获取文件夹下面的文件列表
+// ListFile lists files under a folder
 func (c *MinIOClient) ListFile(ctx context.Context, req *storageV1.ListOssFileRequest) (*storageV1.ListOssFileResponse, error) {
 	resp := &storageV1.ListOssFileResponse{
 		Files: make([]string, 0),
@@ -185,7 +187,7 @@ func (c *MinIOClient) ListFile(ctx context.Context, req *storageV1.ListOssFileRe
 	return resp, nil
 }
 
-// DeleteFile 删除一个文件
+// DeleteFile deletes a file
 func (c *MinIOClient) DeleteFile(ctx context.Context, bucketName, objectName string) error {
 	if bucketName == "" {
 		return storageV1.ErrorBadRequest("bucket name is required")
@@ -203,7 +205,7 @@ func (c *MinIOClient) DeleteFile(ctx context.Context, bucketName, objectName str
 	return nil
 }
 
-// UploadFile 上传文件
+// UploadFile uploads a file
 func (c *MinIOClient) UploadFile(
 	ctx context.Context,
 	bucketName string, objectName string,
@@ -219,8 +221,8 @@ func (c *MinIOClient) UploadFile(
 		bucketName = BucketFiles
 	}
 
-	// 流式上传：不再从文件内容嗅探 MIME，统一按调用方传入的 mimeType 处理，
-	// 缺省回退到 application/octet-stream。
+	// Streaming upload: no longer sniff MIME from the file content; use the caller-provided
+	// mimeType throughout, falling back to application/octet-stream when absent.
 	ext := ContentTypeToFileExtension(mimeType)
 
 	if objectName == "" {
@@ -235,8 +237,8 @@ func (c *MinIOClient) UploadFile(
 		return minio.UploadInfo{}, "", "", err
 	}
 
-	// 以流式 reader 喂给 PutObject，minio-go 内部按 size 自动分片（multipart），
-	// 避免整文件载入 []byte 导致 OOM。
+	// Feed the streaming reader to PutObject; minio-go automatically splits it by size
+	// (multipart), avoiding OOM from loading the whole file into []byte.
 	info, err := c.mc.PutObject(
 		ctx,
 		bucketName, objectName,
@@ -256,7 +258,7 @@ func (c *MinIOClient) UploadFile(
 	return info, storagePath, downloadUrl, nil
 }
 
-// getDownloadUrlWithStorageObjectDirect 直接获取文件内容
+// getDownloadUrlWithStorageObjectDirect gets the file content directly
 func (c *MinIOClient) getDownloadUrlWithStorageObjectDirect(ctx context.Context, req *storageV1.GetDownloadInfoRequest) (*storageV1.GetDownloadInfoResponse, error) {
 	opts := minio.GetObjectOptions{}
 
@@ -308,7 +310,7 @@ func (c *MinIOClient) getDownloadUrlWithStorageObjectDirect(ctx context.Context,
 	return resp, nil
 }
 
-// getDownloadUrlWithStorageObjectPresigned 获取预签名下载地址
+// getDownloadUrlWithStorageObjectPresigned gets a presigned download URL
 func (c *MinIOClient) getDownloadUrlWithStorageObjectPresigned(ctx context.Context, req *storageV1.GetDownloadInfoRequest) (*storageV1.GetDownloadInfoResponse, error) {
 	expires := defaultExpiryTime
 	if req.PresignExpireSeconds != nil {
@@ -339,7 +341,7 @@ func (c *MinIOClient) getDownloadUrlWithStorageObjectPresigned(ctx context.Conte
 	}, nil
 }
 
-// GetDownloadUrl 获取下载地址
+// GetDownloadUrl gets a download URL
 func (c *MinIOClient) GetDownloadUrl(ctx context.Context, req *storageV1.GetDownloadInfoRequest) (*storageV1.GetDownloadInfoResponse, error) {
 	switch req.Selector.(type) {
 	case *storageV1.GetDownloadInfoRequest_StorageObject:
@@ -357,7 +359,7 @@ func (c *MinIOClient) GetDownloadUrl(ctx context.Context, req *storageV1.GetDown
 	}
 }
 
-// downloadFileWithStorageObjectDirect 直接获取文件内容
+// downloadFileWithStorageObjectDirect gets the file content directly
 func (c *MinIOClient) downloadFileWithStorageObjectDirect(ctx context.Context, req *storageV1.DownloadFileRequest) (*storageV1.DownloadFileResponse, error) {
 	opts := minio.GetObjectOptions{}
 
@@ -410,7 +412,7 @@ func (c *MinIOClient) downloadFileWithStorageObjectDirect(ctx context.Context, r
 	return resp, nil
 }
 
-// downloadFileWithStorageObjectPresigned 获取预签名下载地址
+// downloadFileWithStorageObjectPresigned gets a presigned download URL
 func (c *MinIOClient) downloadFileWithStorageObjectPresigned(ctx context.Context, req *storageV1.DownloadFileRequest) (*storageV1.DownloadFileResponse, error) {
 	expires := defaultExpiryTime
 	if req.PresignExpireSeconds != nil {
@@ -441,7 +443,7 @@ func (c *MinIOClient) downloadFileWithStorageObjectPresigned(ctx context.Context
 	}, nil
 }
 
-// DownloadFile 下载文件
+// DownloadFile downloads a file
 func (c *MinIOClient) DownloadFile(ctx context.Context, req *storageV1.DownloadFileRequest) (*storageV1.DownloadFileResponse, error) {
 	switch req.Selector.(type) {
 	case *storageV1.DownloadFileRequest_StorageObject:

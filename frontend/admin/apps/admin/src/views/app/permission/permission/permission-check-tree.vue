@@ -14,10 +14,10 @@ import { $t } from '@vben/locales';
 import { Button, Space, Spin, Tree } from 'ant-design-vue';
 
 /**
- * 权限勾选树（创建/更新权限抽屉的「关联菜单 / 关联API」字段）。
- * 对齐 react 基准（PermissionDrawer）：标题在上通栏 + 展开/折叠/全选/取选
- * 四个链接钮工具栏 + 300px 圆角边框盒内滚动 + 默认展开全部，数据为空时
- * 显示虚线占位。树节点为 { key, title, children } 形态。
+ * Permission check tree (the "Related Menus / Related APIs" field in the create/update permission drawer).
+ * Aligned with the React baseline (PermissionDrawer): full-width title on top, expand/collapse/select all/deselect
+ * all link-button toolbar, scrolling in a 300px rounded box, expand all by default, dashed empty placeholder.
+ * Tree nodes use the { key, title, children } shape.
  */
 interface Props {
   emptyText?: string;
@@ -52,7 +52,7 @@ function collectAllKeys(nodes: any[]): any[] {
 watch(
   () => props.treeData,
   (data) => {
-    // 默认展开全部（对齐 react 基准）
+    // Expand all by default (aligned with the React baseline)
     expandedKeys.value = collectAllKeys(data ?? []);
   },
   { immediate: true },

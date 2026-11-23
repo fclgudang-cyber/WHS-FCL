@@ -1,7 +1,7 @@
 import { preferences } from '@vben/preferences';
 
 /**
- * 是否是暗黑模式
+ * Whether dark mode is enabled
  */
 export function isDarkMode() {
   return preferences.theme.mode === 'dark';

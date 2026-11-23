@@ -171,7 +171,7 @@ func (r *LoginPolicyRepo) Update(ctx context.Context, req *authenticationV1.Upda
 		return authenticationV1.ErrorBadRequest("invalid request")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -186,7 +186,7 @@ func (r *LoginPolicyRepo) Update(ctx context.Context, req *authenticationV1.Upda
 	}
 
 	builder := r.entClient.Client().Debug().LoginPolicy.Update()
-	// 租户作用域：仅更新本租户登录策略，避免跨租户改他人策略（按 hasTenant 条件加）
+	// Tenant scope: only update the current tenant's login policies to avoid modifying other tenants' policies (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(loginpolicy.TenantIDEQ(tid))
 	}
@@ -201,7 +201,7 @@ func (r *LoginPolicyRepo) Update(ctx context.Context, req *authenticationV1.Upda
 				SetNillableReason(req.Data.Reason).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to ensure truthful audit attribution; ignore the client value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -220,7 +220,7 @@ func (r *LoginPolicyRepo) Delete(ctx context.Context, req *authenticationV1.Dele
 	}
 
 	builder := r.entClient.Client().Debug().LoginPolicy.Delete()
-	// 租户作用域：仅删除本租户登录策略，避免跨租户删他人策略（按 hasTenant 条件加）
+	// Tenant scope: only delete the current tenant's login policies to avoid deleting other tenants' policies (added via the hasTenant condition)
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(loginpolicy.TenantIDEQ(tid))
 	}

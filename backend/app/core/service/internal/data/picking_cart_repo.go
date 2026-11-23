@@ -15,7 +15,7 @@ import (
 	"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/pickingcart"
 )
 
-// PickingCartRepo Keranjang 仓储：增删查 + 空闲回收。
+// PickingCartRepo Cart repository: add/delete/query + idle recycling.
 type PickingCartRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *log.Helper
@@ -54,7 +54,7 @@ func (r *PickingCartRepo) FinishTx(tx *ent.Tx, err error) {
 	}
 }
 
-// List 简单列表（分页）。
+// List Simple list (paginated).
 func (r *PickingCartRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*PickingCartList, error) {
 	if req == nil {
 		req = &paginationV1.PagingRequest{Page: uint32Ptr(1), PageSize: uint32Ptr(20)}
@@ -78,7 +78,7 @@ func (r *PickingCartRepo) List(ctx context.Context, req *paginationV1.PagingRequ
 	return &PickingCartList{Items: rows}, nil
 }
 
-// PickingCartList 临时列表类型
+// PickingCartList Temporary list type
 type PickingCartList struct {
 	Items []*ent.PickingCart
 }
@@ -118,7 +118,7 @@ func (r *PickingCartRepo) CreateTx(ctx context.Context, tx *ent.Tx, cartNumber s
 }
 
 func (r *PickingCartRepo) AssignCartToTaskTx(ctx context.Context, tx *ent.Tx, taskID uint32) error {
-	// MVP: 不分配具体 cart，由仓库在 scan-cart 时现场分配
+	// MVP: no specific cart is assigned; the warehouse assigns one on the fly at scan-cart time
 	return nil
 }
 

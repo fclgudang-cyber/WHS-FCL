@@ -40,8 +40,8 @@ func TestUserFieldMask(t *testing.T) {
 			//Avatar:   trans.String("Avatar1"),
 			Address: trans.String("Address1"),
 		},
-		// FieldMask 路径必须是 proto 原生字段名（snake_case）——
-		// JSON 名（userName）会被 IsValid 判非法。
+		// FieldMask paths must be native proto field names (snake_case) —
+		// The JSON name (userName) is rejected by IsValid.
 		UpdateMask: &field_mask.FieldMask{
 			Paths: []string{"username", "realname", "avatar"},
 		},
@@ -99,7 +99,7 @@ func TestMessageNil(t *testing.T) {
 
 	pr := u.ProtoReflect()
 	md := pr.Descriptor()
-	// 反射按 proto 字段名取（JSON 名查不到会得到 nil，Get(nil) 会 panic）。
+	// reflection looks up by proto field name (a JSON name yields nil, and Get(nil) would panic).
 	fd := md.Fields().ByName("username")
 	if fd == nil {
 		t.Fatal("field username not found in descriptor")
@@ -119,7 +119,7 @@ func TestAuthEnum(t *testing.T) {
 }
 
 func TestDecryptAES(t *testing.T) {
-	//key的长度必须是16、24或者32字节，分别用于选择AES-128, AES-192, or AES-256
+	//key length must be 16, 24, or 32 bytes, selecting AES-128, AES-192, or AES-256 respectively
 	aesKey := crypto.DefaultAESKey
 
 	plainText := []byte("admin")
@@ -130,7 +130,7 @@ func TestDecryptAES(t *testing.T) {
 	}
 
 	pass64 := base64.StdEncoding.EncodeToString(encryptText)
-	fmt.Printf("加密后:%v\n", pass64)
+	fmt.Printf("Encrypted:%v\n", pass64)
 
 	bytesPass, err := base64.StdEncoding.DecodeString(pass64)
 	if err != nil {
@@ -143,7 +143,7 @@ func TestDecryptAES(t *testing.T) {
 		fmt.Println(err)
 		return
 	}
-	fmt.Printf("解密后:%s\n", decryptText)
+	fmt.Printf("Decrypted:%s\n", decryptText)
 	assert.Equal(t, plainText, decryptText)
 }
 
@@ -221,8 +221,8 @@ func TestCopier(t *testing.T) {
 		entMsg.CreatedAt = trans.Ptr(time.Now())
 
 		converter := copier.TypeConverter{
-			SrcType: &time.Time{},  // 源类型
-			DstType: trans.Ptr(""), // 目标类型
+			SrcType: &time.Time{},  // source type
+			DstType: trans.Ptr(""), // target type
 			Fn: func(src interface{}) (interface{}, error) {
 				return timeutil.TimeToTimeString(src.(*time.Time)), nil
 			},

@@ -15,9 +15,9 @@ import { $t } from '#/locales';
 
 import VueJsonEditor from 'json-editor-vue';
 
-// vanilla-jsoneditor 暗色主题通过内联 <style> 引入（间接依赖无法直接 import）
+// The vanilla-jsoneditor dark theme is included via an inline <style> block (an indirect dependency cannot be imported directly)
 
-// 类型定义
+// Type definitions
 interface Props {
   modelValue: string;
   height?: number | string;
@@ -48,7 +48,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void;
 }>();
 
-// 响应式数据
+// Reactive data
 const localValue = ref(props.modelValue);
 const jsonData = ref<any[] | null | Record<string, any>>(null);
 const parseError = ref<string>('');
@@ -74,7 +74,7 @@ const updateIsDark = () => {
 };
 
 // computed
-// 验证并格式化 JSON
+// Validate and format JSON
 const validateAndFormat = (value: string) => {
   try {
     if (!value?.trim()) {
@@ -96,23 +96,23 @@ const validateAndFormat = (value: string) => {
   }
 };
 
-// 初始化数据
+// Initialize data
 const initData = () => {
   const { parsed, formatted } = validateAndFormat(props.modelValue);
   localValue.value = formatted || props.placeholder;
 
-  // 🛡️ 确保 jsonData 是对象类型
+  // 🛡️ Ensure jsonData is an object type
   if (parsed !== null && typeof parsed === 'object') {
     jsonData.value = parsed;
   } else if (parsed === null) {
     jsonData.value = {};
   } else {
-    // 兜底：非对象值包装处理
+    // Fallback: wrap non-object values
     jsonData.value = { value: parsed };
   }
 };
 
-// 监听外部值变化
+// Watch for external value changes
 watch(
   () => props.modelValue,
   (newVal) => {
@@ -130,7 +130,7 @@ watch(
   { immediate: true, deep: false },
 );
 
-// 监听编辑器内部数据变化
+// Watch for internal editor data changes
 watch(
   () => jsonData.value,
   (newVal) => {
@@ -145,7 +145,7 @@ watch(
       return;
     }
 
-    // 正常对象/数组：序列化为字符串
+    // Normal object/array: serialize to a string
     try {
       const newValue = JSON.stringify(newVal, null, 2);
       if (newValue !== localValue.value) {
@@ -165,7 +165,7 @@ watch(
   { deep: true },
 );
 
-// 高度计算（优化类型安全）
+// Height calculation (improved type safety)
 const editorHeight = computed(() => {
   let baseHeight = 500;
 
@@ -181,7 +181,7 @@ const editorHeight = computed(() => {
         baseHeight = pxValue;
       }
     } else {
-      // 百分比等非数值高度直接返回原字符串
+      // Non-numeric heights such as percentages are returned as-is
       return props.height;
     }
   }
@@ -190,7 +190,7 @@ const editorHeight = computed(() => {
   return `${finalHeight}px`;
 });
 
-// 刷新编辑器样式
+// Refresh editor styles
 const refreshEditor = () => {
   nextTick(() => {
     const container = instance?.proxy?.$el as HTMLElement | undefined;
@@ -199,7 +199,7 @@ const refreshEditor = () => {
   });
 };
 
-// 监听主题变化
+// Watch for theme changes
 watch(
   () => preferences.theme.mode,
   () => {
@@ -209,7 +209,7 @@ watch(
   { immediate: true },
 );
 
-// 监听编辑器模式变化
+// Watch for editor mode changes
 watch(
   () => props.options?.mode,
   () => {
@@ -217,7 +217,7 @@ watch(
   },
 );
 
-// 编辑器change事件处理
+// Handle the editor's change event
 const handleEditorChange = (value: any) => {
   if (typeof value === 'string') {
     const rawValue = value;
@@ -240,7 +240,7 @@ const handleEditorChange = (value: any) => {
   refreshEditor();
 };
 
-// 初始化和销毁逻辑
+// Initialization and teardown logic
 onMounted(() => {
   updateIsDark();
   initData();
@@ -301,7 +301,7 @@ onUnmounted(() => {
 
 <template>
   <div class="json-editor-container" :class="{ 'jse-theme-dark': isDark }">
-    <!-- 错误提示 -->
+    <!-- Error message -->
     <div v-if="parseError" class="error-message">
       {{ parseError }}
     </div>
@@ -320,7 +320,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* ============ 容器 ============ */
+/* ============ Container ============ */
 .json-editor-container {
   display: flex;
   flex-direction: column;
@@ -333,23 +333,23 @@ onUnmounted(() => {
   transition:
     border-color 0.2s cubic-bezier(0.08, 0.82, 0.17, 1),
     box-shadow 0.2s cubic-bezier(0.08, 0.82, 0.17, 1);
-  /* vanilla-jsoneditor 内置 --jse-* 变量体系 */
+  /* vanilla-jsoneditor's built-in --jse-* variable system */
   --jse-theme-color: hsl(var(--accent-lighter));
   --jse-theme-color-highlight: hsl(var(--accent));
 
-  /* 模式切换按钮选中态 */
+  /* Selected state of the mode-switch buttons */
   --jse-button-primary-background: hsl(var(--primary) / 10%);
   --jse-button-primary-background-highlight: hsl(var(--primary) / 15%);
   --jse-button-primary-color: hsl(var(--primary));
 }
 
-/* 聚焦态 */
+/* Focus state */
 .json-editor-container:focus-within {
   border-color: hsl(var(--primary));
   box-shadow: 0 0 0 3px hsl(var(--primary) / 10%);
 }
 
-/* ============ 错误提示 ============ */
+/* ============ Error message ============ */
 .error-message {
   padding: 8px 12px;
   margin: 0;
@@ -360,7 +360,7 @@ onUnmounted(() => {
   border-bottom: 1px solid hsl(var(--destructive) / 20%);
 }
 
-/* ============ 编辑器核心 ============ */
+/* ============ Editor core ============ */
 .json-editor-container :deep(.json-editor-core) {
   flex: 1;
   width: 100%;
@@ -368,14 +368,14 @@ onUnmounted(() => {
 }
 </style>
 
-<!-- vanilla-jsoneditor 暗色主题（颜色对接 Vben 框架 CSS 变量） -->
+<!-- vanilla-jsoneditor dark theme (colors mapped to Vben framework CSS variables) -->
 <style>
 .jse-theme-dark {
   --jse-theme: dark !important;
   --jse-theme-color: hsl(var(--accent-lighter)) !important;
   --jse-theme-color-highlight: hsl(var(--accent-dark)) !important;
 
-  /* ===== 背景色系 ===== */
+  /* ===== Background colors ===== */
   --jse-background-color: hsl(var(--background));
   --jse-panel-background: hsl(var(--accent));
   --jse-panel-background-border: 1px solid hsl(var(--accent-dark));
@@ -383,34 +383,34 @@ onUnmounted(() => {
   --jse-modal-code-background: hsl(var(--accent));
   --jse-modal-overlay-background: hsl(0deg 0% 0% / 60%);
 
-  /* ===== 文字色系 ===== */
+  /* ===== Text colors ===== */
   --jse-text-color: hsl(var(--foreground));
   --jse-text-color-inverse: hsl(var(--muted-foreground));
   --jse-menu-color: hsl(var(--foreground));
 
-  /* ===== 边框色系 ===== */
+  /* ===== Border colors ===== */
   --jse-main-border: 1px solid hsl(var(--accent-dark));
   --jse-panel-border: 1px solid hsl(var(--accent-dark));
   --jse-panel-color: hsl(var(--foreground));
   --jse-panel-color-readonly: hsl(var(--muted-foreground));
 
-  /* ===== 工具栏/菜单按钮 ===== */
+  /* ===== Toolbar/menu buttons ===== */
   --jse-panel-button-color: hsl(var(--foreground));
   --jse-panel-button-color-highlight: hsl(var(--foreground));
   --jse-panel-button-background: transparent;
   --jse-panel-button-background-highlight: hsl(0deg 0% 100% / 8%);
 
-  /* 模式切换按钮选中态 */
+  /* Selected state of the mode-switch buttons */
   --jse-button-primary-background: hsl(var(--primary) / 20%);
   --jse-button-primary-background-highlight: hsl(var(--primary) / 30%);
   --jse-button-primary-color: hsl(var(--primary));
 
-  /* ===== 导航栏 ===== */
+  /* ===== Navigation bar ===== */
   --jse-navigation-bar-background: hsl(var(--accent-dark));
   --jse-navigation-bar-background-highlight: hsl(var(--accent-darker));
   --jse-navigation-bar-dropdown-color: hsl(var(--foreground));
 
-  /* ===== 右键菜单 ===== */
+  /* ===== Context menu ===== */
   --jse-context-menu-background: hsl(var(--accent));
   --jse-context-menu-background-highlight: hsl(var(--accent-dark));
   --jse-context-menu-separator-color: hsl(var(--accent-dark));
@@ -419,7 +419,7 @@ onUnmounted(() => {
   --jse-context-menu-pointer-background-highlight: hsl(var(--muted-foreground));
   --jse-context-menu-pointer-color: hsl(var(--foreground));
 
-  /* ===== 语法高亮 ===== */
+  /* ===== Syntax highlighting ===== */
   --jse-key-color: hsl(var(--primary));
   --jse-value-color: hsl(var(--foreground));
   --jse-value-color-number: hsl(var(--success));
@@ -429,7 +429,7 @@ onUnmounted(() => {
   --jse-value-color-url: hsl(var(--primary));
   --jse-delimiter-color: hsl(var(--muted-foreground));
 
-  /* ===== 交互状态 ===== */
+  /* ===== Interaction states ===== */
   --jse-edit-outline: 2px solid hsl(var(--primary));
   --jse-selection-background-color: hsl(var(--accent-dark));
   --jse-selection-background-inactive-color: hsl(var(--accent));
@@ -437,7 +437,7 @@ onUnmounted(() => {
   --jse-active-line-background-color: hsl(0deg 0% 100% / 4%);
   --jse-search-match-background-color: hsl(var(--accent-dark));
 
-  /* ===== 折叠/搜索 ===== */
+  /* ===== Folding/search ===== */
   --jse-collapsed-items-background-color: hsl(var(--accent));
   --jse-collapsed-items-selected-background-color: hsl(var(--accent-dark));
   --jse-collapsed-items-link-color: hsl(var(--muted-foreground));
@@ -447,14 +447,14 @@ onUnmounted(() => {
   --jse-search-match-active-color: hsl(var(--accent-darker));
   --jse-search-match-active-outline: 1px solid hsl(var(--muted-foreground));
 
-  /* ===== 标签/表格 ===== */
+  /* ===== Tags/tables ===== */
   --jse-tag-background: hsl(var(--accent-dark));
   --jse-tag-color: hsl(var(--muted-foreground));
   --jse-table-header-background: hsl(var(--accent));
   --jse-table-header-background-highlight: hsl(var(--accent-dark));
   --jse-table-row-odd-background: hsl(0deg 0% 100% / 3%);
 
-  /* ===== 输入/按钮 ===== */
+  /* ===== Inputs/buttons ===== */
   --jse-input-background: hsl(var(--accent));
   --jse-input-border: 1px solid hsl(var(--accent-dark));
   --jse-button-background: hsl(var(--accent-darker));
@@ -467,7 +467,7 @@ onUnmounted(() => {
   --jse-a-color: hsl(var(--primary));
   --jse-a-color-highlight: hsl(var(--primary));
 
-  /* ===== 提示框 ===== */
+  /* ===== Tooltips ===== */
   --jse-tooltip-color: hsl(var(--foreground));
   --jse-tooltip-background: hsl(var(--accent));
   --jse-tooltip-border: 1px solid hsl(var(--accent-dark));
@@ -486,15 +486,15 @@ onUnmounted(() => {
   --multi-item-outline: 1px solid hsl(var(--accent-darker));
   --list-shadow: 0 2px 8px 0 hsl(0deg 0% 0% / 40%);
 
-  /* ===== 其他 ===== */
+  /* ===== Other ===== */
   --jse-color-picker-background: hsl(var(--accent-dark));
   --jse-color-picker-border-box-shadow: hsl(var(--accent-darker)) 0 0 0 1px;
 
-  /* 聚焦态边框 */
+  /* Focus-state border */
   border-color: hsl(var(--accent-dark)) !important;
 }
 
-/* ===== 亮色模式：工具栏模式切换按钮 ===== */
+/* ===== Light mode: toolbar mode-switch buttons ===== */
 .json-editor-container:not(.jse-theme-dark) .jse-menu {
   background-color: hsl(var(--accent-lighter)) !important;
 }
@@ -530,7 +530,7 @@ html.dark .json-editor-container:focus-within {
   box-shadow: 0 0 0 3px hsl(var(--primary) / 18%);
 }
 
-/* ===== 暗色模式：工具栏模式切换按钮 ===== */
+/* ===== Dark mode: toolbar mode-switch buttons ===== */
 html.dark .jse-theme-dark .jse-menu button {
   color: hsl(var(--muted-foreground)) !important;
   background-color: transparent !important;

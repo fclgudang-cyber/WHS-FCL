@@ -18,240 +18,240 @@ import type {
 type SupportedLanguagesType = 'en-US' | 'id-ID';
 
 interface AppPreferences {
-  /** 权限模式 */
+  /** Permission mode */
   accessMode: AccessModeType;
-  /** 登录注册页面布局 */
+  /** Login/registration page layout */
   authPageLayout: AuthPageLayoutType;
-  /** 检查更新轮询时间 */
+  /** Update check polling interval */
   checkUpdatesInterval: number;
-  /** 是否开启灰色模式 */
+  /** Whether to enable grayscale mode */
   colorGrayMode: boolean;
-  /** 是否开启色弱模式 */
+  /** Whether to enable color-blind mode */
   colorWeakMode: boolean;
-  /** 是否开启紧凑模式 */
+  /** Whether to enable compact mode */
   compact: boolean;
-  /** 是否开启内容紧凑模式 */
+  /** Whether to enable compact content mode */
   contentCompact: ContentCompactType;
-  // /** 应用默认头像 */
+  // /** Default application avatar */
   defaultAvatar: string;
-  // /** 开启动态标题 */
+  // /** Enable dynamic title */
   dynamicTitle: boolean;
-  /** 是否开启检查更新 */
+  /** Whether to enable update checks */
   enableCheckUpdates: boolean;
-  /** 是否显示偏好设置 */
+  /** Whether to show preferences */
   enablePreferences: boolean;
   /**
-   * @zh_CN 是否开启refreshToken
+   * @zh_CN Whether to enable refreshToken
    */
   enableRefreshToken: boolean;
-  /** 是否移动端 */
+  /** Whether it is mobile */
   isMobile: boolean;
-  /** 布局方式 */
+  /** Layout mode */
   layout: LayoutType;
-  /** 支持的语言 */
+  /** Supported languages */
   locale: SupportedLanguagesType;
-  /** 登录过期模式 */
+  /** Login expiration mode */
   loginExpiredMode: LoginExpiredModeType;
-  /** 应用名 */
+  /** Application name */
   name: string;
-  /** 偏好设置按钮位置 */
+  /** Preferences button position */
   preferencesButtonPosition: PreferencesButtonPositionType;
   /**
-   * @zh_CN 是否开启水印
+   * @zh_CN Whether to enable watermark
    */
   watermark: boolean;
 }
 
 interface BreadcrumbPreferences {
-  /** 面包屑是否启用 */
+  /** Whether breadcrumbs are enabled */
   enable: boolean;
-  /** 面包屑是否只有一个时隐藏 */
+  /** Whether to hide breadcrumbs when there is only one */
   hideOnlyOne: boolean;
-  /** 面包屑首页图标是否可见 */
+  /** Whether the breadcrumb home icon is visible */
   showHome: boolean;
-  /** 面包屑图标是否可见 */
+  /** Whether breadcrumb icons are visible */
   showIcon: boolean;
-  /** 面包屑风格 */
+  /** Breadcrumb style */
   styleType: BreadcrumbStyleType;
 }
 
 interface CopyrightPreferences {
-  /** 版权公司名 */
+  /** Copyright company name */
   companyName: string;
-  /** 版权公司名链接 */
+  /** Copyright company name link */
   companySiteLink: string;
-  /** 版权日期 */
+  /** Copyright date */
   date: string;
-  /** 版权是否可见 */
+  /** Whether the copyright is visible */
   enable: boolean;
-  /** 备案号 */
+  /** ICP filing number */
   icp: string;
-  /** 备案号链接 */
+  /** ICP filing number link */
   icpLink: string;
-  /** 设置面板是否显示*/
+  /** Whether the settings panel is shown */
   settingShow?: boolean;
 }
 
 interface FooterPreferences {
-  /** 底栏是否可见 */
+  /** Whether the footer is visible */
   enable: boolean;
-  /** 底栏是否固定 */
+  /** Whether the footer is fixed */
   fixed: boolean;
 }
 
 interface HeaderPreferences {
-  /** 顶栏是否启用 */
+  /** Whether the header is enabled */
   enable: boolean;
-  /** 顶栏是否隐藏,css-隐藏 */
+  /** Whether the header is hidden (CSS-hidden) */
   hidden: boolean;
-  /** header显示模式 */
+  /** Header display mode */
   mode: LayoutHeaderModeType;
 }
 
 interface LogoPreferences {
-  /** logo是否可见 */
+  /** Whether the logo is visible */
   enable: boolean;
-  /** logo地址 */
+  /** Logo URL */
   source: string;
 }
 
 interface NavigationPreferences {
-  /** 导航菜单手风琴模式 */
+  /** Navigation menu accordion mode */
   accordion: boolean;
-  /** 导航菜单是否切割，只在 layout=mixed-nav 生效 */
+  /** Whether the navigation menu is split, only effective when layout=mixed-nav */
   split: boolean;
-  /** 导航菜单风格 */
+  /** Navigation menu style */
   styleType: NavigationStyleType;
 }
 
 interface SidebarPreferences {
-  /** 侧边栏是否折叠 */
+  /** Whether the sidebar is collapsed */
   collapsed: boolean;
-  /** 侧边栏折叠时，是否显示title */
+  /** Whether to show the title when the sidebar is collapsed */
   collapsedShowTitle: boolean;
-  /** 侧边栏是否可见 */
+  /** Whether the sidebar is visible */
   enable: boolean;
-  /** 菜单自动展开状态 */
+  /** Menu auto-expand state */
   expandOnHover: boolean;
-  /** 侧边栏扩展区域是否折叠 */
+  /** Whether the sidebar extra area is collapsed */
   extraCollapse: boolean;
-  /** 侧边栏是否隐藏 - css */
+  /** Whether the sidebar is hidden - CSS */
   hidden: boolean;
-  /** 侧边栏宽度 */
+  /** Sidebar width */
   width: number;
 }
 
 interface ShortcutKeyPreferences {
-  /** 是否启用快捷键-全局 */
+  /** Whether to enable global shortcuts */
   enable: boolean;
-  /** 是否启用全局锁屏快捷键 */
+  /** Whether to enable the global lock-screen shortcut */
   globalLockScreen: boolean;
-  /** 是否启用全局注销快捷键 */
+  /** Whether to enable the global logout shortcut */
   globalLogout: boolean;
-  /** 是否启用全局偏好设置快捷键 */
+  /** Whether to enable the global preferences shortcut */
   globalPreferences: boolean;
-  /** 是否启用全局搜索快捷键 */
+  /** Whether to enable the global search shortcut */
   globalSearch: boolean;
 }
 
 interface TabbarPreferences {
-  /** 是否开启多标签页拖拽 */
+  /** Whether to enable tab dragging */
   draggable: boolean;
-  /** 是否开启多标签页 */
+  /** Whether to enable multiple tabs */
   enable: boolean;
-  /** 标签页高度 */
+  /** Tab height */
   height: number;
-  /** 开启标签页缓存功能 */
+  /** Enable tab caching */
   keepAlive: boolean;
-  /** 是否持久化标签 */
+  /** Whether to persist tabs */
   persist: boolean;
-  /** 是否开启多标签页图标 */
+  /** Whether to enable tab icons */
   showIcon: boolean;
-  /** 显示最大化按钮 */
+  /** Show the maximize button */
   showMaximize: boolean;
-  /** 显示更多按钮 */
+  /** Show the more button */
   showMore: boolean;
-  /** 标签页风格 */
+  /** Tab style */
   styleType: TabsStyleType;
 }
 
 interface ThemePreferences {
-  /** 内置主题名 */
+  /** Built-in theme name */
   builtinType: BuiltinThemeType;
-  /** 错误色 */
+  /** Error color */
   colorDestructive: string;
-  /** 主题色 */
+  /** Primary color */
   colorPrimary: string;
-  /** 成功色 */
+  /** Success color */
   colorSuccess: string;
-  /** 警告色 */
+  /** Warning color */
   colorWarning: string;
-  /** 当前主题 */
+  /** Current theme */
   mode: ThemeModeType;
-  /** 圆角 */
+  /** Border radius */
   radius: string;
-  /** 是否开启半深色header（只在theme='light'时生效） */
+  /** Whether to enable a semi-dark header (only effective when theme='light') */
   semiDarkHeader: boolean;
-  /** 是否开启半深色菜单（只在theme='light'时生效） */
+  /** Whether to enable a semi-dark menu (only effective when theme='light') */
   semiDarkSidebar: boolean;
 }
 
 interface TransitionPreferences {
-  /** 页面切换动画是否启用 */
+  /** Whether page transition animations are enabled */
   enable: boolean;
-  // /** 是否开启页面加载loading */
+  // /** Whether to enable the page loading indicator */
   loading: boolean;
-  /** 页面切换动画 */
+  /** Page transition animation */
   name: PageTransitionType | string;
-  /** 是否开启页面加载进度动画 */
+  /** Whether to enable the page loading progress animation */
   progress: boolean;
 }
 
 interface WidgetPreferences {
-  /** 是否启用全屏部件 */
+  /** Whether to enable the fullscreen widget */
   fullscreen: boolean;
-  /** 是否启用全局搜索部件 */
+  /** Whether to enable the global search widget */
   globalSearch: boolean;
-  /** 是否启用语言切换部件 */
+  /** Whether to enable the language switcher widget */
   languageToggle: boolean;
-  /** 是否开启锁屏功能 */
+  /** Whether to enable the lock-screen feature */
   lockScreen: boolean;
-  /** 是否显示通知部件 */
+  /** Whether to show the notification widget */
   notification: boolean;
-  /** 显示刷新按钮 */
+  /** Show the refresh button */
   refresh: boolean;
-  /** 是否显示侧边栏显示/隐藏部件 */
+  /** Whether to show the sidebar show/hide widget */
   sidebarToggle: boolean;
-  /** 是否显示主题切换部件 */
+  /** Whether to show the theme switcher widget */
   themeToggle: boolean;
 }
 
 interface Preferences {
-  /** 全局配置 */
+  /** Global config */
   app: AppPreferences;
-  /** 顶栏配置 */
+  /** Header config */
   breadcrumb: BreadcrumbPreferences;
-  /** 版权配置 */
+  /** Copyright config */
   copyright: CopyrightPreferences;
-  /** 底栏配置 */
+  /** Footer config */
   footer: FooterPreferences;
-  /** 面包屑配置 */
+  /** Breadcrumb config */
   header: HeaderPreferences;
-  /** logo配置 */
+  /** Logo config */
   logo: LogoPreferences;
-  /** 导航配置 */
+  /** Navigation config */
   navigation: NavigationPreferences;
-  /** 快捷键配置 */
+  /** Shortcut config */
   shortcutKeys: ShortcutKeyPreferences;
-  /** 侧边栏配置 */
+  /** Sidebar config */
   sidebar: SidebarPreferences;
-  /** 标签页配置 */
+  /** Tab config */
   tabbar: TabbarPreferences;
-  /** 主题配置 */
+  /** Theme config */
   theme: ThemePreferences;
-  /** 动画配置 */
+  /** Animation config */
   transition: TransitionPreferences;
-  /** 功能配置 */
+  /** Feature config */
   widget: WidgetPreferences;
 }
 

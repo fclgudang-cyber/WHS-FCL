@@ -175,8 +175,8 @@ func (r *TenantRepo) BeginTx(ctx context.Context) (tx *ent.Tx, err error) {
 	return tx, nil
 }
 
-// FinishTx 根据调用方的命名返回值 err 决定回滚或提交。
-// 必须在 defer 中调用：defer func() { r.FinishTx(tx, err) }()
+// FinishTx rollback or commit based on the caller's named return value err.
+// must be called in a defer: defer func() { r.FinishTx(tx, err) }()
 func (r *TenantRepo) FinishTx(tx *ent.Tx, err error) {
 	if tx == nil {
 		return
@@ -256,7 +256,7 @@ func (r *TenantRepo) Update(ctx context.Context, req *identityV1.UpdateTenantReq
 		return identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -275,10 +275,10 @@ func (r *TenantRepo) Update(ctx context.Context, req *identityV1.UpdateTenantReq
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	err := r.repository.UpdateX(ctx, builder, req.Data, req.GetUpdateMask(),
 		func(dto *identityV1.Tenant) {
-			// 仅允许更新展示性字段；计费/生命周期/管理类字段
+			// Only display fields may be updated; billing/lifecycle/admin fields
 			//（Status/Type/AuditStatus/ExpiredAt/
-			// UnsubscribeAt/AdminUserID/Code/Domain）须由专门的平台管理端点修改，
-			// 防止租户管理员通过普通 Update 自我续期或提升套餐。
+			// UnsubscribeAt/AdminUserID/Code/Domain) must be changed by dedicated platform admin endpoints,
+			// prevent tenant admins from self-renewing or upgrading their plan via a normal Update.
 			builder.
 				SetNillableName(req.Data.Name).
 				SetNillableLogoURL(req.Data.LogoUrl).
@@ -286,7 +286,7 @@ func (r *TenantRepo) Update(ctx context.Context, req *identityV1.UpdateTenantReq
 				SetNillableIndustry(req.Data.Industry).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to keep audit attribution truthful; client values are ignored
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -349,11 +349,11 @@ func (r *TenantRepo) TenantExists(ctx context.Context, req *identityV1.TenantExi
 	}, nil
 }
 
-// GetTenantIdByDomain 按域名解析租户ID。
+// GetTenantIdByDomain resolve a tenant ID by domain.
 //
-// 仅供 app BFF 在匿名（白名单）请求中按 Host 解析 tenant_id。domain 现为全局
-// 唯一索引，至多匹配一行；未匹配到（含 domain 为空）返回 (0, nil)，调用方据此
-// fail-closed。仅返回 id，不映射/泄露其他租户字段。
+// Only for the app BFF to resolve tenant_id by Host in anonymous (whitelisted) requests. domain is now a global
+// unique index, so at most one row matches; if no match (including empty domain), return (0, nil) so the caller can
+// fail-closed. Only the id is returned; other tenant fields are not mapped or leaked.
 func (r *TenantRepo) GetTenantIdByDomain(ctx context.Context, domain string) (uint32, error) {
 	if domain == "" {
 		return 0, nil

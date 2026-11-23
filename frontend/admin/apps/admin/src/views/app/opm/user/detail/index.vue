@@ -27,11 +27,11 @@ const userId = computed(() => {
 });
 
 const [Modal, modalApi] = useVbenModal({
-  // 连接抽离的组件
+  // Connect the extracted component
   connectedComponent: EditPasswordModal,
 });
 
-/* 打开模态窗口 */
+/* Open the modal */
 function openModal(create: boolean, userId?: any) {
   modalApi.setData({
     create,
@@ -42,14 +42,14 @@ function openModal(create: boolean, userId?: any) {
 }
 
 /**
- * 返回上一级页面
+ * Go back to the previous page
  */
 function goBack() {
   router.push('/opm/users');
 }
 
 /**
- * 禁用账户
+ * Disable the account
  */
 async function handleBanAccount() {
   try {
@@ -70,7 +70,7 @@ async function handleBanAccount() {
 }
 
 /**
- * 编辑密码
+ * Edit the password
  */
 function handleEditPassword() {
   openModal(true, userId);

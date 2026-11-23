@@ -4,40 +4,40 @@ import type { FlattenedItem } from 'radix-vue';
 import type { Recordable } from '@vben-core/typings';
 
 export interface TreeProps {
-  /** 单选时允许取消已有选项 */
+  /** Allow clearing the existing selection in single-select mode */
   allowClear?: boolean;
-  /** 非关联选择时，自动选中上级节点 */
+  /** Automatically select parent nodes when using non-associated selection */
   autoCheckParent?: boolean;
-  /** 显示边框 */
+  /** Show a border */
   bordered?: boolean;
-  /** 取消父子关联选择 */
+  /** Disable parent-child associated selection */
   checkStrictly?: boolean;
-  /** 子级字段名 */
+  /** Child field name */
   childrenField?: string;
-  /** 默认展开的键 */
+  /** Keys expanded by default */
   defaultExpandedKeys?: Array<number | string>;
-  /** 默认展开的级别（优先级高于defaultExpandedKeys） */
+  /** Level expanded by default (takes precedence over defaultExpandedKeys) */
   defaultExpandedLevel?: number;
-  /** 默认值 */
+  /** Default value */
   defaultValue?: Arrayable<number | string>;
-  /** 禁用 */
+  /** Disabled */
   disabled?: boolean;
-  /** 禁用字段名 */
+  /** Disabled field name */
   disabledField?: string;
-  /** 自定义节点类名 */
+  /** Custom node class name */
   getNodeClass?: (item: FlattenedItem<Recordable<any>>) => string;
   iconField?: string;
-  /** label字段 */
+  /** Label field */
   labelField?: string;
-  /** 是否多选 */
+  /** Whether to allow multiple selection */
   multiple?: boolean;
-  /** 显示由iconField指定的图标 */
+  /** Show the icon specified by iconField */
   showIcon?: boolean;
-  /** 启用展开收缩动画 */
+  /** Enable expand/collapse animation */
   transition?: boolean;
-  /** 树数据 */
+  /** Tree data */
   treeData: Recordable<any>[];
-  /** 值字段 */
+  /** Value field */
   valueField?: string;
 }
 

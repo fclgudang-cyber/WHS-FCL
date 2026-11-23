@@ -9,13 +9,13 @@ import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
 import { apiClient } from '#/api/client';
 import { queryClient } from '#/plugins/vue-query';
 
-// 供非 Vue 上下文使用的纯函数
+// Pure functions for use outside Vue context
 export async function getMyPermissionCode() {
   return apiClient.adminPortalService.GetMyPermissionCode({});
 }
 
 // ------------------------------
-// 1. 获取导航路由（左侧菜单）
+// 1. Get navigation routes (left-side menu)
 // ------------------------------
 export function useGetRouteNavigation(
   options?: UseQueryOptions<ListRouteResponse, Error>,
@@ -28,7 +28,7 @@ export function useGetRouteNavigation(
 }
 
 // ==============================================
-// 获取导航路由 【给 Store / 外部调用】不用 Hook 的方式
+// Get navigation routes [for Store / external calls] non-hook version
 // ==============================================
 export async function fetchNavigation() {
   return queryClient.fetchQuery({
@@ -40,7 +40,7 @@ export async function fetchNavigation() {
 }
 
 // ------------------------------
-// 2. 获取当前用户权限码
+// 2. Get current user's permission codes
 // ------------------------------
 export function useGetMyPermissionCode(
   options?: UseQueryOptions<ListPermissionCodeResponse, Error>,
@@ -53,7 +53,7 @@ export function useGetMyPermissionCode(
 }
 
 // ==============================================
-// 获取当前用户权限码 【给 Store / 外部调用】不用 Hook 的方式
+// Get current user's permission codes [for Store / external calls] non-hook version
 // ==============================================
 export async function fetchMyPermissionCode() {
   return queryClient.fetchQuery({
@@ -65,7 +65,7 @@ export async function fetchMyPermissionCode() {
 }
 
 // ------------------------------
-// 3. 获取初始化上下文（进入后台一次性全量数据）
+// 3. Get initial context (all data fetched once upon entering the admin panel)
 // ------------------------------
 export function useGetInitialContext(
   options?: UseQueryOptions<InitialContextResponse, Error>,
@@ -78,7 +78,7 @@ export function useGetInitialContext(
 }
 
 // ==============================================
-// 获取初始化上下文 【给 Store / 外部调用】不用 Hook 的方式
+// Get initial context [for Store / external calls] non-hook version
 // ==============================================
 export async function fetchInitialContext() {
   return queryClient.fetchQuery({

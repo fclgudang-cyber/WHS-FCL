@@ -1,9 +1,9 @@
 <!--
  Access control component for fine-grained access control.
- TODO: 可以扩展更完善的功能：
- 1. 支持多个权限码，只要有一个权限码满足即可 或者 多个权限码全部满足
- 2. 支持多个角色，只要有一个角色满足即可 或者 多个角色全部满足
- 3. 支持自定义权限码和角色的判断逻辑
+ TODO: More complete features could be added:
+ 1. Support multiple permission codes, where any one matches or all must match
+ 2. Support multiple roles, where any one matches or all must match
+ 3. Support custom judgment logic for permission codes and roles
 -->
 <script lang="ts" setup>
 import { computed } from 'vue';
@@ -18,7 +18,7 @@ interface Props {
   codes?: string[];
 
   /**
-   * 通过什么方式来控制组件，如果是 role，则传入角色，如果是 code，则传入权限码
+   * The method used to control the component: pass a role if type is role, or a permission code if type is code
    * @default 'role'
    */
   type?: 'code' | 'role';

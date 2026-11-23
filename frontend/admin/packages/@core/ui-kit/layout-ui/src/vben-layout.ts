@@ -7,12 +7,12 @@ import type {
 
 interface VbenLayoutProps {
   /**
-   * 内容区域定宽
+   * Fixed width of the content area
    * @default 'wide'
    */
   contentCompact?: ContentCompactType;
   /**
-   * 定宽布局宽度
+   * Fixed layout width
    * @default 1200
    */
   contentCompactWidth?: number;
@@ -42,117 +42,117 @@ interface VbenLayoutProps {
    */
   contentPaddingTop?: number;
   /**
-   * footer 是否可见
+   * Whether the footer is visible
    * @default false
    */
   footerEnable?: boolean;
   /**
-   * footer 是否固定
+   * Whether the footer is fixed
    * @default true
    */
   footerFixed?: boolean;
   /**
-   * footer 高度
+   * Footer height
    * @default 32
    */
   footerHeight?: number;
 
   /**
-   * header高度
+   * Header height
    * @default 48
    */
   headerHeight?: number;
   /**
-   * 顶栏是否隐藏
+   * Whether the header is hidden
    * @default false
    */
   headerHidden?: boolean;
   /**
-   * header 显示模式
+   * Header display mode
    * @default 'fixed'
    */
   headerMode?: LayoutHeaderModeType;
   /**
-   * header 顶栏主题
+   * Header theme
    */
   headerTheme?: ThemeModeType;
   /**
-   * 是否显示header切换侧边栏按钮
+   * Whether to show the header sidebar toggle button
    * @default
    */
   headerToggleSidebarButton?: boolean;
   /**
-   * header是否显示
+   * Whether the header is shown
    * @default true
    */
   headerVisible?: boolean;
   /**
-   * 是否移动端显示
+   * Whether to show on mobile
    * @default false
    */
   isMobile?: boolean;
   /**
-   * 布局方式
-   * sidebar-nav 侧边菜单布局
-   * header-nav 顶部菜单布局
-   * mixed-nav 侧边&顶部菜单布局
-   * sidebar-mixed-nav 侧边混合菜单布局
-   * full-content 全屏内容布局
+   * Layout mode
+   * sidebar-nav - Sidebar menu layout
+   * header-nav - Header menu layout
+   * mixed-nav - Sidebar & header menu layout
+   * sidebar-mixed-nav - Sidebar mixed menu layout
+   * full-content - Fullscreen content layout
    * @default sidebar-nav
    */
   layout?: LayoutType;
   /**
-   * 侧边菜单折叠状态
+   * Sidebar menu collapsed state
    * @default false
    */
   sidebarCollapse?: boolean;
   /**
-   * 侧边菜单是否折叠时，是否显示title
+   * Whether to show the title when the sidebar menu is collapsed
    * @default true
    */
   sidebarCollapseShowTitle?: boolean;
   /**
-   * 侧边栏是否可见
+   * Whether the sidebar is visible
    * @default true
    */
   sidebarEnable?: boolean;
   /**
-   * 侧边菜单折叠额外宽度
+   * Extra width when the sidebar menu is collapsed
    * @default 48
    */
   sidebarExtraCollapsedWidth?: number;
   /**
-   * 侧边栏是否隐藏
+   * Whether the sidebar is hidden
    * @default false
    */
   sidebarHidden?: boolean;
   /**
-   * 混合侧边栏宽度
+   * Mixed sidebar width
    * @default 80
    */
   sidebarMixedWidth?: number;
   /**
-   * 侧边栏
+   * Sidebar
    * @default dark
    */
   sidebarTheme?: ThemeModeType;
   /**
-   * 侧边栏宽度
+   * Sidebar width
    * @default 210
    */
   sidebarWidth?: number;
   /**
-   *  侧边菜单折叠宽度
+   *  Sidebar menu collapsed width
    * @default 48
    */
   sideCollapseWidth?: number;
   /**
-   * tab是否可见
+   * Whether the tab is visible
    * @default true
    */
   tabbarEnable?: boolean;
   /**
-   * tab高度
+   * Tab height
    * @default 30
    */
   tabbarHeight?: number;

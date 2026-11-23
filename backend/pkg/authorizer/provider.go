@@ -2,7 +2,7 @@ package authorizer
 
 import "context"
 
-// PermissionData 权限数据
+// PermissionData permission data
 type PermissionData struct {
 	Path   string
 	Method string
@@ -11,17 +11,17 @@ type PermissionData struct {
 
 type PermissionDataArray []PermissionData
 
-// PermissionDataMap 权限数据映射
+// PermissionDataMap permission data map
 type PermissionDataMap map[string]PermissionDataArray
 
-// ModelDataMap 模型数据映射
+// ModelDataMap model data map
 type ModelDataMap map[string][]byte
 
-// Provider 权限数据提供者接口
+// Provider permission data provider interface
 type Provider interface {
-	// ProvideModels 提供模型数据
+	// ProvideModels provide model data
 	ProvideModels(engineName string) ModelDataMap
 
-	// ProvidePolicies 提供策略数据
+	// ProvidePolicies provide policy data
 	ProvidePolicies(ctx context.Context) (PermissionDataMap, error)
 }

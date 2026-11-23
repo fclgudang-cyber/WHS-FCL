@@ -21,7 +21,7 @@ import (
 	pickingTaskV1 "github.com/Mikdad-Force/Ghost/api/gen/go/picking_task/service/v1"
 )
 
-// PickingTaskService 拣货任务服务：波次 lepaskan → 生成任务。
+// PickingTaskService picking task service: wave lepaskan → generate tasks.
 type PickingTaskService struct {
 	pickingTaskV1.UnimplementedPickingTaskServiceServer
 
@@ -162,7 +162,7 @@ func (s *PickingTaskService) ScanCart(ctx context.Context, req *pickingTaskV1.Sc
 	if cart.Status == nil || *cart.Status != "FREE" {
 		return nil, pickingTaskV1.ErrorConflict("keranjang is in use or disabled")
 	}
-	// 检查 cart 是否被其他进行中的任务占用
+	// check whether the cart is occupied by another in-progress task
 	inUse, err := s.pickingTaskRepo.IsCartInUseByOther(ctx, tid, cart.ID, req.GetTaskId())
 	if err != nil {
 		return nil, err
@@ -178,7 +178,7 @@ func (s *PickingTaskService) ScanCart(ctx context.Context, req *pickingTaskV1.Sc
 		return nil, err
 	}
 
-	// 把任务状态推到 RUNNING（首次扫码）
+	// push the task status to RUNNING (first scan)
 	if status == pickingTaskV1.PickingTaskStatus_PICKING_TASK_WAITING {
 		if err := s.pickingTaskRepo.SetStatus(ctx, req.GetTaskId(), nil, "RUNNING"); err != nil {
 			return nil, err
@@ -206,7 +206,7 @@ func (s *PickingTaskService) ScanLocation(ctx context.Context, req *pickingTaskV
 	if !found {
 		return nil, pickingTaskV1.ErrorNotFound("locationCode not found in this task")
 	}
-	// 校验任务状态：未 RUNNING 先扫 cart
+	// validate task status: if not RUNNING, scan the cart first
 	task, err := s.pickingTaskRepo.Get(ctx, req.GetTaskId())
 	if err != nil {
 		return nil, err
@@ -231,7 +231,7 @@ func (s *PickingTaskService) ScanSku(ctx context.Context, req *pickingTaskV1.Sca
 	var target *ent.PickingTaskItem
 	for _, it := range items {
 		if it.SkuCode != nil && *it.SkuCode == req.GetSkuCode() {
-			// 选第一个未完成的
+			// select the first unfinished one
 			if it.Status == nil {
 				target = it
 				break
@@ -300,7 +300,7 @@ func (s *PickingTaskService) ScanQty(ctx context.Context, req *pickingTaskV1.Sca
 	}
 	_ = s.pickingTaskRepo.LogAction(ctx, req.GetTaskId(), target.ID, target, "SCAN_QTY", shortReason, deref(target.SkuCode), qty, &callerUserID, 0)
 
-	// 全明细 DONE → 任务 DONE，keranjang → FREE
+	// all lines DONE → task DONE, keranjang → FREE
 	rest, err := s.pickingTaskRepo.GetItems(ctx, req.GetTaskId())
 	if err == nil {
 		allDone := true
@@ -331,7 +331,7 @@ func (s *PickingTaskService) CompleteItem(ctx context.Context, req *pickingTaskV
 	return nil, pickingTaskV1.ErrorBadRequest("not implemented")
 }
 
-// tenantIDFromContext service 层提取租户 ID（与 data 层同语义）
+// tenantIDFromContext service-layer extraction of the tenant ID (same semantics as the data layer)
 func tenantIDFromContext(ctx context.Context) uint32 {
 	if vc, exist := viewer.FromContext(ctx); exist && vc != nil {
 		return uint32(vc.TenantID())

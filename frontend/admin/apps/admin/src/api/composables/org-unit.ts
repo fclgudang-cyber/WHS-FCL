@@ -25,7 +25,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 组织架构管理
+// Organization structure management
 // ==============================
 
 export function useListOrgUnits(
@@ -101,7 +101,7 @@ export function useDeleteOrgUnit(
 }
 
 // ==============================
-// 组织单位枚举与工具函数
+// Organization unit enums and utility functions
 // ==============================
 
 export const orgUnitStatusList = computed(() => [

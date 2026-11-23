@@ -7,15 +7,15 @@ import (
 	entmiddleware "github.com/Mikdad-Force/Ghost/pkg/middleware/ent"
 )
 
-// tenantResolver 把 core TenantServiceClient 适配为 ent 中间件的 TenantResolver。
+// tenantResolver adapts the core TenantServiceClient to the ent middleware's TenantResolver.
 //
-// 供 app BFF 在匿名（白名单）请求中按 Host 解析 tenant_id。仅转发
-// ResolveTenantByDomain，不暴露其他 tenant 查询面。
+// Used by the app BFF to resolve tenant_id by Host for anonymous (whitelisted) requests. Only forwards
+// ResolveTenantByDomain; does not expose other tenant query surfaces.
 type tenantResolver struct {
 	client identityV1.TenantServiceClient
 }
 
-// NewTenantResolver 构造注入 ent 中间件的 tenant 解析器。
+// NewTenantResolver constructs the tenant resolver injected into the ent middleware.
 func NewTenantResolver(client identityV1.TenantServiceClient) entmiddleware.TenantResolver {
 	if client == nil {
 		return nil

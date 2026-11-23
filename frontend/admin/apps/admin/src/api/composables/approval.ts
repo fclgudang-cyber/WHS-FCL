@@ -24,7 +24,7 @@ import { type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 审批请求管理
+// Approval request management
 // ==============================
 
 export function useListApprovalRequests(
@@ -87,7 +87,7 @@ export function useDeleteApprovalRequest(
 }
 
 // ==============================
-// 审批动作
+// Approval actions
 // ==============================
 
 export function useApproveApprovalRequest(
@@ -129,7 +129,7 @@ export function useCancelApprovalRequest(
 }
 
 // ==============================
-// 审批状态枚举与工具函数
+// Approval status enums and utility functions
 // ==============================
 
 export const approvalStatusList = computed(() => [

@@ -36,7 +36,7 @@ func NewOrgUnitService(
 	}
 }
 
-// extractRelationIDs 提取关联数据ID
+// extractRelationIDs extract related data IDs
 func (s *OrgUnitService) extractRelationIDs(
 	orgUnits []*identityV1.OrgUnit,
 	userSet aggregator.ResourceMap[uint32, *identityV1.User],
@@ -58,7 +58,7 @@ func (s *OrgUnitService) extractRelationIDs(
 	}
 }
 
-// fetchRelationInfo 获取关联数据
+// fetchRelationInfo fetch related data
 func (s *OrgUnitService) fetchRelationInfo(
 	ctx context.Context,
 	userSet aggregator.ResourceMap[uint32, *identityV1.User],
@@ -84,14 +84,14 @@ func (s *OrgUnitService) fetchRelationInfo(
 	return nil
 }
 
-// bindRelations 绑定关联数据
+// bindRelations bind related data
 func (s *OrgUnitService) bindRelations(
 	orgUnits []*identityV1.OrgUnit,
 	userSet aggregator.ResourceMap[uint32, *identityV1.User],
 ) {
 	childrenFunc := func(ou *identityV1.OrgUnit) []*identityV1.OrgUnit { return ou.GetChildren() }
 
-	// 回填 LeaderName
+	// backfill LeaderName
 	aggregator.PopulateTree(
 		orgUnits,
 		userSet,
@@ -102,7 +102,7 @@ func (s *OrgUnitService) bindRelations(
 		childrenFunc,
 	)
 
-	// 回填 ContactUserName
+	// backfill ContactUserName
 	aggregator.PopulateTree(
 		orgUnits,
 		userSet,
@@ -114,7 +114,7 @@ func (s *OrgUnitService) bindRelations(
 	)
 }
 
-// enrichRelations 填充关联数据
+// enrichRelations populate related data
 func (s *OrgUnitService) enrichRelations(ctx context.Context, orgUnits []*identityV1.OrgUnit) error {
 	var userSet = make(aggregator.ResourceMap[uint32, *identityV1.User])
 	s.extractRelationIDs(orgUnits, userSet)

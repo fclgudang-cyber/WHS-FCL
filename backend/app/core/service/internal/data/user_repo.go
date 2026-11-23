@@ -48,7 +48,7 @@ type UserRepo interface {
 
 	Count(ctx context.Context, req *paginationV1.PagingRequest) (int, error)
 
-	// CountByTenant 计租户用户数（计费守卫的用户配额计量）。
+	// CountByTenant count users of a tenant (user quota metering for the billing guard).
 	CountByTenant(ctx context.Context, tenantID uint32) (int, error)
 
 	UserExists(ctx context.Context, req *identityV1.UserExistsRequest) (*identityV1.UserExistsResponse, error)
@@ -142,7 +142,7 @@ func (r *userRepo) init() {
 	r.mapper.AppendConverters(r.statusConverter.NewConverterPair())
 }
 
-// Count 统计用户数量
+// Count count users
 func (r *userRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (int, error) {
 	builder := r.entClient.Client().User.Query()
 
@@ -160,7 +160,7 @@ func (r *userRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (
 	return count, nil
 }
 
-// queryUserIDsByRelationIDs 根据关联关系查询用户ID列表
+// queryUserIDsByRelationIDs query user IDs by relation
 func (r *userRepo) queryUserIDsByRelationIDs(ctx context.Context, roleIDs []uint32, orgUnitIDs []uint32, positionIDs []uint32) ([]uint32, error) {
 	if len(roleIDs) == 0 && len(orgUnitIDs) == 0 && len(positionIDs) == 0 {
 		return nil, nil
@@ -176,7 +176,7 @@ func (r *userRepo) queryUserIDsByRelationIDs(ctx context.Context, roleIDs []uint
 	}
 }
 
-// queryUserIDsByRelationIDsUserTenantRelationOneToMany 根据关联关系一对多查询用户ID列表
+// queryUserIDsByRelationIDsUserTenantRelationOneToMany query user IDs by a one-to-many relation
 func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToMany(ctx context.Context, roleIDs []uint32, orgUnitIDs []uint32, positionIDs []uint32) ([]uint32, error) {
 	if len(roleIDs) == 0 && len(orgUnitIDs) == 0 && len(positionIDs) == 0 {
 		return nil, nil
@@ -207,7 +207,7 @@ func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToMany(ctx cont
 		}
 	}
 
-	// 收集所有非空列表用于求交集
+	// collect all non-empty lists for intersection
 	lists := make([][]uint32, 0, 3)
 	if orgUnitUserIDs != nil {
 		lists = append(lists, orgUnitUserIDs)
@@ -219,12 +219,12 @@ func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToMany(ctx cont
 		lists = append(lists, roleUserIDs)
 	}
 
-	// 如果没有任何实际列表（例如对应 ids 为空导致查询未执行），返回空
+	// if there are no actual lists (e.g. the query was skipped because the ids were empty), return empty
 	if len(lists) == 0 {
 		return []uint32{}, nil
 	}
 
-	// 逐步求交集
+	// intersect step by step
 	result := lists[0]
 	for i := 1; i < len(lists); i++ {
 		result = sliceutil.Intersection(result, lists[i])
@@ -236,7 +236,7 @@ func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToMany(ctx cont
 	return result, nil
 }
 
-// queryUserIDsByRelationIDsUserTenantRelationOneToOne 根据关联关系一对一查询用户ID列表
+// queryUserIDsByRelationIDsUserTenantRelationOneToOne query user IDs by a one-to-one relation
 func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx context.Context, roleIDs []uint32, orgUnitIDs []uint32, positionIDs []uint32) ([]uint32, error) {
 	if len(roleIDs) == 0 && len(orgUnitIDs) == 0 && len(positionIDs) == 0 {
 		return nil, nil
@@ -266,7 +266,7 @@ func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx conte
 		}
 	}
 
-	// 收集所有非空列表用于求交集
+	// collect all non-empty lists for intersection
 	lists := make([][]uint32, 0, 3)
 	if orgUnitUserIDs != nil {
 		lists = append(lists, orgUnitUserIDs)
@@ -278,12 +278,12 @@ func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx conte
 		lists = append(lists, roleUserIDs)
 	}
 
-	// 如果没有任何实际列表（例如对应 ids 为空导致查询未执行），返回空
+	// if there are no actual lists (e.g. the query was skipped because the ids were empty), return empty
 	if len(lists) == 0 {
 		return []uint32{}, nil
 	}
 
-	// 逐步求交集
+	// intersect step by step
 	result := lists[0]
 	for i := 1; i < len(lists); i++ {
 		result = sliceutil.Intersection(result, lists[i])
@@ -295,7 +295,7 @@ func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx conte
 	return result, nil
 }
 
-// List 列出用户
+// List list users
 func (r *userRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*identityV1.ListUserResponse, error) {
 	if req == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
@@ -381,7 +381,7 @@ func (r *userRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*
 
 	hasRelationFilter := len(roleIDs) > 0 || len(orgUnitIDs) > 0 || len(positionIDs) > 0
 	if hasRelationFilter && len(mergedUserIDs) == 0 {
-		// 如果有关系过滤条件但没有匹配的用户ID，直接返回空结果
+		// if there is a relation filter but no matching user IDs, return an empty result directly
 		return &identityV1.ListUserResponse{Total: 0, Items: nil}, nil
 	}
 
@@ -430,7 +430,7 @@ func (r *userRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*
 	return resp, nil
 }
 
-// Get 获取用户
+// Get get a user
 func (r *userRepo) Get(ctx context.Context, req *identityV1.GetUserRequest) (*identityV1.User, error) {
 	if req == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
@@ -443,9 +443,9 @@ func (r *userRepo) Get(ctx context.Context, req *identityV1.GetUserRequest) (*id
 	case *identityV1.GetUserRequest_Id:
 		whereCond = append(whereCond, user.IDEQ(req.GetId()))
 	case *identityV1.GetUserRequest_Username:
-		// username 仅在 (tenant_id, username) 维度唯一，平台上下文(tid=0)下按 username 查询
-		// 会跨租户匹配多行导致 .Only() 报 not singular，且会泄露其他租户用户。
-		// 仅允许在具名租户上下文(tid>0)下按 username 查询。
+		// username is unique only by (tenant_id, username); querying by username in a platform context (tid=0)
+		// would match rows across tenants causing .Only() to report not singular, and would leak other tenants' users.
+		// Querying by username is only allowed in a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return nil, identityV1.ErrorBadRequest("tenant scope required to query user by username")
 		}
@@ -472,7 +472,7 @@ func (r *userRepo) Get(ctx context.Context, req *identityV1.GetUserRequest) (*id
 	return dto, err
 }
 
-// Create 创建用户
+// Create create a user
 func (r *userRepo) Create(ctx context.Context, req *identityV1.CreateUserRequest) (dto *identityV1.User, err error) {
 	if req == nil || req.Data == nil {
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
@@ -500,7 +500,7 @@ func (r *userRepo) Create(ctx context.Context, req *identityV1.CreateUserRequest
 	return r.CreateWithTx(ctx, tx, req.GetData())
 }
 
-// CreateWithTx 在事务中创建用户
+// CreateWithTx create a user in a transaction
 func (r *userRepo) CountByTenant(ctx context.Context, tenantID uint32) (int, error) {
 	if tenantID == 0 {
 		return 0, nil
@@ -578,10 +578,10 @@ func (r *userRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV
 	return r.mapper.ToDTO(entity), nil
 }
 
-// BeginTx 启动一个数据库事务，返回事务对象。
-// 调用方必须使用命名返回值 err，并在 defer 中调用 FinishTx(tx, err)。
-// FinishTx 根据调用方的 err 决定回滚或提交——此时 err 反映的是
-// 调用函数的最终错误状态，而非 BeginTx 自身的 err。
+// BeginTx start a database transaction and return the transaction object.
+// the caller must use a named return value err and call FinishTx(tx, err) in a defer.
+// FinishTx rollback or commit based on the caller's err — at this point err reflects
+// the calling function's final error state, not BeginTx's own err.
 func (r *userRepo) BeginTx(ctx context.Context) (tx *ent.Tx, err error) {
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -591,9 +591,9 @@ func (r *userRepo) BeginTx(ctx context.Context) (tx *ent.Tx, err error) {
 	return tx, nil
 }
 
-// FinishTx 根据 err 是否为 nil 决定回滚或提交事务。
-// err 必须是调用方函数的命名返回值，由 defer 传递——这样 Go 的延迟求值
-// 会在函数返回时读取 err 的最终值。
+// FinishTx rollback or commit the transaction based on whether err is nil.
+// err must be the caller function's named return value passed via defer — this way Go's deferred evaluation
+// read the final value of err when the function returns.
 func (r *userRepo) FinishTx(tx *ent.Tx, err error) {
 	if tx == nil {
 		return
@@ -609,13 +609,13 @@ func (r *userRepo) FinishTx(tx *ent.Tx, err error) {
 	}
 }
 
-// Update 更新用户
+// Update update a user
 func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest) (err error) {
 	if req == nil || req.Data == nil {
 		return identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// create if not exists
 	if req.GetAllowMissing() {
 		var existResp *identityV1.UserExistsResponse
 		existResp, err = r.UserExists(ctx, &identityV1.UserExistsRequest{
@@ -683,7 +683,7 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 		"role_ids",
 		"position_ids",
 		"org_unit_ids",
-		// 鉴权/会话/锁止状态为服务端管理字段，不可由客户端经 Update 设置
+		// auth/session/lock status are server-managed fields and cannot be set by clients via Update
 		"last_login_at",
 		"last_login_ip",
 		"locked_until",
@@ -692,7 +692,7 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 
 	var entity *identityV1.User
 	builder := tx.User.UpdateOneID(req.GetId())
-	// 租户作用域：仅更新本租户用户，避免跨租户改他人账号
+	// tenant scope: only update users of this tenant, to avoid modifying others' accounts across tenants
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 		builder.Where(user.TenantIDEQ(tid))
 	}
@@ -712,7 +712,7 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 				SetNillableRemark(req.Data.Remark).
 				SetNillableGender(r.genderConverter.ToEntity(req.Data.Gender)).
 				SetUpdatedAt(time.Now())
-			// updated_by 强制取调用者身份，保证审计归属真实，忽略客户端值
+			// updated_by is forced to the caller's identity to keep audit attribution truthful; client values are ignored
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}
@@ -746,7 +746,7 @@ func (r *userRepo) Update(ctx context.Context, req *identityV1.UpdateUserRequest
 	return err
 }
 
-// Delete 删除用户
+// Delete delete a user
 func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest) (err error) {
 	var existResp *identityV1.UserExistsResponse
 	existReq := &identityV1.UserExistsRequest{}
@@ -789,14 +789,14 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 	switch req.QueryBy.(type) {
 	case *identityV1.DeleteUserRequest_Id:
 		builder.Where(user.IDEQ(req.GetId()))
-		// 租户作用域：仅删除本租户用户，避免跨租户删他人账号
+		// tenant scope: only delete users of this tenant, to avoid deleting others' accounts across tenants
 		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 			builder.Where(user.TenantIDEQ(tid))
 		}
 	case *identityV1.DeleteUserRequest_Username:
-		// username 仅在 (tenant_id, username) 维度唯一，平台上下文(tid=0)下按 username 删除
-		// 会误删所有租户的同名用户。仅允许在具名租户上下文(tid>0)下按 username 删除。
-		// (Delete 不经 Querier interceptor，必须显式加租户过滤)
+		// username is unique only by (tenant_id, username); deleting by username in a platform context (tid=0)
+		// would delete same-named users across all tenants. Deleting by username is only allowed in a named tenant context (tid>0).
+		// (Delete does not go through the Querier interceptor, so tenant filtering must be added explicitly)
 		tid, hasTenant := maybeTenantFromViewer(ctx)
 		if !hasTenant {
 			return identityV1.ErrorBadRequest("tenant scope required to delete user by username")
@@ -804,7 +804,7 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 		builder.Where(user.UsernameEQ(req.GetUsername()), user.TenantIDEQ(tid))
 	default:
 		builder.Where(user.IDEQ(req.GetId()))
-		// 租户作用域：仅删除本租户用户，避免跨租户删他人账号
+		// tenant scope: only delete users of this tenant, to avoid deleting others' accounts across tenants
 		if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
 			builder.Where(user.TenantIDEQ(tid))
 		}
@@ -834,7 +834,7 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 	return nil
 }
 
-// removeUserRelations 移除用户关联关系
+// removeUserRelations remove user relations
 func (r *userRepo) removeUserRelations(ctx context.Context, tx *ent.Tx, userID uint32) error {
 	var errs []error
 	if err := r.userRoleRepo.CleanRelationsByUserID(ctx, tx, userID); err != nil {
@@ -855,7 +855,7 @@ func (r *userRepo) removeUserRelations(ctx context.Context, tx *ent.Tx, userID u
 	return nil
 }
 
-// removeMembershipRelations 移除用户关联关系（通过 Membership 关联）
+// removeMembershipRelations remove user relations (via Membership associations)
 func (r *userRepo) removeMembershipRelations(ctx context.Context, tx *ent.Tx, userID uint32) error {
 	if err := r.membershipRepo.CleanRelationsByUserID(ctx, tx, userID); err != nil {
 		r.log.Errorf("clean user membership relations failed: %s", err.Error())
@@ -864,7 +864,7 @@ func (r *userRepo) removeMembershipRelations(ctx context.Context, tx *ent.Tx, us
 	return nil
 }
 
-// UserExists 检查用户是否存在
+// UserExists check whether a user exists
 func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsRequest) (*identityV1.UserExistsResponse, error) {
 	builder := r.entClient.Client().User.Query()
 
@@ -872,8 +872,8 @@ func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsReq
 	case *identityV1.UserExistsRequest_Id:
 		builder.Where(user.IDEQ(req.GetId()))
 	case *identityV1.UserExistsRequest_Username:
-		// username 仅在 (tenant_id, username) 维度唯一，平台上下文(tid=0)下按 username 查存在性
-		// 会跨租户泄露（任意租户有同名即 true）。仅允许在具名租户上下文(tid>0)下查询。
+		// username is unique only by (tenant_id, username); checking existence by username in a platform context (tid=0)
+		// would leak across tenants (true if any tenant has the same name). Querying is only allowed in a named tenant context (tid>0).
 		if _, hasTenant := maybeTenantFromViewer(ctx); !hasTenant {
 			return &identityV1.UserExistsResponse{Exist: false}, identityV1.ErrorBadRequest("tenant scope required to check user exists by username")
 		}
@@ -897,7 +897,7 @@ func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsReq
 	}, nil
 }
 
-// assignMembershipRelations 分配用户关联关系（通过 Membership 关联）
+// assignMembershipRelations assign user relations (via Membership associations)
 func (r *userRepo) assignMembershipRelations(ctx context.Context, tx *ent.Tx,
 	tenantID, userID uint32,
 	roleIDs, orgUnitIDs, positionIDs []uint32,
@@ -921,7 +921,7 @@ func (r *userRepo) assignMembershipRelations(ctx context.Context, tx *ent.Tx,
 	return nil
 }
 
-// assignUserRelations 分配用户关联关系
+// assignUserRelations assign user relations
 func (r *userRepo) assignUserRelations(ctx context.Context, tx *ent.Tx,
 	tenantID, userID uint32,
 	roleIDs, orgUnitIDs, positionIDs []uint32,
@@ -989,7 +989,7 @@ func (r *userRepo) assignUserRelations(ctx context.Context, tx *ent.Tx,
 	return nil
 }
 
-// AssignUserRole 分配角色
+// AssignUserRole assign a role
 func (r *userRepo) AssignUserRole(ctx context.Context, data *permissionV1.UserRole) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -1013,7 +1013,7 @@ func (r *userRepo) AssignUserRole(ctx context.Context, data *permissionV1.UserRo
 	return r.userRoleRepo.AssignUserRole(ctx, tx, data)
 }
 
-// AssignUserRoles 分配角色
+// AssignUserRoles assign roles
 func (r *userRepo) AssignUserRoles(ctx context.Context, userID uint32, datas []*permissionV1.UserRole) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -1037,7 +1037,7 @@ func (r *userRepo) AssignUserRoles(ctx context.Context, userID uint32, datas []*
 	return r.userRoleRepo.AssignUserRoles(ctx, tx, userID, datas)
 }
 
-// AssignUserOrgUnit 分配组织单元给用户
+// AssignUserOrgUnit assign an org unit to a user
 func (r *userRepo) AssignUserOrgUnit(ctx context.Context, data *identityV1.UserOrgUnit) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -1061,7 +1061,7 @@ func (r *userRepo) AssignUserOrgUnit(ctx context.Context, data *identityV1.UserO
 	return r.userOrgUnitRepo.AssignUserOrgUnit(ctx, tx, data)
 }
 
-// AssignUserOrgUnits 分配组织单元给用户
+// AssignUserOrgUnits assign org units to a user
 func (r *userRepo) AssignUserOrgUnits(ctx context.Context, userID uint32, datas []*identityV1.UserOrgUnit) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -1085,7 +1085,7 @@ func (r *userRepo) AssignUserOrgUnits(ctx context.Context, userID uint32, datas 
 	return r.userOrgUnitRepo.AssignUserOrgUnits(ctx, tx, userID, datas)
 }
 
-// AssignUserPosition 分配岗位给用户
+// AssignUserPosition assign a position to a user
 func (r *userRepo) AssignUserPosition(ctx context.Context, data *identityV1.UserPosition) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -1109,7 +1109,7 @@ func (r *userRepo) AssignUserPosition(ctx context.Context, data *identityV1.User
 	return r.userPositionRepo.AssignUserPosition(ctx, tx, data)
 }
 
-// AssignUserPositions 分配岗位给用户
+// AssignUserPositions assign positions to a user
 func (r *userRepo) AssignUserPositions(ctx context.Context, userID uint32, datas []*identityV1.UserPosition) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -1133,7 +1133,7 @@ func (r *userRepo) AssignUserPositions(ctx context.Context, userID uint32, datas
 	return r.userPositionRepo.AssignUserPositions(ctx, tx, userID, datas)
 }
 
-// ListUsersByIds 根据ID列表获取用户列表
+// ListUsersByIds get users by ID list
 func (r *userRepo) ListUsersByIds(ctx context.Context, ids []uint32) ([]*identityV1.User, error) {
 	if len(ids) == 0 {
 		return []*identityV1.User{}, nil
@@ -1168,7 +1168,7 @@ func (r *userRepo) ListOrgUnitIDsByUserID(ctx context.Context, userID uint32) ([
 	return r.userOrgUnitRepo.ListOrgUnitIDs(ctx, userID, false)
 }
 
-// ListUserRelationIDs 列出用户关联的角色、岗位、组织单元ID列表
+// ListUserRelationIDs list the role, position, and org unit IDs associated with a user
 func (r *userRepo) ListUserRelationIDs(ctx context.Context, userID uint32) (roleIDs []uint32, positionIDs []uint32, orgUnitIDs []uint32, err error) {
 	if userID == 0 {
 		return
@@ -1184,7 +1184,7 @@ func (r *userRepo) ListUserRelationIDs(ctx context.Context, userID uint32) (role
 	}
 }
 
-// listUserRelationIDsOneToOne 列出用户关联的角色、岗位、组织单元ID列表（一对一关系）
+// listUserRelationIDsOneToOne list the role, position, and org unit IDs associated with a user (one-to-one relations)
 func (r *userRepo) listUserRelationIDs(ctx context.Context, userID uint32) (roleIDs []uint32, positionIDs []uint32, orgUnitIDs []uint32, err error) {
 	if userID == 0 {
 		r.log.Errorf("invalid user id: %d", userID)

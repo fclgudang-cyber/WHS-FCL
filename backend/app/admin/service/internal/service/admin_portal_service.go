@@ -72,7 +72,7 @@ func (s *AdminPortalService) menuListToQueryString(menus []uint32, onlyButton bo
 	return string(queryStr)
 }
 
-// queryMultipleRolesMenusByRoleIds 使用RoleIDs查询菜单，即多个角色的菜单
+// queryMultipleRolesMenusByRoleIds queries menus by RoleIDs, i.e. menus of multiple roles
 func (s *AdminPortalService) queryMultipleRolesMenusByRoleIds(ctx context.Context, roleIDs []uint32) ([]uint32, error) {
 	if len(roleIDs) == 0 {
 		s.log.Warnf("user has no roles assigned")
@@ -113,7 +113,7 @@ func (s *AdminPortalService) queryMultipleRolesMenusByRoleIds(ctx context.Contex
 }
 
 func (s *AdminPortalService) GetMyPermissionCode(ctx context.Context, _ *emptypb.Empty) (*adminV1.ListPermissionCodeResponse, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -177,7 +177,7 @@ func (s *AdminPortalService) fillRouteItem(menus []*permissionV1.Menu) []*permis
 }
 
 func (s *AdminPortalService) GetNavigation(ctx context.Context, _ *emptypb.Empty) (*adminV1.ListRouteResponse, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -193,7 +193,7 @@ func (s *AdminPortalService) GetNavigation(ctx context.Context, _ *emptypb.Empty
 		return nil, adminV1.ErrorInternalServerError("query user failed")
 	}
 
-	// 多角色的菜单
+	// Menus of multiple roles
 	roleMenus, err := s.queryMultipleRolesMenusByRoleIds(ctx, user.GetRoleIds())
 	if err != nil {
 		return nil, err

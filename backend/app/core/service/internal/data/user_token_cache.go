@@ -17,27 +17,27 @@ import (
 const (
 	ProjectPrefix = "ghost_wms:"
 
-	// AccessTokenKeyFormat 访问令牌键前缀格式 at:{ct}:{uid}
+	// AccessTokenKeyFormat access token key prefix format at:{ct}:{uid}
 	AccessTokenKeyFormat = ProjectPrefix + "at:%d:%d"
-	// AccessTokenFieldKeyFormat 访问令牌键格式（含 jti）at:{ct}:{uid}:{jti}
+	// AccessTokenFieldKeyFormat access token key format (with jti) at:{ct}:{uid}:{jti}
 	AccessTokenFieldKeyFormat = ProjectPrefix + "at:%d:%d:%s"
 
-	// RefreshTokenKeyFormat 刷新令牌键前缀格式 rt:{ct}:{uid}
+	// RefreshTokenKeyFormat refresh token key prefix format rt:{ct}:{uid}
 	RefreshTokenKeyFormat = ProjectPrefix + "rt:%d:%d"
-	// RefreshTokenFieldKeyFormat 刷新令牌键格式（含 jti）rt:{ct}:{uid}:{jti}
+	// RefreshTokenFieldKeyFormat refresh token key format (with jti) rt:{ct}:{uid}:{jti}
 	RefreshTokenFieldKeyFormat = ProjectPrefix + "rt:%d:%d:%s"
 
-	// BlacklistKeyFormat 访问令牌黑名单键格式 bl:{jti}
+	// BlacklistKeyFormat access token blacklist key format bl:{jti}
 	BlacklistKeyFormat = ProjectPrefix + "bl:%s"
 
-	// scanCount 每次 SCAN 返回的键数量提示（仅是建议值，非强制）
+	// scanCount hint for the number of keys returned per SCAN (advisory only, not enforced)
 	scanCount = 100
 )
 
-// verifyAndRevokeRefreshTokenScript 原子验证并吊销刷新令牌的 Lua 脚本。
-// 在单次 Redis 调用中完成「验证 RT → 删除 RT → 删除 AT」，避免 TOCTOU 竞态。
-// 注意：迁移到 String key 后，rtKey/atKey 均为含 jti 的完整 key，使用 GET/DEL 操作。
-// 返回值: 1=验证成功, 0=令牌不存在或值不匹配
+// verifyAndRevokeRefreshTokenScript Lua script that atomically verifies and revokes a refresh token.
+// perform "verify RT → delete RT → delete AT" in a single Redis call to avoid TOCTOU races.
+// Note: after migrating to String keys, rtKey/atKey are full keys including jti and use GET/DEL operations.
+// Return value: 1 = verification succeeded, 0 = token not found or value mismatch
 var verifyAndRevokeRefreshTokenScript = redis.NewScript(`
 	local rtKey = KEYS[1]
 	local atKey = KEYS[2]
@@ -53,7 +53,7 @@ var verifyAndRevokeRefreshTokenScript = redis.NewScript(`
 	return 1
 `)
 
-// UserTokenCache 用户令牌缓存
+// UserTokenCache user token cache
 type UserTokenCache struct {
 	log *log.Helper
 	rdb *redis.Client
@@ -67,7 +67,7 @@ func NewUserTokenCache(ctx *bootstrap.Context, rdb *redis.Client) *UserTokenCach
 	return utc
 }
 
-// AddTokenPair 添加令牌对
+// AddTokenPair add a token pair
 func (r *UserTokenCache) AddTokenPair(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -92,7 +92,7 @@ func (r *UserTokenCache) AddTokenPair(
 	return err
 }
 
-// AddAccessToken 添加访问令牌
+// AddAccessToken add an access token
 func (r *UserTokenCache) AddAccessToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -105,7 +105,7 @@ func (r *UserTokenCache) AddAccessToken(
 	return r.set(ctx, key, accessToken, expires)
 }
 
-// AddRefreshToken 添加刷新令牌
+// AddRefreshToken add a refresh token
 func (r *UserTokenCache) AddRefreshToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -118,25 +118,25 @@ func (r *UserTokenCache) AddRefreshToken(
 	return r.set(ctx, key, refreshToken, expires)
 }
 
-// AddBlockedAccessToken 添加被阻止的访问令牌
+// AddBlockedAccessToken add a blocked access token
 func (r *UserTokenCache) AddBlockedAccessToken(ctx context.Context, jti string, reason string, expires time.Duration) error {
 	key := r.makeBlacklistKey(jti)
 	return r.set(ctx, key, reason, expires)
 }
 
-// GetAccessTokens 获取访问令牌
+// GetAccessTokens get access tokens
 func (r *UserTokenCache) GetAccessTokens(ctx context.Context, clientType authenticationV1.ClientType, userId uint32) []string {
 	pattern := r.makeAccessTokenKey(clientType, userId) + ":*"
 	return r.scanValues(ctx, pattern)
 }
 
-// GetRefreshTokens 获取刷新令牌
+// GetRefreshTokens get refresh tokens
 func (r *UserTokenCache) GetRefreshTokens(ctx context.Context, clientType authenticationV1.ClientType, userId uint32) []string {
 	pattern := r.makeRefreshTokenKey(clientType, userId) + ":*"
 	return r.scanValues(ctx, pattern)
 }
 
-// RevokeToken 移除所有令牌
+// RevokeToken remove all tokens
 func (r *UserTokenCache) RevokeToken(ctx context.Context, clientType authenticationV1.ClientType, userId uint32) error {
 	var err error
 	if err = r.RevokeUserAllAccessToken(ctx, clientType, userId); err != nil {
@@ -163,7 +163,7 @@ func (r *UserTokenCache) RevokeTokenByJti(ctx context.Context, clientType authen
 	return err
 }
 
-// RevokeAccessToken 移除访问令牌
+// RevokeAccessToken remove an access token
 func (r *UserTokenCache) RevokeAccessToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -174,7 +174,7 @@ func (r *UserTokenCache) RevokeAccessToken(
 	return r.del(ctx, key)
 }
 
-// RevokeRefreshToken 移除刷新令牌
+// RevokeRefreshToken remove a refresh token
 func (r *UserTokenCache) RevokeRefreshToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -185,13 +185,13 @@ func (r *UserTokenCache) RevokeRefreshToken(
 	return r.del(ctx, key)
 }
 
-// RevokeBlockedAccessToken 撤销被阻止的访问令牌
+// RevokeBlockedAccessToken revoke a blocked access token
 func (r *UserTokenCache) RevokeBlockedAccessToken(ctx context.Context, jti string) error {
 	key := r.makeBlacklistKey(jti)
 	return r.del(ctx, key)
 }
 
-// IsValidAccessToken 访问令牌是否有效
+// IsValidAccessToken whether an access token is valid
 func (r *UserTokenCache) IsValidAccessToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -203,7 +203,7 @@ func (r *UserTokenCache) IsValidAccessToken(
 
 	storedToken, err := r.rdb.Get(ctx, key).Result()
 	if errors.Is(err, redis.Nil) {
-		return false, nil // 令牌不存在或已过期
+		return false, nil // token does not exist or has expired
 	}
 
 	if storedToken != uploadedToken {
@@ -223,13 +223,13 @@ func (r *UserTokenCache) IsExistAccessTokenByJti(
 
 	_, err := r.rdb.Get(ctx, key).Result()
 	if errors.Is(err, redis.Nil) {
-		return false, nil // 令牌不存在或已过期
+		return false, nil // token does not exist or has expired
 	}
 
 	return true, nil
 }
 
-// IsExistAccessToken 访问令牌是否存在
+// IsExistAccessToken whether an access token exists
 func (r *UserTokenCache) IsExistAccessToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -240,7 +240,7 @@ func (r *UserTokenCache) IsExistAccessToken(
 	return r.scanFindValue(ctx, pattern, uploadedToken)
 }
 
-// IsExistRefreshToken 刷新令牌是否存在
+// IsExistRefreshToken whether a refresh token exists
 func (r *UserTokenCache) IsExistRefreshToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -251,7 +251,7 @@ func (r *UserTokenCache) IsExistRefreshToken(
 	return r.scanFindValue(ctx, pattern, uploadedToken)
 }
 
-// IsValidRefreshToken 刷新令牌是否有效
+// IsValidRefreshToken whether a refresh token is valid
 func (r *UserTokenCache) IsValidRefreshToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -263,7 +263,7 @@ func (r *UserTokenCache) IsValidRefreshToken(
 
 	storedToken, err := r.rdb.Get(ctx, key).Result()
 	if errors.Is(err, redis.Nil) {
-		return false, nil // 令牌不存在或已过期
+		return false, nil // token does not exist or has expired
 	}
 
 	if storedToken != uploadedToken {
@@ -273,13 +273,13 @@ func (r *UserTokenCache) IsValidRefreshToken(
 	return true, nil
 }
 
-// IsBlockedAccessToken 访问令牌是否被阻止
+// IsBlockedAccessToken whether an access token is blocked
 func (r *UserTokenCache) IsBlockedAccessToken(ctx context.Context, jti string) bool {
 	key := r.makeBlacklistKey(jti)
 	return r.exists(ctx, key)
 }
 
-// RevokeUserAllAccessToken 删除访问令牌
+// RevokeUserAllAccessToken delete access tokens
 func (r *UserTokenCache) RevokeUserAllAccessToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -289,7 +289,7 @@ func (r *UserTokenCache) RevokeUserAllAccessToken(
 	return r.delByPattern(ctx, pattern)
 }
 
-// RevokeUserAllRefreshToken 删除刷新令牌
+// RevokeUserAllRefreshToken delete refresh tokens
 func (r *UserTokenCache) RevokeUserAllRefreshToken(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -299,9 +299,9 @@ func (r *UserTokenCache) RevokeUserAllRefreshToken(
 	return r.delByPattern(ctx, pattern)
 }
 
-// VerifyAndRevokeTokenPair 原子验证并吊销刷新令牌及其关联的访问令牌。
-// 使用 Lua 脚本保证「验证→删除」操作的原子性，避免 TOCTOU 竞态条件。
-// 返回 (true, nil) 表示刷新令牌有效且已成功吊销旧令牌对。
+// VerifyAndRevokeTokenPair atomically verify and revoke a refresh token and its associated access token.
+// use a Lua script to guarantee the atomicity of "verify → delete", avoiding TOCTOU race conditions.
+// returning (true, nil) means the refresh token was valid and the old token pair was successfully revoked.
 func (r *UserTokenCache) VerifyAndRevokeTokenPair(
 	ctx context.Context,
 	clientType authenticationV1.ClientType,
@@ -322,36 +322,36 @@ func (r *UserTokenCache) VerifyAndRevokeTokenPair(
 }
 
 // ==============================
-// key 生成
+// key generation
 // ==============================
 
-// makeAccessTokenKey 生成访问令牌键前缀 at:{ct}:{uid}（用于 SCAN 匹配）
+// makeAccessTokenKey generate an access token key prefix at:{ct}:{uid} (for SCAN matching)
 func (r *UserTokenCache) makeAccessTokenKey(clientType authenticationV1.ClientType, userId uint32) string {
 	return fmt.Sprintf(AccessTokenKeyFormat, clientType.Number(), userId)
 }
 
-// makeAccessTokenFieldKey 生成访问令牌键（含 jti）at:{ct}:{uid}:{jti}
+// makeAccessTokenFieldKey generate an access token key (with jti) at:{ct}:{uid}:{jti}
 func (r *UserTokenCache) makeAccessTokenFieldKey(clientType authenticationV1.ClientType, userId uint32, jti string) string {
 	return fmt.Sprintf(AccessTokenFieldKeyFormat, clientType.Number(), userId, jti)
 }
 
-// makeRefreshTokenKey 生成刷新令牌键前缀 rt:{ct}:{uid}（用于 SCAN 匹配）
+// makeRefreshTokenKey generate a refresh token key prefix rt:{ct}:{uid} (for SCAN matching)
 func (r *UserTokenCache) makeRefreshTokenKey(clientType authenticationV1.ClientType, userId uint32) string {
 	return fmt.Sprintf(RefreshTokenKeyFormat, clientType.Number(), userId)
 }
 
-// makeRefreshTokenFieldKey 生成刷新令牌键（含 jti）rt:{ct}:{uid}:{jti}
+// makeRefreshTokenFieldKey generate a refresh token key (with jti) rt:{ct}:{uid}:{jti}
 func (r *UserTokenCache) makeRefreshTokenFieldKey(clientType authenticationV1.ClientType, userId uint32, jti string) string {
 	return fmt.Sprintf(RefreshTokenFieldKeyFormat, clientType.Number(), userId, jti)
 }
 
-// makeBlacklistKey 生成黑名单键
+// makeBlacklistKey generate a blacklist key
 func (r *UserTokenCache) makeBlacklistKey(jti string) string {
 	return fmt.Sprintf(BlacklistKeyFormat, jti)
 }
 
 // ==============================
-// 基础 String 操作（黑名单等使用）
+// basic String operations (used by the blacklist, etc.)
 // ==============================
 
 func (r *UserTokenCache) set(ctx context.Context, key string, value string, expires time.Duration) error {
@@ -375,7 +375,7 @@ func (r *UserTokenCache) get(ctx context.Context, key string) string {
 	return result
 }
 
-// del 删除键
+// del delete a key
 func (r *UserTokenCache) del(ctx context.Context, key string) error {
 	if err := r.rdb.Del(ctx, key).Err(); err != nil {
 		r.log.Errorf("del key[%s] failed: %v", key, err)
@@ -394,11 +394,11 @@ func (r *UserTokenCache) exists(ctx context.Context, key string) bool {
 }
 
 // ==============================
-// 基于 SCAN 的批量操作（替代原 Hash 操作）
+// SCAN-based batch operations (replacing the former Hash operations)
 // ==============================
 
-// scanKeys 使用 SCAN 遍历匹配 pattern 的所有 key。
-// 正确处理游标迭代，直到游标归零为止，避免遗漏。
+// scanKeys iterate over all keys matching a pattern using SCAN.
+// handle cursor iteration correctly until the cursor is zero, avoiding omissions.
 func (r *UserTokenCache) scanKeys(ctx context.Context, pattern string) ([]string, error) {
 	var keys []string
 	var cursor uint64
@@ -422,7 +422,7 @@ func (r *UserTokenCache) scanKeys(ctx context.Context, pattern string) ([]string
 	return keys, nil
 }
 
-// scanValues 获取匹配 pattern 的所有 key 的值。
+// scanValues get the values of all keys matching a pattern.
 func (r *UserTokenCache) scanValues(ctx context.Context, pattern string) []string {
 	keys, err := r.scanKeys(ctx, pattern)
 	if err != nil || len(keys) == 0 {
@@ -438,7 +438,7 @@ func (r *UserTokenCache) scanValues(ctx context.Context, pattern string) []strin
 	var result []string
 	for _, v := range values {
 		if v == nil {
-			continue // key 已过期
+			continue // key has expired
 		}
 		if s, ok := v.(string); ok {
 			result = append(result, s)
@@ -448,8 +448,8 @@ func (r *UserTokenCache) scanValues(ctx context.Context, pattern string) []strin
 	return result
 }
 
-// scanFindValue 在匹配 pattern 的所有 key 中查找值等于 target 的 key，并返回其 jti。
-// 用于「按 token 值反查 jti」的场景（如黑名单操作）。
+// scanFindValue find, among all keys matching a pattern, the key whose value equals target and return its jti.
+// for the "reverse-lookup jti by token value" scenario (e.g. blacklist operations).
 func (r *UserTokenCache) scanFindValue(ctx context.Context, pattern string, target string) (bool, string, error) {
 	keys, err := r.scanKeys(ctx, pattern)
 	if err != nil {
@@ -474,8 +474,8 @@ func (r *UserTokenCache) scanFindValue(ctx context.Context, pattern string, targ
 	return false, "", nil
 }
 
-// delByPattern 删除匹配 pattern 的所有 key。
-// 使用 SCAN + DEL，避免阻塞 Redis（不使用 KEYS）。
+// delByPattern delete all keys matching a pattern.
+// use SCAN + DEL to avoid blocking Redis (do not use KEYS).
 func (r *UserTokenCache) delByPattern(ctx context.Context, pattern string) error {
 	keys, err := r.scanKeys(ctx, pattern)
 	if err != nil {
@@ -493,7 +493,7 @@ func (r *UserTokenCache) delByPattern(ctx context.Context, pattern string) error
 	return nil
 }
 
-// extractJtiFromKey 从键名 at:{ct}:{uid}:{jti} 中提取末段的 jti。
+// extractJtiFromKey extract the last segment jti from a key at:{ct}:{uid}:{jti}.
 func (r *UserTokenCache) extractJtiFromKey(key string) string {
 	parts := strings.Split(key, ":")
 	if len(parts) == 0 {

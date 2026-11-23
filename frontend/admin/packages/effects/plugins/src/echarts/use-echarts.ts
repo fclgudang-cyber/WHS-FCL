@@ -102,7 +102,7 @@ function useEcharts(chartRef: Ref<EchartsUIType>) {
   });
 
   tryOnUnmounted(() => {
-    // 销毁实例，释放资源
+    // Destroy the instance and release its resources
     chartInstance?.dispose();
   });
   return {

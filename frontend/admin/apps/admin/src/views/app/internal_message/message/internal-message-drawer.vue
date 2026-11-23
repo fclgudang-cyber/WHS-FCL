@@ -112,7 +112,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       },
     },
     {
-      // 富文本属复杂控件，按规范标签在上通栏（form-item-label-top 见底部样式）
+      // Rich text is a complex control; per the convention the label is placed above in a full-width row (form-item-label-top, see styles at the bottom)
       component: 'Editor',
       fieldName: 'content',
       defaultValue: '',
@@ -128,7 +128,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
   ],
 });
 
-// 关闭守卫：遮罩/ESC/X/取消统一，脏数据先确认（docs/form_drawer_close_guard.md）
+// Close guard: unify overlay/ESC/X/cancel, confirm before discarding dirty data (docs/form_drawer_close_guard.md)
 const closeGuard = useFormCloseGuard(baseFormApi);
 
 const [Drawer, drawerApi] = useVbenDrawer({
@@ -139,7 +139,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
   async onConfirm() {
 
-    // 校验输入的数据
+    // Validate the entered data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {
       return;
@@ -147,7 +147,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
 
     setLoading(true);
 
-    // 获取表单数据
+    // Get the form data
     const values = await baseFormApi.getValues();
 
 
@@ -176,7 +176,7 @@ const [Drawer, drawerApi] = useVbenDrawer({
           : $t('ui.notification.update_failed'),
       });
     } finally {
-      // 关闭窗口
+      // Close the window
       drawerApi.close();
       setLoading(false);
     }
@@ -192,14 +192,14 @@ const [Drawer, drawerApi] = useVbenDrawer({
 });
 
 async function onOpenDrawer() {
-  // 获取传入的数据
+  // Get the passed-in data
   data.value = drawerApi.getData<Record<string, any>>();
 
   if (data.value?.create) {
     data.value.row = storageManager.getItem<InternalMessage>(storageKeyMessage);
   }
 
-  // 为表单赋值
+  // Set values on the form
   await baseFormApi.setValues(data.value?.row);
   await closeGuard.syncBaseline();
 
@@ -208,7 +208,7 @@ async function onOpenDrawer() {
 
 async function onCloseDrawer() {
   if (data.value?.create) {
-    // 获取表单数据
+    // Get the form data
     const values = await baseFormApi.getValues();
     storageManager.setItem(storageKeyMessage, values);
   }
@@ -236,8 +236,8 @@ async function handleUploadImage(file: File): Promise<string> {
 </template>
 
 <style scoped>
-/* 复杂控件（富文本编辑器）标签在上定式：label 独占一行左对齐，与控件留 8px。
-   !important 用于压过 form-field 模板的 flex-row/justify-end/内联 labelWidth */
+/* Convention for complex controls (rich text editor): the label occupies its own row, left-aligned, with 8px spacing from the control.
+   !important is used to override the form-field template's flex-row/justify-end/inline labelWidth */
 :deep(.form-item-label-top) {
   flex-direction: column !important;
   align-items: stretch !important;

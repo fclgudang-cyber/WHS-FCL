@@ -10,8 +10,8 @@ import (
 	internalMessageV1 "github.com/Mikdad-Force/Ghost/api/gen/go/internal_message/service/v1"
 )
 
-// approvalNotifier 审批事件站内信通知（审结时通知申请人）。
-// 通知失败仅记录——通知是尽力而为的辅助通道，不阻塞审批主流程。
+// approvalNotifier in-app message notification for approval events (notify the applicant when resolved).
+// notification failures are only logged — notification is a best-effort auxiliary channel and does not block the main approval flow.
 type approvalNotifier struct {
 	messageRepo   *data.InternalMessageRepo
 	recipientRepo *data.InternalMessageRecipientRepo
@@ -20,21 +20,21 @@ type approvalNotifier struct {
 	}
 }
 
-// notifyResolved 审结通知：标题带结果与业务类型，收件人=申请人。
+// notifyResolved resolution notice: title includes the result and business type, recipient = applicant.
 func (n *approvalNotifier) notifyResolved(ctx context.Context, approval *approvalV1.ApprovalRequest, approved bool) error {
 	if n == nil || approval.GetApplicantId() == 0 {
 		return nil
 	}
 
-	result := "已驳回"
+	result := "Rejected"
 	if approved {
-		result = "已通过"
+		result = "Approved"
 	}
 
 	msg, err := n.messageRepo.Create(ctx, &internalMessageV1.CreateInternalMessageRequest{
 		Data: &internalMessageV1.InternalMessage{
-			Title:   strPtr(fmt.Sprintf("审批%s：%s", result, approval.GetTitle())),
-			Content: strPtr(fmt.Sprintf("你的审批单（%s / %s）%s。", approval.GetBizType(), approval.GetBizRef(), result)),
+			Title:   strPtr(fmt.Sprintf("Approval %s: %s", result, approval.GetTitle())),
+			Content: strPtr(fmt.Sprintf("Your approval request (%s / %s) %s.", approval.GetBizType(), approval.GetBizRef(), result)),
 			Status:  internalMessageV1.InternalMessage_PUBLISHED.Enum(),
 			Type:    internalMessageV1.InternalMessage_NOTIFICATION.Enum(),
 		},
@@ -50,8 +50,8 @@ func (n *approvalNotifier) notifyResolved(ctx context.Context, approval *approva
 	return err
 }
 
-// notifyStepApprovers 多级审批级进通知：告知下一级候选审批人（持有
-// role_code 的用户）有待办。收件人剔除申请人（自审已被拦截）。
+// notifyStepApprovers multi-level approval step notice: inform the next-level candidate approvers (users holding
+// role_code) have a pending task. The applicant is excluded from recipients (self-approval is already blocked).
 func (n *approvalNotifier) notifyStepApprovers(
 	ctx context.Context,
 	approval *approvalV1.ApprovalRequest,
@@ -64,8 +64,8 @@ func (n *approvalNotifier) notifyStepApprovers(
 
 	msg, err := n.messageRepo.Create(ctx, &internalMessageV1.CreateInternalMessageRequest{
 		Data: &internalMessageV1.InternalMessage{
-			Title:   strPtr(fmt.Sprintf("待审批（第 %d/%d 级）：%s", step, total, approval.GetTitle())),
-			Content: strPtr(fmt.Sprintf("多级审批推进到你所在级别（%s / %s），请到审批中心处理。", approval.GetBizType(), approval.GetBizRef())),
+			Title:   strPtr(fmt.Sprintf("Pending approval (level %d/%d): %s", step, total, approval.GetTitle())),
+			Content: strPtr(fmt.Sprintf("Multi-level approval has reached your level (%s / %s); please handle it in the Approval Center.", approval.GetBizType(), approval.GetBizRef())),
 			Status:  internalMessageV1.InternalMessage_PUBLISHED.Enum(),
 			Type:    internalMessageV1.InternalMessage_NOTIFICATION.Enum(),
 		},
@@ -89,5 +89,5 @@ func (n *approvalNotifier) notifyStepApprovers(
 }
 
 
-// strPtr 字符串转指针（消息构造用）。
+// strPtr convert a string to a pointer (for message construction).
 func strPtr(s string) *string { return &s }

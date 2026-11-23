@@ -21,7 +21,7 @@ const tokenTheme = computed(() => {
     ? [theme.darkAlgorithm]
     : [theme.defaultAlgorithm];
 
-  // antd 紧凑模式算法
+  // antd compact mode algorithm
   if (preferences.app.compact) {
     algorithm.push(theme.compactAlgorithm);
   }
@@ -38,7 +38,7 @@ const tokenTheme = computed(() => {
     <App>
       <RouterView />
     </App>
-    <!-- Vue Query Devtools（仅开发环境） -->
+    <!-- Vue Query Devtools (development only) -->
     <TanstackQueryDevtools v-if="isDev" />
   </ConfigProvider>
 </template>

@@ -12,9 +12,9 @@ const submitLoading = ref(false);
 
 const [BaseForm, baseFormApi] = useVbenForm({
   showDefaultActions: false,
-  // 所有表单项共用，可单独在表单内覆盖
+  // Shared by all form items, can be overridden individually within the form
   commonConfig: {
-    // 所有表单项
+    // All form items
     componentProps: {
       class: 'w-full',
     },
@@ -53,7 +53,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
 });
 
 async function handleSubmit() {
-  // 校验输入的数据
+  // Validate the input data
   const validate = await baseFormApi.validate();
   if (!validate.valid) {
     return;
@@ -61,7 +61,7 @@ async function handleSubmit() {
 
   setLoading(true);
 
-  // 获取表单数据
+  // Get form data
   const values = await baseFormApi.getValues();
 
   if (values.newPassword !== values.confirmPassword) {

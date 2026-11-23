@@ -78,7 +78,7 @@ func (r *LanguageRepo) count(ctx context.Context, whereCond []func(s *sql.Select
 	return count, nil
 }
 
-// HasAny 报告是否存在任意语言记录，用于初始化时判断是否需要写入默认语言。
+// HasAny Report whether any language record exists, used at initialization to decide whether to write default languages.
 func (r *LanguageRepo) HasAny(ctx context.Context) (bool, error) {
 	c, err := r.count(ctx, []func(s *sql.Selector){})
 	return c > 0, err
@@ -157,7 +157,7 @@ func (r *LanguageRepo) Get(ctx context.Context, req *dictV1.GetLanguageRequest) 
 	return dto, err
 }
 
-// ListLanguageByIds 通过多个ID获取职位信息
+// ListLanguageByIds Get language information by multiple IDs
 func (r *LanguageRepo) ListLanguageByIds(ctx context.Context, ids []uint32) ([]*dictV1.Language, error) {
 	if len(ids) == 0 {
 		return []*dictV1.Language{}, nil
@@ -212,7 +212,7 @@ func (r *LanguageRepo) Update(ctx context.Context, req *dictV1.UpdateLanguageReq
 		return dictV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 如果不存在则创建
+	// Create if not exists
 	if req.GetAllowMissing() {
 		exist, err := r.IsExist(ctx, req.GetId())
 		if err != nil {
@@ -239,7 +239,7 @@ func (r *LanguageRepo) Update(ctx context.Context, req *dictV1.UpdateLanguageReq
 				SetNillableSortOrder(req.Data.SortOrder).
 				SetUpdatedAt(time.Now())
 
-			// updated_by 强制由服务端 viewer context 推导，忽略客户端传入值
+			// updated_by is derived from the server-side viewer context; ignore the client-provided value
 			if hasUser {
 				builder.SetUpdatedBy(callerUserID)
 			}

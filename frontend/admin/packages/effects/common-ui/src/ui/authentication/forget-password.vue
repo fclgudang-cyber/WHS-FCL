@@ -13,23 +13,23 @@ import Title from './auth-title.vue';
 interface Props {
   formSchema: VbenFormSchema[];
   /**
-   * @zh_CN 是否处于加载处理状态
+   * @zh_CN Whether it is in the loading state
    */
   loading?: boolean;
   /**
-   * @zh_CN 登录路径
+   * @zh_CN Login path
    */
   loginPath?: string;
   /**
-   * @zh_CN 标题
+   * @zh_CN Title
    */
   title?: string;
   /**
-   * @zh_CN 描述
+   * @zh_CN Description
    */
   subTitle?: string;
   /**
-   * @zh_CN 按钮文本
+   * @zh_CN Button text
    */
   submitButtonText?: string;
 }

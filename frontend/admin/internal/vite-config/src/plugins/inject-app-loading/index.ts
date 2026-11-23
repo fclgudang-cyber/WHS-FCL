@@ -9,7 +9,7 @@ import { type PluginOption } from 'vite';
 
 /**
  * 用于生成将loading样式注入到项目中
- * 为多app提供loading样式，无需在每个 app -> index.html单独引入
+ * 为多app提供loading样式，无需在每pcs app -> index.html单独引入
  */
 async function viteInjectAppLoadingPlugin(
   isBuild: boolean,
@@ -49,10 +49,10 @@ async function viteInjectAppLoadingPlugin(
 }
 
 /**
- * 用于获取loading的html模板
+ * 用于获取loading的htmlTemplate
  */
 async function getLoadingRawByHtmlTemplate(loadingTemplate: string) {
-  // 支持在app内自定义loading模板，模版参考default-loading.html即可
+  // 支持在app内自定义loadingTemplate，模版参考default-loading.html即可
   let appLoadingPath = join(process.cwd(), loadingTemplate);
 
   if (!fs.existsSync(appLoadingPath)) {

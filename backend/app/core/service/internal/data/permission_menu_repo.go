@@ -26,7 +26,7 @@ func NewPermissionMenuRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[
 	}
 }
 
-// CleanMenus 清理权限的所有菜单
+// CleanMenus Clear all menus of a permission
 func (r *PermissionMenuRepo) CleanMenus(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -43,7 +43,7 @@ func (r *PermissionMenuRepo) CleanMenus(
 	return nil
 }
 
-// CleanNotExistMenus 清理权限中不存在的菜单
+// CleanNotExistMenus Clear non-existent menus from a permission
 func (r *PermissionMenuRepo) CleanNotExistMenus(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -65,7 +65,7 @@ func (r *PermissionMenuRepo) CleanNotExistMenus(
 	return nil
 }
 
-// AssignMenus 给权限分配菜单
+// AssignMenus Assign menus to a permission
 func (r *PermissionMenuRepo) AssignMenus(ctx context.Context, permissionID uint32, menuIDs []uint32) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -93,7 +93,7 @@ func (r *PermissionMenuRepo) AssignMenus(ctx context.Context, permissionID uint3
 	return r.AssignMenusWithTx(ctx, tx, permissionID, menuIDs)
 }
 
-// AssignMenusWithTx 给权限分配菜单
+// AssignMenusWithTx Assign menus to a permission
 func (r *PermissionMenuRepo) AssignMenusWithTx(ctx context.Context, tx *ent.Tx, permissionID uint32, menuIDs []uint32) error {
 	if len(menuIDs) == 0 {
 		return nil
@@ -122,7 +122,7 @@ func (r *PermissionMenuRepo) AssignMenusWithTx(ctx context.Context, tx *ent.Tx, 
 	return nil
 }
 
-// ListMenuIDs 列出权限关联的菜单ID列表
+// ListMenuIDs List the menu IDs associated with a permission
 func (r *PermissionMenuRepo) ListMenuIDs(ctx context.Context, permissionIDs []uint32) ([]uint32, error) {
 	q := r.entClient.Client().PermissionMenu.
 		Query().
@@ -145,7 +145,7 @@ func (r *PermissionMenuRepo) ListMenuIDs(ctx context.Context, permissionIDs []ui
 	return ids, nil
 }
 
-// Truncate 清空表数据
+// Truncate Clear table data
 func (r *PermissionMenuRepo) Truncate(ctx context.Context) error {
 	builder := r.entClient.Client().PermissionMenu.Delete().
 		Where(
@@ -160,7 +160,7 @@ func (r *PermissionMenuRepo) Truncate(ctx context.Context) error {
 	return nil
 }
 
-// Delete 删除权限关联的菜单
+// Delete Delete the menus associated with a permission
 func (r *PermissionMenuRepo) Delete(ctx context.Context, permissionID uint32) error {
 	delBuilder := r.entClient.Client().PermissionMenu.Delete().Where(permissionmenu.PermissionIDEQ(permissionID))
 	if tid, hasTenant := maybeTenantFromViewer(ctx); hasTenant {
@@ -186,8 +186,8 @@ func (r *PermissionMenuRepo) DeleteByPermissionIDs(ctx context.Context, permissi
 	return nil
 }
 
-// CleanByPermissionIDs 事务级联清理：删除与给定权限关联的 permission_menu 行。
-// 仅在权限删除事务中调用，保证与主删除一起提交/回滚。
+// CleanByPermissionIDs Transactional cascading cleanup: delete permission_menu rows associated with the given permissions.
+// Only call within the permission deletion transaction to commit/roll back together with the main delete.
 func (r *PermissionMenuRepo) CleanByPermissionIDs(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -207,7 +207,7 @@ func (r *PermissionMenuRepo) CleanByPermissionIDs(
 	return nil
 }
 
-// AssignMenu 给权限分配菜单
+// AssignMenu Assign a menu to a permission
 func (r *PermissionMenuRepo) AssignMenu(ctx context.Context, permissionID uint32, menuID uint32) error {
 	now := time.Now()
 

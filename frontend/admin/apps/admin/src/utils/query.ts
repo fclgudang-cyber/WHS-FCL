@@ -1,5 +1,5 @@
 /**
- * 查询操作符类型
+ * Query operator types
  */
 export type QueryOperator =
   | 'contains'
@@ -28,7 +28,7 @@ export type QueryOperator =
   | 'startswith';
 
 /**
- * 日期时间操作符类型
+ * Date/time operator types
  */
 export type DateOperator =
   | 'date'
@@ -45,7 +45,7 @@ export type DateOperator =
   | 'year';
 
 /**
- * 基础条件对象：键为「字段」或「字段__操作符」，值为任意类型
+ * Base condition object: keys are "field" or "field__operator", values are of any type
  */
 export type BaseQueryCondition = Record<
   string,
@@ -53,7 +53,7 @@ export type BaseQueryCondition = Record<
 >;
 
 /**
- * 逻辑组合节点：支持$and/$or嵌套
+ * Logical combination node: supports $and/$or nesting
  */
 export interface LogicalQueryNode {
   $and?: (BaseQueryCondition | LogicalQueryNode)[];
@@ -61,16 +61,16 @@ export interface LogicalQueryNode {
 }
 
 /**
- * 完整Query类型：兼容简单数组/复杂嵌套对象
+ * Complete Query type: compatible with simple arrays / complex nested objects
  *
- * @example 用法示例
+ * @example Usage example
  * const complexQuery: QueryRule = {
  *   $and: [
  *     { deptId: 1 },
  *     {
  *       $or: [
  *         { entryTime__gte: "2024-01-01" },
- *         { userName__icontains: "张" }
+ *         { userName__icontains: "Zhang" }
  *       ]
  *     },
  *     { status: "active" }
@@ -82,7 +82,7 @@ export type QueryRule =
   | LogicalQueryNode;
 
 /**
- * 判断是否为纯对象
+ * Determine whether it is a plain object
  * @param v
  */
 function isPlainObject(v: any): v is Record<string, any> {
@@ -90,8 +90,8 @@ function isPlainObject(v: any): v is Record<string, any> {
 }
 
 /**
- * 清理查询规则对象，移除 null、undefined 和空字符串值
- * @param obj 查询规则对象
+ * Clean the query rule object, removing null, undefined and empty string values
+ * @param obj Query rule object
  */
 export function cleanQueryRule(obj: any): any {
   if (obj === null || obj === undefined || obj === '') {
@@ -110,7 +110,7 @@ export function cleanQueryRule(obj: any): any {
     return arr.length === 0 ? undefined : arr;
   }
 
-  // 仅对纯对象递归；Date/RegExp/类实例直接保留
+  // Recurse only into plain objects; Date/RegExp/class instances are kept as-is
   if (isPlainObject(obj)) {
     const entries = Object.entries(obj)
       .map(([k, v]) => [k, cleanQueryRule(v)] as [string, any])
@@ -119,12 +119,12 @@ export function cleanQueryRule(obj: any): any {
     return Object.keys(result).length === 0 ? undefined : result;
   }
 
-  // 非纯对象（Date/RegExp/类实例等）直接返回
+  // Non-plain objects (Date/RegExp/class instances, etc.) are returned directly
   return obj;
 }
 
 /**
- * 移除对象中的 null 和 undefined 值
+ * Remove null and undefined values from an object
  * @param obj
  */
 export const removeNullUndefined = (obj: any) =>
@@ -135,9 +135,9 @@ export const removeNullUndefined = (obj: any) =>
   );
 
 /**
- * 创建列表查询JSON过滤字符串
- * @param formValues 查询表单值
- * @param needCleanTenant 是否需要清理租户字段
+ * Create the JSON filter string for list queries
+ * @param formValues Query form values
+ * @param needCleanTenant Whether tenant fields need to be cleaned
  */
 export function makeQueryString(
   formValues?: null | object,
@@ -147,27 +147,27 @@ export function makeQueryString(
     return undefined;
   }
 
-  // 去除掉空值
+  // Remove empty values
   const cleaned: any = removeNullUndefined(formValues);
 
   if (cleaned === undefined) return undefined;
 
-  // 若是数组，直接按数组处理
+  // If it is an array, handle it directly as an array
   if (Array.isArray(cleaned)) {
     return cleaned.length === 0 ? undefined : JSON.stringify(cleaned);
   }
 
-  // 过滤掉空对象
+  // Filter out empty objects
   if (Object.keys(cleaned).length === 0) {
     return undefined;
   }
 
   if (needCleanTenant) {
-    // 删除租户相关字段 tenant_id 和 tenantId
+    // Remove tenant-related fields tenant_id and tenantId
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { tenant_id, tenantId, ...rest } = cleaned as Record<string, any>;
 
-    // 过滤掉空对象
+    // Filter out empty objects
     if (Object.keys(rest).length === 0) {
       return undefined;
     }
@@ -175,12 +175,12 @@ export function makeQueryString(
     return JSON.stringify(rest);
   }
 
-  // 默认返回整个 cleaned 对象的 JSON 字符串
+  // By default, return the JSON string of the entire cleaned object
   return JSON.stringify(cleaned);
 }
 
 /**
- * 创建列表查询Google AIP-160规范过滤字符串
+ * Create a filter string conforming to the Google AIP-160 specification for list queries
  * @param filterValues
  */
 export function makeFilterString(
@@ -190,12 +190,12 @@ export function makeFilterString(
     return undefined;
   }
 
-  // 去除掉空值
+  // Remove empty values
   filterValues = removeNullUndefined(filterValues);
 }
 
 /**
- * 创建排序字符串
+ * Create the sort string
  * @param orderBy
  */
 export function makeOrderBy(orderBy?: null | string[]): string | undefined {
@@ -206,13 +206,13 @@ export function makeOrderBy(orderBy?: null | string[]): string | undefined {
 }
 
 /**
- * 从对象中省略指定键，返回新对象
- * @example 用法示例
+ * Omit specified keys from an object and return a new object
+ * @example Usage example
  * const original = { a: 1, b: 2, c: 3 };
  * const result = omit(original, ['b', 'c']);
- * // result 的值为 { a: 1 }
- * @param obj 原始对象
- * @param keys 需要省略的键或键数组
+ * // result is { a: 1 }
+ * @param obj Original object
+ * @param keys Key or array of keys to omit
  */
 export function omit<T extends Record<string, any>, K extends string>(
   obj: null | T | undefined,

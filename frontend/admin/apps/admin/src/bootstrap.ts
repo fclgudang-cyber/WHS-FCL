@@ -20,32 +20,32 @@ import { setupTokenSerializer } from './stores/token-serializer';
 import { useAuthStore } from './stores';
 
 async function bootstrap(namespace: string) {
-  // 初始化组件适配器
+  // Initialize component adapters
   await initComponentAdapter();
 
   const app = createApp(App);
 
-  // 注册全局组件
+  // Register global components
   registerGlobComp(app);
 
-  // 初始化 Vue Query
+  // Initialize Vue Query
   setupVueQuery(app);
 
-  // 国际化 i18n 配置
+  // Configure i18n
   await setupI18n(app);
 
-  // 配置 pinia-store
+  // Configure pinia stores
   await initStores(app, { namespace });
 
   // Nama aplikasi selalu mengikuti environment (abaikan preferensi lama yang tersimpan).
   updatePreferences({ app: { name: import.meta.env.VITE_APP_TITLE || 'Warehouse FCL' } });
 
-  // AUD9-M5: 注入 token 持久化加解密序列化器。
-  // 必须在 useAccessStore() 首次实例化（下方）之前，否则首次 hydration 用明文默认序列化器。
+  // AUD9-M5: Inject the token persistence encryption/decryption serializer.
+  // Must run before the first instantiation of useAccessStore() (below), otherwise the initial hydration uses the plaintext default serializer.
   setupTokenSerializer();
 
-  // 注入 RequestClient 回调（业务层 → 基础设施层）
-  // 必须在 initStores 之后，因为 getToken 依赖 accessStore
+  // Inject RequestClient callbacks (business layer → infrastructure layer)
+  // Must run after initStores because getToken depends on accessStore
   const accessStore = useAccessStore();
   const authStore = useAuthStore();
   RequestClient.init(import.meta.env.VITE_GLOB_API_URL, {
@@ -55,13 +55,13 @@ async function bootstrap(namespace: string) {
     onError: (msg) => console.error('[RequestClient]', msg),
   });
 
-  // 安装权限指令
+  // Install access directives
   registerAccessDirective(app);
 
-  // 配置路由及路由守卫
+  // Configure routes and route guards
   app.use(router);
 
-  // 动态更新标题
+  // Dynamically update the title
   watchEffect(() => {
     if (preferences.app.dynamicTitle) {
       const routeTitle = router.currentRoute.value.meta?.title;

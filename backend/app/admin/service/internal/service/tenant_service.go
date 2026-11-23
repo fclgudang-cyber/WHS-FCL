@@ -86,7 +86,7 @@ func (s *TenantService) Create(ctx context.Context, req *identityV1.CreateTenant
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func (s *TenantService) Update(ctx context.Context, req *identityV1.UpdateTenant
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -136,7 +136,7 @@ func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *iden
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -150,10 +150,10 @@ func (s *TenantService) CreateTenantWithAdminUser(ctx context.Context, req *iden
 	return s.tenantServiceClient.CreateTenantWithAdminUser(ctx, req)
 }
 
-// SelfRegisterTenant 租户自助注册（公开端点）。
-// 公开接口必须带验证码（请求头 X-Captcha-Id/Value，与登录同机制）防滥用；
-// 校验通过后委派 core 完成租户+管理员+角色+业务引导数据的创建。
-// 验证码开关与登录共用 CaptchaEnabled（开发环境可关闭）。
+// SelfRegisterTenant tenant self-registration (public endpoint).
+// Public endpoints must require a captcha (headers X-Captcha-Id/Value, same mechanism as login) to prevent abuse;
+// after validation, delegate to core to create the tenant + admin user + roles + business bootstrap data.
+// The captcha switch shares CaptchaEnabled with login (can be disabled in dev).
 func (s *TenantService) SelfRegisterTenant(ctx context.Context, req *identityV1.SelfRegisterTenantRequest) (*emptypb.Empty, error) {
 	if req == nil {
 		return nil, adminV1.ErrorBadRequest("invalid parameter")

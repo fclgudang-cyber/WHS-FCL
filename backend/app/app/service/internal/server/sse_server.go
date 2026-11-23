@@ -33,7 +33,7 @@ func NewSseServer(
 			l.Infof("subscriber [%s] connected", streamID)
 		}),
 		sseServer.WithAuthorizeFunc(func(r *http.Request, token string) error {
-			// SSE 订阅必须携带有效 access token，拒绝匿名连接。
+			// SSE subscriptions must carry a valid access token; anonymous connections are rejected.
 			resp, err := authenticationServiceClient.ValidateToken(context.Background(), &authenticationV1.ValidateTokenRequest{
 				ClientType:    authenticationV1.ClientType_app,
 				Token:         token,

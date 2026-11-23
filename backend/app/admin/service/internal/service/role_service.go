@@ -112,12 +112,12 @@ func (s *RoleService) Update(ctx context.Context, req *permissionV1.UpdateRoleRe
 		return nil, err
 	}
 
-	// 非系统管理员禁止修改系统角色
+	// Non-system administrators are forbidden from modifying system roles
 	if r.GetType() == permissionV1.Role_SYSTEM && operator.GetTenantId() > 0 {
 		return nil, adminV1.ErrorForbidden("no permission to update system role")
 	}
 
-	// 保护角色字段不可修改
+	// Protected role fields cannot be modified
 	if r.GetIsProtected() {
 		if len(req.GetUpdateMask().Paths) > 0 {
 			req.GetUpdateMask().Paths = utils.FilterBlacklist(req.GetUpdateMask().Paths, []string{

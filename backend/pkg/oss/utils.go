@@ -34,13 +34,13 @@ const (
 
 var staticHMACSecret = []byte("0123456789abcdef0123456789abcdef") // 32 bytes secret for HMAC
 
-// ContentTypeToBucketName 根据文件类型获取存储桶名称
+// ContentTypeToBucketName gets the bucket name from the file type
 func ContentTypeToBucketName(contentType string) string {
 	if strings.TrimSpace(contentType) == "" {
 		return BucketFiles
 	}
 
-	// 解析 media type，忽略参数（如 charset）
+	// Parse the media type, ignoring parameters (e.g., charset)
 	mt, _, err := mime.ParseMediaType(contentType)
 	if err != nil {
 		mt = strings.ToLower(strings.TrimSpace(contentType))
@@ -66,7 +66,7 @@ func ContentTypeToBucketName(contentType string) string {
 	case "text":
 		return BucketDocs
 	case "application":
-		// 常见文档/办公类型映射到 docs，其余为 files
+		// Common document/office types map to docs; everything else to files
 		switch sub {
 		case "pdf", "json":
 			return BucketDocs
@@ -85,7 +85,7 @@ func ContentTypeToBucketName(contentType string) string {
 	}
 }
 
-// FileExtensionToBucketName 根据文件后缀获取存储桶名称
+// FileExtensionToBucketName gets the bucket name from the file extension
 func FileExtensionToBucketName(ext string) string {
 	if strings.TrimSpace(ext) == "" {
 		return BucketFiles
@@ -93,7 +93,7 @@ func FileExtensionToBucketName(ext string) string {
 
 	s := strings.TrimSpace(ext)
 
-	// 如果看起来像 MIME 类型，复用 ContentTypeToBucketName
+	// If it looks like a MIME type, reuse ContentTypeToBucketName
 	if strings.Contains(s, "/") {
 		return ContentTypeToBucketName(s)
 	}
@@ -116,7 +116,7 @@ func FileExtensionToBucketName(ext string) string {
 	// common office / documents
 	case "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx":
 		return BucketDocs
-	// archives / binaries -> 默认 files（可按需改为 archives）
+	// archives / binaries -> defaults to files (can be changed to archives as needed)
 	case "zip", "tar", "gz", "tgz", "7z", "rar", "bz2", "bin", "exe":
 		return BucketFiles
 	default:
@@ -124,13 +124,13 @@ func FileExtensionToBucketName(ext string) string {
 	}
 }
 
-// ContentTypeToFileExtension 根据文件类型获取文件后缀
+// ContentTypeToFileExtension gets the file extension from the file type
 func ContentTypeToFileExtension(contentType string) string {
 	if strings.TrimSpace(contentType) == "" {
 		return ""
 	}
 
-	// 忽略参数（如 charset）并转为小写
+	// Ignore parameters (e.g., charset) and convert to lowercase
 	mt, _, err := mime.ParseMediaType(contentType)
 	if err != nil {
 		mt = strings.ToLower(strings.TrimSpace(contentType))
@@ -138,7 +138,7 @@ func ContentTypeToFileExtension(contentType string) string {
 		mt = strings.ToLower(mt)
 	}
 
-	// 常见类型映射
+	// Common type mappings
 	switch mt {
 	// images
 	case "image/jpeg", "image/jpg":
@@ -233,7 +233,7 @@ func ContentTypeToFileExtension(contentType string) string {
 		return ".bin"
 	}
 
-	// 回退：使用标准库尝试获取扩展名
+	// Fallback: try to obtain the extension using the standard library
 	exts, _ := mime.ExtensionsByType(mt)
 	if len(exts) > 0 {
 		ext := exts[0]
@@ -243,42 +243,42 @@ func ContentTypeToFileExtension(contentType string) string {
 		return ext
 	}
 
-	// 未知类型，返回空串（调用方可据此决定）
+	// Unknown type: return an empty string (the caller can decide what to do)
 	return ""
 }
 
-// DetectFileType 根据文件内容推断 MIME 类型和扩展名（带前导点）
-// 输入：文件内容的字节片（可为整个文件或前若干字节）
-// 输出：mimeType（例如 "image/png"）和 ext（例如 ".png"，若未知则为空字符串）
+// DetectFileType infers the MIME type and extension (with a leading dot) from file content.
+// Input: a byte slice of the file content (the whole file or just its first bytes).
+// Output: mimeType (e.g., "image/png") and ext (e.g., ".png", or an empty string if unknown).
 func DetectFileType(fileContent []byte) (mimeType, ext string) {
-	// 使用前 512 字节进行 http.DetectContentType 判断
+	// Use the first 512 bytes for http.DetectContentType
 	head := fileContent
 	if len(head) > 512 {
 		head = head[:512]
 	}
 	mimeType = http.DetectContentType(head)
 
-	// 常见魔术头优先判定
+	// Check common magic headers first
 	switch {
 	case len(fileContent) >= 8 && bytes.Equal(fileContent[:8], []byte("\x89PNG\r\n\x1a\n")):
 		return "image/png", ".png"
 	case len(fileContent) >= 3 && bytes.Equal(fileContent[:3], []byte{0xff, 0xd8, 0xff}):
-		// JPG 可以以 FF D8 FF 开头
+		// JPG can start with FF D8 FF
 		return "image/jpeg", ".jpg"
 	case len(fileContent) >= 6 && (bytes.Equal(fileContent[:6], []byte("GIF87a")) || bytes.Equal(fileContent[:6], []byte("GIF89a"))):
 		return "image/gif", ".gif"
 	case len(fileContent) >= 5 && bytes.Equal(fileContent[:5], []byte("%PDF-")):
 		return "application/pdf", ".pdf"
 	case len(fileContent) >= 4 && bytes.Equal(fileContent[:4], []byte("PK\x03\x04")):
-		// zip / docx / xlsx / jar 等基于 zip 的格式，默认返回 .zip
+		// zip-based formats such as zip / docx / xlsx / jar default to .zip
 		return "application/zip", ".zip"
 	case len(fileContent) >= 12 && bytes.Equal(fileContent[4:8], []byte("ftyp")):
-		// ftyp box 常见于 MP4/IS0 media files；更细分需要读取 brand 字段
+		// The ftyp box is common in MP4/ISO media files; finer detection requires reading the brand field
 		return "video/mp4", ".mp4"
 	case len(fileContent) >= 3 && bytes.Equal(fileContent[:3], []byte("ID3")):
 		return "audio/mpeg", ".mp3"
 	case len(fileContent) >= 2 && fileContent[0] == 0xFF && (fileContent[1]&0xE0) == 0xE0:
-		// 另一种 MP3 帧头判定（0xFF Ex）
+		// Another MP3 frame header check (0xFF Ex)
 		return "audio/mpeg", ".mp3"
 	case len(fileContent) >= 12 && bytes.Equal(fileContent[:4], []byte("RIFF")) && bytes.Equal(fileContent[8:12], []byte("WAVE")):
 		return "audio/wav", ".wav"
@@ -286,20 +286,20 @@ func DetectFileType(fileContent []byte) (mimeType, ext string) {
 		return "image/bmp", ".bmp"
 	}
 
-	// 若魔术头未命中，尝试从 http.DetectContentType 的 MIME 类型获取扩展名
+	// If no magic header matched, try to obtain the extension from the http.DetectContentType MIME type
 	if mimeType != "" {
 		exts, _ := mime.ExtensionsByType(mimeType)
 		if len(exts) > 0 {
 			ext = exts[0]
-			// mime.ExtensionsByType 可能返回多种扩展，取第一个
+			// mime.ExtensionsByType may return multiple extensions; take the first
 			return mimeType, ext
 		}
 	}
 
-	// 额外的简单映射（在 mime 映射不可用时）
+	// Additional simple mappings (when the mime mapping is unavailable)
 	switch {
 	case strings.HasPrefix(mimeType, "image/"):
-		// 常见 image 类型再尝试映射
+		// Try mapping common image types
 		if mimeType == "image/svg+xml" {
 			return mimeType, ".svg"
 		}
@@ -313,20 +313,21 @@ func DetectFileType(fileContent []byte) (mimeType, ext string) {
 		}
 	}
 
-	// 未知扩展，返回检测到的 mimeType（ext 为空）
+	// Unknown extension: return the detected mimeType (ext is empty)
 	return mimeType, ""
 }
 
-// GeneraUUIDFileName 生成基于 UUID 的文件名
-// - 描述：生成去掉横线的 UUID（128-bit 随机/唯一）。
-// - 优点：几乎无碰撞、不依赖内容、生成快、安全性高（不泄露内容指纹）。
-// - 缺点：名字较长、不可按时间排序、不能用于内容去重。
-// - 适用：高并发、无需去重、希望最小碰撞风险的通用场景。
+// GeneraUUIDFileName generates a UUID-based file name.
+// - Description: generates a UUID without hyphens (128-bit random/unique).
+// - Pros: virtually no collisions, content-independent, fast, secure (no content fingerprint leak).
+// - Cons: long names, not time-sortable, cannot be used for content deduplication.
+// - Use cases: general high-concurrency scenarios where deduplication is not needed and
+//   minimal collision risk is desired.
 func GeneraUUIDFileName(fileExt string) string {
-	// 生成 UUID 并去除横线
+	// Generate a UUID and remove the hyphens
 	name := strings.ReplaceAll(uuid.New().String(), "-", "")
 
-	// 确保扩展名没有开头的点
+	// Ensure the extension has no leading dot
 	cleanExt := strings.TrimPrefix(fileExt, ".")
 	if cleanExt == "" {
 		return name
@@ -335,17 +336,18 @@ func GeneraUUIDFileName(fileExt string) string {
 	return fmt.Sprintf("%s.%s", name, cleanExt)
 }
 
-// GeneraContentSHA265FileName 生成基于内容 SHA256 的文件名
-// - 描述：内容的 SHA‑256 十六进制摘要（明文哈希）。
-// - 优点：确定性、极低碰撞、便于去重和校验。
-// - 缺点：容易被离线匹配（泄露内容指纹）；需要读取并哈希整个文件（IO/CPU 开销）。
-// - 适用：去重、缓存命中、内容可验证，但不适合对隐私敏感的公开键。
+// GeneraContentSHA265FileName generates a content-SHA256-based file name.
+// - Description: the SHA-256 hexadecimal digest of the content (plaintext hash).
+// - Pros: deterministic, extremely low collision risk, easy deduplication and verification.
+// - Cons: vulnerable to offline matching (leaks a content fingerprint); requires reading and
+//   hashing the whole file (I/O and CPU cost).
+// - Use cases: deduplication, cache hits, verifiable content, but not privacy-sensitive public keys.
 func GeneraContentSHA265FileName(fileContent []byte, fileExt string) string {
-	// 计算内容的 SHA256 摘要并编码为十六进制字符串
+	// Compute the SHA256 digest of the content and encode it as a hex string
 	sum := sha256.Sum256(fileContent)
 	hash := hex.EncodeToString(sum[:])
 
-	// 清理扩展名中的前导点
+	// Remove the leading dot from the extension
 	cleanExt := strings.TrimPrefix(fileExt, ".")
 	if cleanExt == "" {
 		return hash
@@ -354,16 +356,17 @@ func GeneraContentSHA265FileName(fileContent []byte, fileExt string) string {
 	return fmt.Sprintf("%s.%s", hash, cleanExt)
 }
 
-// GenerateHMACContentFileName 生成基于 HMAC 内容的文件名
-// - 描述：先对内容做 SHA‑256，再用 secret 做 HMAC 生成文件名。
-// - 优点：对同样内容一致（可去重），但在没有 secret 的情况下不可被离线匹配；抗探测性好（用于隐藏内容指纹）。
-// - 缺点：需要管理 secret（泄露则失效）；计算开销中等（一次哈希 + HMAC）。
-// - 适用：需要去重同时又要防止哈希被猜测/探测的场景。
+// GenerateHMACContentFileName generates an HMAC-content-based file name.
+// - Description: first hash the content with SHA-256, then HMAC the result with a secret.
+// - Pros: consistent for the same content (deduplicable), but cannot be matched offline without
+//   the secret; good resistance to probing (hides the content fingerprint).
+// - Cons: requires managing the secret (compromise invalidates it); moderate cost (one hash + HMAC).
+// - Use cases: scenarios needing deduplication while preventing hashes from being guessed/probed.
 func GenerateHMACContentFileName(secret []byte, fileContent []byte, fileExt string) string {
-	// 先计算内容 SHA256
+	// First compute the content SHA256
 	sum := sha256.Sum256(fileContent)
 
-	// 用 secret 做 HMAC
+	// HMAC it with the secret
 	mac := hmac.New(sha256.New, secret)
 	mac.Write(sum[:])
 	h := mac.Sum(nil)
@@ -376,17 +379,20 @@ func GenerateHMACContentFileName(secret []byte, fileContent []byte, fileExt stri
 	return fmt.Sprintf("%s.%s", name, cleanExt)
 }
 
-// GeneraTimeBaseFileName 生成基于时间戳的文件名
-// - 描述：时间戳（秒级）+ 短随机后缀（当前实现 8 hex）。
-// - 优点：可读、按时间排序、生成成本低。
-// - 缺点：同一秒高并发下碰撞概率上升（8 hex ≈ 32-bit 熵）；不可用于内容去重；暴露时间信息。
-// - 适用：审计/按时间查找、并发不极端或改用 UnixNano/更长后缀/ULID。
-// - 改进建议：改用 UnixNano 或 增大随机后缀到 16 hex/全 UUID，或使用 ULID（时间有序且高熵）。
+// GeneraTimeBaseFileName generates a timestamp-based file name.
+// - Description: timestamp (seconds) + a short random suffix (currently 8 hex chars).
+// - Pros: readable, time-sortable, cheap to generate.
+// - Cons: higher collision risk under high concurrency within the same second (8 hex ≈ 32 bits of
+//   entropy); cannot be used for content deduplication; exposes timing information.
+// - Use cases: audits/time-based lookups, moderate concurrency, or switching to UnixNano/longer
+//   suffixes/ULID.
+// - Improvement suggestions: use UnixNano, increase the random suffix to 16 hex chars/a full UUID,
+//   or use ULID (time-ordered with high entropy).
 func GeneraTimeBaseFileName(fileExt string) string {
-	// 清理扩展名中的前导点
+	// Remove the leading dot from the extension
 	cleanExt := strings.TrimPrefix(fileExt, ".")
 
-	// 使用 UUID 去掉横线后取前 8 字符作为随机后缀
+	// Use the first 8 characters of a hyphen-less UUID as the random suffix
 	suffix := strings.ReplaceAll(uuid.New().String(), "-", "")
 	if len(suffix) > 8 {
 		suffix = suffix[:8]
@@ -401,24 +407,24 @@ func GeneraTimeBaseFileName(fileExt string) string {
 	return fmt.Sprintf("%d_%s.%s", timestamp, suffix, cleanExt)
 }
 
-// GenerateFileName 生成文件名
+// GenerateFileName generates a file name
 func GenerateFileName(fileExt string, typ GenerateFileNameType) string {
 	switch typ {
 	case GenerateFileNameTypeTimeBase:
-		// 要可读且按时间排序
+		// Readable and time-sortable
 		return GeneraTimeBaseFileName(fileExt)
 	default:
-		// 默认 UUID：最大唯一性、低延迟、高并发，不依赖文件内容
+		// Default UUID: maximum uniqueness, low latency, high concurrency, content-independent
 		return GeneraUUIDFileName(fileExt)
 	}
 }
 
-// GenerateObjectName 生成对象名
+// GenerateObjectName generates an object name
 func GenerateObjectName(fileDirectory string, fileExt string, typ GenerateFileNameType) string {
-	// 生成文件名
+	// Generate the file name
 	name := GenerateFileName(fileExt, typ)
 
-	// 清理首尾斜杠，避免出现双斜杠或以斜杠开头的对象名
+	// Trim leading/trailing slashes to avoid double slashes or object names starting with a slash
 	dir := strings.Trim(fileDirectory, "/")
 
 	if dir == "" {
@@ -435,7 +441,7 @@ func EnsureObjectName(fileDirectory, sourceFileName, contentType string, typ Gen
 	return GenerateObjectName(fileDirectory, fileExt, typ)
 }
 
-// JoinObjectName 拼接对象名
+// JoinObjectName joins an object name
 func JoinObjectName(contentType string, filePath, fileName *string) (string, string) {
 	fileSuffix := ContentTypeToFileExtension(contentType)
 
@@ -456,7 +462,7 @@ func JoinObjectName(contentType string, filePath, fileName *string) (string, str
 	return objectName, _fileName
 }
 
-// JoinObjectUrl 拼接对象 URL
+// JoinObjectUrl joins an object URL
 func JoinObjectUrl(endpoint, bucketName, objectName string) string {
 	trimmedEndpoint := strings.TrimRight(endpoint, "/")
 	trimmedBucket := strings.Trim(bucketName, "/")
@@ -465,7 +471,7 @@ func JoinObjectUrl(endpoint, bucketName, objectName string) string {
 	return fmt.Sprintf("%s/%s/%s", trimmedEndpoint, trimmedBucket, trimmedObject)
 }
 
-// ReplaceEndpointHost 替换URL中的Host部分
+// ReplaceEndpointHost replaces the host part of a URL
 func ReplaceEndpointHost(rawURL, host, endpoint string) string {
 	if rawURL == "" || host == "" {
 		return rawURL
@@ -474,10 +480,10 @@ func ReplaceEndpointHost(rawURL, host, endpoint string) string {
 }
 
 func ExtractFileExtension(fileName string) string {
-	// 查找最后一个点作为扩展名分隔（点在开头不算）
+	// Find the last dot as the extension separator (a leading dot does not count)
 	idx := strings.LastIndex(fileName, ".")
 	if idx <= 0 {
-		// 无扩展名或点在首位
+		// No extension or the dot is at the start
 		return ""
 	}
 
@@ -485,8 +491,9 @@ func ExtractFileExtension(fileName string) string {
 	return ext
 }
 
-// EnsureFileExtension 确保文件后缀存在，按顺序从文件名、内容类型推断。
-// 流式上传下不再读取文件内容做嗅探，取不到时回退到 "bin"。
+// EnsureFileExtension ensures a file extension exists, inferring it from the file name and
+// then the content type. With streaming uploads it no longer sniffs the file content; if
+// nothing is found, it falls back to "bin".
 func EnsureFileExtension(fileName, contentType string) string {
 	ext := ExtractFileExtension(fileName)
 	if ext != "" {
@@ -501,7 +508,7 @@ func EnsureFileExtension(fileName, contentType string) string {
 	return "bin"
 }
 
-// SetDownloadRange 设置下载范围
+// SetDownloadRange sets the download range
 func SetDownloadRange(opts *minio.GetObjectOptions, start, end *int64) {
 	if opts == nil {
 		return

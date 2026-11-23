@@ -163,9 +163,9 @@ func (s *InternalMessageService) DeleteMessage(ctx context.Context, req *interna
 	return &emptypb.Empty{}, nil
 }
 
-// RevokeMessage 撤销某条消息
+// RevokeMessage revoke a message
 func (s *InternalMessageService) RevokeMessage(ctx context.Context, req *internalMessageV1.RevokeMessageRequest) (*emptypb.Empty, error) {
-	// 仅消息发送者本人（或平台/系统上下文）可撤销消息体，防止跨租户/越权删除他人消息
+	// Only the sender (or a platform/system context) may revoke a message body, preventing cross-tenant or unauthorized deletion of others' messages
 	callerUserID, hasUser := viewerUserIDFromContext(ctx)
 	isPlatform := false
 	if vc, exist := viewer.FromContext(ctx); exist && vc != nil && (vc.IsPlatformContext() || vc.IsSystemContext()) {
@@ -188,7 +188,7 @@ func (s *InternalMessageService) RevokeMessage(ctx context.Context, req *interna
 		}
 	}
 
-	// 消息体删除失败立即返回，不继续清理收件人，避免不一致状态
+	// if message-body deletion fails, return immediately and do not continue cleaning recipients, to avoid an inconsistent state
 	if err = s.internalMessageRepo.Delete(ctx, req.GetMessageId()); err != nil {
 		s.log.Errorf("delete internal message failed: [%d] %s", req.GetMessageId(), err.Error())
 		return nil, err
@@ -202,19 +202,19 @@ func (s *InternalMessageService) RevokeMessage(ctx context.Context, req *interna
 	return &emptypb.Empty{}, nil
 }
 
-// SendMessage 发送消息
+// SendMessage send a message
 func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalMessageV1.SendMessageRequest) (*internalMessageV1.SendMessageResponse, error) {
 	if req == nil {
 		return nil, internalMessageV1.ErrorBadRequest("invalid request")
 	}
 
-	// 发送者身份必须从 viewer context 推导，忽略客户端传入的 send_user_id，防止越权伪造
+	// the sender identity must be derived from the viewer context; ignore the client-supplied send_user_id to prevent spoofing
 	senderUserID, hasUser := viewerUserIDFromContext(ctx)
 	if !hasUser {
 		return nil, internalMessageV1.ErrorBadRequest("sender identity is required")
 	}
 
-	// 从 viewer context 获取发送者的租户 ID，用于限定消息发送范围
+	// get the sender's tenant ID from the viewer context to scope message sending
 	senderTenantID := uint32(0)
 	if vc, exist := viewer.FromContext(ctx); exist && vc != nil {
 		senderTenantID = uint32(vc.TenantID())
@@ -239,14 +239,14 @@ func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalM
 		return nil, err
 	}
 
-	// 平台管理员（tenant_id=0）可向所有租户用户发送；普通租户用户只能向本租户用户发送
+	// platform admins (tenant_id=0) may send to all tenants' users; regular tenant users may only send to their own tenant's users
 	if req.GetTargetAll() {
 		users, err := s.userRepo.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)})
 		if err != nil {
 			s.log.Errorf("send message failed, list users failed, %s", err)
 		} else {
 			for _, user := range users.Items {
-				// 非平台上下文时，跳过其他租户的用户
+				// in a non-platform context, skip users of other tenants
 				if senderTenantID != 0 && user.GetTenantId() != senderTenantID {
 					continue
 				}
@@ -274,9 +274,9 @@ func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalM
 	}, nil
 }
 
-// isRecipientAllowed 校验收件人是否在发送者的可发送范围内。
-// 平台管理员（senderTenantID==0）可向任意租户用户发送；
-// 普通租户用户只能向本租户用户发送。收件人不存在或跨租户时拒绝。
+// isRecipientAllowed check whether a recipient is within the sender's allowed range.
+// platform admins (senderTenantID==0) may send to users of any tenant;
+// regular tenant users may only send to their own tenant's users; reject if a recipient does not exist or is cross-tenant.
 func (s *InternalMessageService) isRecipientAllowed(ctx context.Context, recipientUserID uint32, senderTenantID uint32) bool {
 	recipient, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{Id: recipientUserID},
@@ -292,7 +292,7 @@ func (s *InternalMessageService) isRecipientAllowed(ctx context.Context, recipie
 	return true
 }
 
-// sendNotification 向客户端发送通知消息
+// sendNotification send a notification message to the client
 func (s *InternalMessageService) sendNotification(ctx context.Context, messageId uint32, recipientUserId uint32, senderUserId uint32, now *time.Time, title, content string) error {
 	recipient := &internalMessageV1.InternalMessageRecipient{
 		MessageId:       trans.Ptr(messageId),

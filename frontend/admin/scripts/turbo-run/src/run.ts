@@ -18,7 +18,7 @@ export async function run(options: RunOptions) {
   //   (item) => item.packageJson.name === '@vben/website',
   // );
 
-  // 只显示有对应命令的包
+  // 只显示有对应命令的pack
   const selectPkgs = packages.filter((pkg) => {
     return (pkg?.packageJson as Record<string, any>)?.scripts?.[command];
   });
@@ -52,7 +52,7 @@ export async function run(options: RunOptions) {
 }
 
 /**
- * 过滤app包
+ * 过滤apppack
  * @param root
  * @param packages
  */

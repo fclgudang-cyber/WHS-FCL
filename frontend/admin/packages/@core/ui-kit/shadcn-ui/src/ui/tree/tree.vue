@@ -442,22 +442,22 @@ defineExpose({
   border: 1px solid #666;
 }
 
-/* 1. 声明过渡效果 */
+/* 1. Declare the transition effects */
 .fade-move,
 .fade-enter-active,
 .fade-leave-active {
   transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
 }
 
-/* 2. 声明进入和离开的状态 */
+/* 2. Declare the enter and leave states */
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
   transform: scaleY(0.01) translate(30px, 0);
 }
 
-/* 3. 确保离开的项目被移除出了布局流
-      以便正确地计算移动时的动画效果。 */
+/* 3. Ensure leaving items are removed from the layout flow
+      so that the move animation can be calculated correctly. */
 .fade-leave-active {
   position: absolute;
 }

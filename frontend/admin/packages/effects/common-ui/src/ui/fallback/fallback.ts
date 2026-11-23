@@ -1,24 +1,24 @@
 interface FallbackProps {
   /**
-   * 描述
+   * Description
    */
   description?: string;
   /**
-   *  @zh_CN 首页路由地址
+   *  @zh_CN Home route path
    *  @default /
    */
   homePath?: string;
   /**
-   * @zh_CN 默认显示的图片
+   * @zh_CN Default image to display
    * @default pageNotFoundSvg
    */
   image?: string;
   /**
-   *  @zh_CN 内置类型
+   *  @zh_CN Built-in type
    */
   status?: '403' | '404' | '500' | 'coming-soon' | 'offline';
   /**
-   *  @zh_CN 页面提示语
+   *  @zh_CN Page prompt text
    */
   title?: string;
 }

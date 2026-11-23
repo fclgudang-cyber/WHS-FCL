@@ -1,12 +1,12 @@
 /**
- * AUD9-M5: 构造并注入 access store 的 token 加密序列化器。
+ * AUD9-M5: Construct and inject the encrypted token serializer for the access store.
  *
- * 落盘前对 accessToken/refreshToken 字段做 AES-CBC 加密（key 复用 VITE_AES_KEY，
- * 与密码加密同源），读盘后解密。其余字段（accessCodes/expireTime）明文保留。
- * 解密失败置 null，迫使重新登录。
+ * Before persisting, the accessToken/refreshToken fields are encrypted with AES-CBC (the key reuses VITE_AES_KEY,
+ * the same source as password encryption), and decrypted after reading. Other fields (accessCodes/expireTime) remain in plaintext.
+ * If decryption fails, set null to force a re-login.
  *
- * 本模块运行在 admin app（已声明 crypto-js 依赖），通过 @vben/stores 暴露的
- * setTokenSerializer 注入，使 @vben/stores 共享包无需直接依赖任何加密库。
+ * This module runs in the admin app (which declares the crypto-js dependency) and is injected via
+ * setTokenSerializer exposed by @vben/stores, so the @vben/stores shared package does not need to depend directly on any crypto library.
  */
 import CryptoJS from 'crypto-js';
 
@@ -31,8 +31,8 @@ function decField(cipher: string): string {
 }
 
 /**
- * 注入加密序列化器。必须在 access store 首次实例化前调用。
- * 无 AES key 时跳过注入（保留明文默认序列化器）。
+ * Inject the encrypted serializer. Must be called before the access store is first instantiated.
+ * If there is no AES key, skip injection (keep the default plaintext serializer).
  */
 export function setupTokenSerializer(): void {
   if (!AES_KEY) return;

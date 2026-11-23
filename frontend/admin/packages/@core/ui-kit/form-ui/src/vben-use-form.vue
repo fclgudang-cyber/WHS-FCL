@@ -18,7 +18,7 @@ import {
 } from './config';
 import { Form } from './form-render';
 import { provideFormProps, useFormInitial } from './use-form-context';
-// 通过 extends 会导致热更新卡死，所以重复写了一遍
+// Using extends causes hot reload to hang, so it is written out again
 interface Props extends VbenFormProps {
   formApi: ExtendedFormApi;
 }
@@ -49,8 +49,8 @@ function handleKeyDownEnter(event: KeyboardEvent) {
   ) {
     return;
   }
-  // 如果是 textarea 不阻止默认行为，否则会导致无法换行。
-  // 跳过 textarea 的回车提交处理
+  // For textarea, do not prevent the default behavior, otherwise line breaks will not work.
+  // Skip the Enter-submit handling for textarea
   if (event.target instanceof HTMLTextAreaElement) {
     return;
   }

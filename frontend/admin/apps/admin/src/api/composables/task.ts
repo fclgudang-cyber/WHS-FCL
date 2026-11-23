@@ -25,7 +25,7 @@ import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 const t = i18n.global.t;
 
 // ==============================
-// 任务管理
+// Task management
 // ==============================
 
 export function useListTasks(
@@ -99,10 +99,10 @@ export function useDeleteTask(
 }
 
 // ==============================
-// 任务控制
+// Task control
 // ==============================
 
-/** 获取任务类型名称列表 */
+/** Get the list of task type names */
 export async function fetchListTaskTypeNames() {
   return queryClient.fetchQuery({
     queryKey: ['listTaskTypeNames'],
@@ -112,7 +112,7 @@ export async function fetchListTaskTypeNames() {
   });
 }
 
-/** 控制单个任务 */
+/** Control a single task */
 export function useControlTask(
   options?: UseMutationOptions<
     object,
@@ -131,7 +131,7 @@ export function useControlTask(
   });
 }
 
-/** 启动所有任务 */
+/** Start all tasks */
 export function useStartAllTasks(
   options?: UseMutationOptions<object, Error, void>,
 ) {
@@ -141,7 +141,7 @@ export function useStartAllTasks(
   });
 }
 
-/** 停止所有任务 */
+/** Stop all tasks */
 export function useStopAllTasks(
   options?: UseMutationOptions<object, Error, void>,
 ) {
@@ -151,7 +151,7 @@ export function useStopAllTasks(
   });
 }
 
-/** 重启所有任务 */
+/** Restart all tasks */
 export function useRestartAllTasks(
   options?: UseMutationOptions<object, Error, void>,
 ) {
@@ -162,7 +162,7 @@ export function useRestartAllTasks(
 }
 
 // ==============================
-// 任务枚举与工具函数
+// Task enums and utility functions
 // ==============================
 
 export const taskTypeList = computed(() => [

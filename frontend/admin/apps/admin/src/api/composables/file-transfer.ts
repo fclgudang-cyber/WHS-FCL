@@ -4,9 +4,9 @@ import { apiClient } from '#/api/client';
 import { RequestClient } from '#/transport/rest';
 
 /**
- * 从MinIO下载文件
- * @param fileId 文件元数据 ID（由列表接口返回，后端据此做归属校验）
- * @param preferPresignedUrl 是否优先使用预签名URL下载
+ * Download a file from MinIO
+ * @param fileId File metadata ID (returned by the list API; backend uses it for ownership validation)
+ * @param preferPresignedUrl Whether to prefer downloading via a presigned URL
  */
 export async function downloadFile(
   fileId: number,
@@ -21,7 +21,7 @@ export async function downloadFile(
     const url = (resp as any).downloadUrl || '';
     if (!url) return;
 
-    // 不打印预签名 URL（含签名凭证），避免泄露到控制台
+    // Do not log the presigned URL (contains signed credentials) to avoid leaking it to the console
 
     const a = document.createElement('a');
     a.href = url;
@@ -57,7 +57,7 @@ export async function downloadFile(
       return new Blob([data as BufferSource], { type });
 
     if (typeof data === 'string') {
-      // 支持 data URI 或纯 base64（处理 URL-safe base64）
+      // Supports data URI or plain base64 (handles URL-safe base64)
       const maybeBase64 = data.includes('base64,')
         ? data.split('base64,')[1]
         : data;
@@ -67,7 +67,7 @@ export async function downloadFile(
       try {
         binary = atob(base64);
       } catch {
-        // 如果仍然失败，返回空 Blob（也可以改为抛错或走异步 fetch fallback）
+        // If it still fails, return an empty Blob (could also throw or fall back to async fetch)
         return new Blob([], { type });
       }
 
@@ -95,12 +95,12 @@ export async function downloadFile(
 }
 
 /**
- * 上传文件到MinIO
- * @param bucketName 文件桶名称
- * @param fileDirectory 远端存储文件目录
- * @param fileData 文件数据
- * @param method 上传方法，支持 'post' 和 'put'
- * @param onUploadProgress 上传进度回调函数
+ * Upload a file to MinIO
+ * @param bucketName File bucket name
+ * @param fileDirectory Remote storage directory
+ * @param fileData File data
+ * @param method Upload method, supports 'post' and 'put'
+ * @param onUploadProgress Upload progress callback
  */
 export async function uploadFile(
   bucketName: string,
@@ -129,7 +129,7 @@ export async function uploadFile(
 }
 
 /**
- * 上传媒体资源文件
+ * Upload a media asset file
  */
 export async function uploadMediaAsset(
   data: {
@@ -155,7 +155,7 @@ export async function uploadMediaAsset(
 }
 
 // -----------------------------------------------------------------------------
-// 下载文件 Hook
+// File download hook
 // -----------------------------------------------------------------------------
 export function useDownloadFile(
   options?: UseMutationOptions<
@@ -179,7 +179,7 @@ export function useDownloadFile(
 }
 
 // -----------------------------------------------------------------------------
-// 上传文件 Hook（支持进度）
+// File upload hook (with progress support)
 // -----------------------------------------------------------------------------
 export function useUploadFile(
   options?: UseMutationOptions<

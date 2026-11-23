@@ -51,62 +51,62 @@ func NewUserViewerWithDataScopes(
 	return uv
 }
 
-// UserID 返回当前用户ID
+// UserID returns the current user ID
 func (v UserViewer) UserID() uint64 {
 	return v.uid
 }
 
-// TenantID 返回租户ID
+// TenantID returns the tenant ID
 func (v UserViewer) TenantID() uint64 {
 	return v.tid
 }
 
-// OrgUnitID 返回当前身份挂载的组织单元 ID
+// OrgUnitID returns the org unit ID attached to the current identity
 func (v UserViewer) OrgUnitID() uint64 {
 	return v.ouid
 }
 
-// Permissions 返回当前 Viewer 的权限列表（可用于细粒度判断）
+// Permissions returns the current viewer's permission list (for fine-grained checks)
 func (v UserViewer) Permissions() []string {
 	return v.permissions
 }
 
-// Roles 返回当前 Viewer 的角色列表（可选，用于审计或策略）
+// Roles returns the current viewer's role list (optional, for auditing or policy)
 func (v UserViewer) Roles() []string {
 	return v.roles
 }
 
-// DataScope 返回当前身份的数据权限范围（用于 SQL 拼接）
+// DataScope returns the current identity's data scope (used for SQL construction)
 func (v UserViewer) DataScope() []viewer.DataScope {
 	return v.dataScopes
 }
 
-// TraceID 返回当前请求的 Trace ID（用于日志跟踪）
+// TraceID returns the current request's trace ID (for log tracking)
 func (v UserViewer) TraceID() string {
 	return v.traceID
 }
 
-// HasPermission 判断是否具有某个动作/资源的权限（如 "update:user"）
+// HasPermission checks whether a permission on an action/resource is held (e.g., "update:user")
 func (v UserViewer) HasPermission(_, _ string) bool {
 	return false
 }
 
-// IsPlatformContext 当前是否处于平台管理视图（tenant_id == 0）
+// IsPlatformContext reports whether the current context is the platform admin view (tenant_id == 0)
 func (v UserViewer) IsPlatformContext() bool {
 	return v.tid == 0
 }
 
-// IsTenantContext 当前是否处于租户业务视图（tenant_id > 0）
+// IsTenantContext reports whether the current context is the tenant business view (tenant_id > 0)
 func (v UserViewer) IsTenantContext() bool {
 	return v.tid > 0
 }
 
-// IsSystemContext 判断是否为系统后台任务
+// IsSystemContext reports whether this is a system background task
 func (v UserViewer) IsSystemContext() bool {
 	return false
 }
 
-// ShouldAudit 返回是否需要记录审计日志（便于在中间件/Hook 中快速判断）
+// ShouldAudit returns whether an audit log should be recorded (for quick checks in middleware/hooks)
 func (v UserViewer) ShouldAudit() bool {
 	return false
 }

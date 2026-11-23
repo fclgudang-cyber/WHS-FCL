@@ -20,17 +20,17 @@ import (
 	inventoryV1 "github.com/Mikdad-Force/Ghost/api/gen/go/inventory/service/v1"
 )
 
-// PurchaseService 到货通知单服务（M1 入库链：预约 → 收货 → 上架）。
+// PurchaseService arrival notice service (M1 inbound chain: announce → receive → putaway).
 //
-// 职责边界：
-//   - 单据 CRUD 与状态机流转（announce/cancel/close）
-//   - Receive：防超收 → 生成 INCOMING 拣货单（源=SUPPLIER 虚拟位置，
-//     目的=仓库接收位置）并在同事务确认 moves —— 库存经拣货 Validate 落账
-//   - Putaway：防超上架 → 生成 INTERNAL 拣货单（接收位置 → 目标库位）
-//     并在同事务确认 moves —— 上架经拣货 Validate 移入库位
+// Responsibility boundaries:
+//   - Document CRUD and state-machine transitions (announce/cancel/close)
+//   - Receive: prevent over-receipt → create an INCOMING picking (source = SUPPLIER virtual location,
+//     dest = warehouse receiving location) and confirm moves in the same transaction — stock is posted via picking Validate
+//   - Putaway: prevent over-putaway → create an INTERNAL picking (receiving location → target location)
+//     and confirm moves in the same transaction — putaway moves stock into the location via picking Validate
 //
-// 单据数量口径（防超收/防超上架）在本服务维护；库存数量口径由
-// StockPickingService.Validate 维护，两者以拣货单为唯一桥梁。
+// Document quantity rules (over-receipt/over-putaway prevention) are maintained in this service; stock quantity rules are
+// maintained by StockPickingService.Validate; the two are bridged only through the picking.
 type PurchaseService struct {
 	purchaseV1.UnimplementedPurchaseServiceServer
 
@@ -87,7 +87,7 @@ func (s *PurchaseService) Create(ctx context.Context, req *purchaseV1.CreatePurc
 		return nil, purchaseV1.ErrorBadRequest("warehouse_code is required")
 	}
 
-	// 单号/状态由服务端生成，忽略客户端传入值。
+	// document number/status are generated server-side; client-supplied values are ignored.
 	req.Data.PurchaseNumber = nil
 	req.Data.Status = nil
 
@@ -108,12 +108,12 @@ func (s *PurchaseService) Update(ctx context.Context, req *purchaseV1.UpdatePurc
 		return nil, err
 	}
 
-	// 仅草稿可改。
+	// Only drafts can be modified.
 	if old.GetStatus() != purchaseV1.PurchaseStatus_PURCHASE_DRAFT {
 		return nil, purchaseV1.ErrorConflict("only draft purchase can be updated")
 	}
 
-	// 单号/状态不可改。
+	// document number/status cannot be changed.
 	req.Data.PurchaseNumber = nil
 	req.Data.Status = nil
 
@@ -134,7 +134,7 @@ func (s *PurchaseService) Delete(ctx context.Context, req *purchaseV1.DeletePurc
 		return nil, err
 	}
 
-	// 仅草稿/已取消可删。
+	// Only draft/cancelled documents can be deleted.
 	if old.GetStatus() != purchaseV1.PurchaseStatus_PURCHASE_DRAFT &&
 		old.GetStatus() != purchaseV1.PurchaseStatus_PURCHASE_CANCELLED {
 		return nil, purchaseV1.ErrorConflict("only draft or cancelled purchase can be deleted")
@@ -147,7 +147,7 @@ func (s *PurchaseService) Delete(ctx context.Context, req *purchaseV1.DeletePurc
 	return &emptypb.Empty{}, nil
 }
 
-// transition 通用状态流转（状态机校验 + 条件更新）。
+// transition generic state transition (state-machine validation + conditional update).
 func (s *PurchaseService) transition(ctx context.Context, id uint32, action string) (*emptypb.Empty, error) {
 	to := purchaseActionTarget(action)
 
@@ -196,14 +196,14 @@ func (s *PurchaseService) Close(ctx context.Context, req *purchaseV1.ClosePurcha
 	return s.transition(ctx, req.GetId(), "close")
 }
 
-// Receive 收货（按明细增量）：
-//  1. 校验单据状态（ANNOUNCED/RECEIVING）；
-//  2. 防超收预检（纯函数快速失败）；
-//  3. 先创建 INCOMING 拣货单（DRAFT），再在单事务内逐行原子累加已收数
-//     （行级条件更新兜底并发）+ 首收迁移状态 + 确认 moves。
+// Receive receive stock (by line increments):
+//  1. Validate document status (ANNOUNCED/RECEIVING);
+//  2. Pre-check for over-receipt (pure function, fail fast);
+//  3. First create an INCOMING picking (DRAFT), then atomically accumulate the received quantity row by row in a single transaction
+//     (row-level conditional update guards concurrency) + first-receipt status transition + confirm moves.
 //
-// 事务失败时拣货单停留 DRAFT（无库存影响，可人工取消）——单据数量与
-// moves 状态原子一致，不存在半收账窗口。
+// If the transaction fails, the picking stays DRAFT (no stock impact, can be cancelled manually) — document quantity and
+// moves status are atomically consistent; there is no partially-posted window.
 func (s *PurchaseService) Receive(ctx context.Context, req *purchaseV1.ReceivePurchaseRequest) (resp *purchaseV1.ReceivePurchaseResponse, err error) {
 	if req == nil || req.GetPurchaseId() == 0 || len(req.GetLines()) == 0 {
 		return nil, purchaseV1.ErrorBadRequest("invalid parameter")
@@ -223,7 +223,7 @@ func (s *PurchaseService) Receive(ctx context.Context, req *purchaseV1.ReceivePu
 		return nil, purchaseV1.ErrorConflict("purchase is not receivable in current status")
 	}
 
-	// 防超收预检（并发下由 ApplyReceivedQtyTx 的行级条件更新兜底）。
+	// pre-check for over-receipt (under concurrency, guarded by ApplyReceivedQtyTx's row-level conditional update).
 	reqQty := make(map[uint32]int64, len(req.GetLines()))
 	for _, l := range req.GetLines() {
 		reqQty[l.GetPurchaseLineId()] += l.GetQuantity()
@@ -233,7 +233,7 @@ func (s *PurchaseService) Receive(ctx context.Context, req *purchaseV1.ReceivePu
 			"receive exceeds expected quantity on line id(s) %v (over-receipt blocked)", violated)
 	}
 
-	// 解析位置：source = 租户供应商虚拟位置，dest = 仓库接收位置。
+	// resolve locations: source = the tenant's supplier virtual location, dest = the warehouse receiving location.
 	sourceLocID, err := s.locationRepo.GetSupplierLocationID(ctx)
 	if err != nil {
 		return nil, err
@@ -243,8 +243,8 @@ func (s *PurchaseService) Receive(ctx context.Context, req *purchaseV1.ReceivePu
 		return nil, err
 	}
 
-	// 本次收货按 (SKU, 批次, 效期) 细分为 moves——批次信息随 move 走，
-	// Validate 时据此 get-or-create 批次（多批次分次收互不覆盖）。
+	// this receipt is split into moves by (SKU, lot, expiry) — lot info travels with the move,
+	// Validate at Validate time this is used to get-or-create the lot (multiple lots received in separate rounds do not overwrite each other).
 	moves := aggregateMoves(lines, req.GetLines())
 
 	picking, err := s.stockPickingRepo.Create(ctx, &inventoryV1.CreateStockPickingRequest{
@@ -291,7 +291,7 @@ func (s *PurchaseService) Receive(ctx context.Context, req *purchaseV1.ReceivePu
 		}
 	}
 
-	// 确认拣货单 moves（DRAFT → CONFIRMED，同事务）。
+	// confirm the picking's moves (DRAFT → CONFIRMED, same transaction).
 	if err = s.confirmPickingMovesTx(ctx, tx, picking); err != nil {
 		return nil, err
 	}
@@ -301,12 +301,12 @@ func (s *PurchaseService) Receive(ctx context.Context, req *purchaseV1.ReceivePu
 	return resp, nil
 }
 
-// Putaway 上架（按明细增量）：
-//  1. 校验单据状态（RECEIVING——ANNOUNCED 无已收库存）；
-//  2. 防超上架预检（质检闸门 + 余量）；
-//  3. 目标库位必须为 INTERNAL；
-//  4. 按目标库位分组生成 INTERNAL 拣货单（接收位置 → 目标库位），
-//     单事务内原子累加上架数 + 确认 moves。
+// Putaway put stock away (by line increments):
+//  1. Validate document status (RECEIVING — ANNOUNCED has no received stock);
+//  2. Pre-check for over-putaway (QC gate + remaining quantity);
+//  3. Target location must be INTERNAL;
+//  4. Group by target location and create INTERNAL pickings (receiving location → target location),
+//     atomically accumulate the putaway quantity + confirm moves in a single transaction.
 func (s *PurchaseService) Putaway(ctx context.Context, req *purchaseV1.PutawayPurchaseRequest) (resp *purchaseV1.PutawayPurchaseResponse, err error) {
 	if req == nil || req.GetPurchaseId() == 0 || len(req.GetLines()) == 0 {
 		return nil, purchaseV1.ErrorBadRequest("invalid parameter")
@@ -326,7 +326,7 @@ func (s *PurchaseService) Putaway(ctx context.Context, req *purchaseV1.PutawayPu
 		return nil, purchaseV1.ErrorConflict("purchase must be in RECEIVING status for putaway")
 	}
 
-	// 防超上架预检（质检闸门 + 余量；并发由 ApplyPutawayQtyTx 兜底）。
+	// pre-check for over-putaway (QC gate + remaining quantity; concurrency is guarded by ApplyPutawayQtyTx).
 	reqQty := make(map[uint32]int64, len(req.GetLines()))
 	for _, l := range req.GetLines() {
 		reqQty[l.GetPurchaseLineId()] += l.GetQuantity()
@@ -336,7 +336,7 @@ func (s *PurchaseService) Putaway(ctx context.Context, req *purchaseV1.PutawayPu
 			"putaway blocked on line id(s) %v (QC failed or exceeds received quantity)", violated)
 	}
 
-	// 目标库位必须是 INTERNAL（真实库位）。
+	// target location must be INTERNAL (a real location).
 	for _, l := range req.GetLines() {
 		usage, uerr := s.locationRepo.GetUsageTx(ctx, nil, l.GetTargetLocationId())
 		if uerr != nil {
@@ -347,13 +347,13 @@ func (s *PurchaseService) Putaway(ctx context.Context, req *purchaseV1.PutawayPu
 		}
 	}
 
-	// source = 仓库接收位置；明细按目标库位分组（每组一张 INTERNAL picking）。
+	// source = the warehouse receiving location; lines are grouped by target location (one INTERNAL picking per group).
 	sourceLocID, err := s.locationRepo.GetLocationID(ctx, deref(old.WarehouseCode))
 	if err != nil {
 		return nil, err
 	}
 
-	// 按目标库位分组 → 组内按 SKU 聚合 moves。
+	// group by target location → aggregate moves by SKU within each group.
 	byTarget := aggregatePutawayMoves(lines, req.GetLines())
 
 	tx, err := s.purchaseRepo.BeginTx(ctx)
@@ -397,8 +397,8 @@ func (s *PurchaseService) Putaway(ctx context.Context, req *purchaseV1.PutawayPu
 	return resp, nil
 }
 
-// confirmPickingMovesTx 将拣货单下所有 DRAFT move 迁至 CONFIRMED（同事务，
-// 镜像 StockPickingService.Confirm 的语义但不另开事务）。
+// confirmPickingMovesTx transition all DRAFT moves of a picking to CONFIRMED (in the same transaction,
+// mirroring StockPickingService.Confirm's semantics but without opening a new transaction).
 func (s *PurchaseService) confirmPickingMovesTx(ctx context.Context, tx *ent.Tx, picking *inventoryV1.StockPicking) error {
 	for _, move := range picking.GetMoves() {
 		if move == nil || move.GetState() != inventoryV1.StockMove_DRAFT {
@@ -412,11 +412,11 @@ func (s *PurchaseService) confirmPickingMovesTx(ctx context.Context, tx *ent.Tx,
 	return nil
 }
 
-// aggregateMoves 按 (SKU, 批次, 效期) 聚合收货 moves。
-// 批次/效期事实来自本次收货请求行（ReceivePurchaseLine），而非 Purchase 行快照——
-// 同一行多批分次收时 Purchase 行是"最近一次"口径，历史批次关联会丢。
-// 每个组合一条 move（批次信息随 move 走，Validate 落批次表）；
-// 未带批次的行归入 (sku, "", nil) 组（未跟踪库存）。
+// aggregateMoves aggregate receipt moves by (SKU, lot, expiry).
+// lot/expiry facts come from the receipt request lines (ReceivePurchaseLine), not from the Purchase line snapshot —
+// when one line is received in multiple lots over time, the Purchase line reflects only the "latest" fact, losing historical lot associations.
+// one move per combination (lot info travels with the move; Validate persists it to the lot table);
+// lines without a lot go into the (sku, "", nil) group (untracked stock).
 func aggregateMoves(lines []*ent.PurchaseLine, reqLines []*purchaseV1.ReceivePurchaseLine) []*inventoryV1.StockMove {
 	lineByID := make(map[uint32]*ent.PurchaseLine, len(lines))
 	for _, l := range lines {
@@ -467,8 +467,8 @@ func aggregateMoves(lines []*ent.PurchaseLine, reqLines []*purchaseV1.ReceivePur
 	return moves
 }
 
-// aggregatePutawayMoves 按目标库位分组聚合上架 moves：
-// 组 = 目标库位，组内同 SKU 的上架数量合并为一条 move。
+// aggregatePutawayMoves aggregate putaway moves grouped by target location:
+// group = target location; within a group, putaway quantities of the same SKU are merged into one move.
 func aggregatePutawayMoves(lines []*ent.PurchaseLine, reqLines []*purchaseV1.PutawayPurchaseLine) map[uint32][]*inventoryV1.StockMove {
 	lineByID := make(map[uint32]*ent.PurchaseLine, len(lines))
 	for _, l := range lines {
@@ -533,7 +533,7 @@ func derefInt64(v *int64) int64 {
 	return *v
 }
 
-// purchaseLineFactsOf ent 明细 → 数量口径快照（纯函数校验入参）。
+// purchaseLineFactsOf ent lines → quantity fact snapshot (pure function, validates input).
 func purchaseLineFactsOf(lines []*ent.PurchaseLine) []purchaseLineFacts {
 	facts := make([]purchaseLineFacts, 0, len(lines))
 	for _, l := range lines {
@@ -557,7 +557,7 @@ func purchaseLineFactsOf(lines []*ent.PurchaseLine) []purchaseLineFacts {
 	return facts
 }
 
-// entPurchaseStatus proto → ent 状态枚举。
+// entPurchaseStatus proto → ent status enum.
 func entPurchaseStatus(s purchaseV1.PurchaseStatus) purchase.Status {
 	switch s {
 	case purchaseV1.PurchaseStatus_PURCHASE_DRAFT:
@@ -575,7 +575,7 @@ func entPurchaseStatus(s purchaseV1.PurchaseStatus) purchase.Status {
 	}
 }
 
-// entQcStatus proto → ent 质检枚举。
+// entQcStatus proto → ent QC status enum.
 func entQcStatus(s purchaseV1.PurchaseQcStatus) purchaseline.QcStatus {
 	switch s {
 	case purchaseV1.PurchaseQcStatus_QC_PASS:

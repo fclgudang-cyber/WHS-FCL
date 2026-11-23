@@ -17,7 +17,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 角色管理
+// Role management
 // ==============================
 
 export function useListRoles(

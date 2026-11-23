@@ -11,20 +11,20 @@ import type {
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 
 /**
- * SSE客户端
+ * SSE client
  */
 export class SSEClient {
   private abortController: AbortController | null = null;
   private config: Required<SSEClientConfig>;
   private eventSource: EventSource | null = null;
-  // 存储事件监听器（键：事件名，值：回调数组）
+  // Store event listeners (key: event name, value: array of callbacks)
   private handlers = new Map<SSEEventName, SSEEventHandler[]>();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private status: SSEConnectionStatus = 'disconnected';
   private readonly transport: SSETransport;
 
   constructor(config: SSEClientConfig) {
-    // 合并默认配置
+    // Merge the default configuration
     this.config = {
       withCredentials: false,
       reconnectDelay: 3000,
@@ -37,7 +37,7 @@ export class SSEClient {
   }
 
   /**
-   * 解析数据（自动处理 JSON 格式）
+   * Parse data (automatically handle JSON format)
    * @param rawData
    * @private
    */
@@ -48,13 +48,13 @@ export class SSEClient {
     try {
       return JSON.parse(rawData);
     } catch {
-      // 非 JSON 格式数据直接返回原始字符串
+      // For non-JSON data, return the original string directly
       return rawData;
     }
   }
 
   /**
-   * 触发事件监听器
+   * Trigger event listeners
    * @param eventName
    * @param data
    * @param event
@@ -78,8 +78,8 @@ export class SSEClient {
   }
 
   /**
-   * 通过 EventSource 建立 SSE 连接
-   * @param url 连接 URL
+   * Establish an SSE connection via EventSource
+   * @param url Connection URL
    * @private
    */
   _connectByEventSource(url: string): void {
@@ -87,27 +87,27 @@ export class SSEClient {
       withCredentials: this.config.withCredentials,
     });
 
-    // 监听连接成功事件
+    // Listen for the connection success event
     this.eventSource.addEventListener('open', (event) => {
       this.status = 'connected';
       this.triggerHandler('open', undefined, event);
     });
 
-    // 监听默认消息事件（服务器未指定 event 字段时触发）
+    // Listen for the default message event (triggered when the server does not specify an event field)
     this.eventSource.addEventListener('message', (event: MessageEvent) => {
       const data = this.parseData(event.data);
       this.triggerHandler('message', data, event);
     });
 
-    // 监听错误事件（连接断开、网络异常等）
+    // Listen for error events (connection dropped, network errors, etc.)
     this.eventSource.addEventListener('error', (event: Event) => {
       this.status = 'error';
       this.triggerHandler('error', undefined, event as MessageEvent);
 
-      // 连接关闭时尝试重连（排除手动关闭的情况）
+      // Try to reconnect when the connection is closed (excluding manual closes)
       if (this.eventSource?.readyState === EventSource.CLOSED) {
         this.status = 'disconnected';
-        // 跟踪重连定时器，close() 时可取消，避免显式关闭后仍被重连唤醒
+        // Track the reconnect timer so it can be cancelled by close(), avoiding wake-up by reconnection after an explicit close
         if (this.reconnectTimer) {
           clearTimeout(this.reconnectTimer);
         }
@@ -120,12 +120,12 @@ export class SSEClient {
   }
 
   /**
-   * 通过 fetchEventSource 建立 SSE 连接（支持更灵活的配置和控制）
-   * @param url 连接 URL
+   * Establish an SSE connection via fetchEventSource (supports more flexible configuration and control)
+   * @param url Connection URL
    * @private
    */
   async _connectByFetchEventSource(url: string): Promise<void> {
-    // 用于手动关闭
+    // Used for manual closing
     this.abortController = new AbortController();
 
     await fetchEventSource(url, {
@@ -137,9 +137,9 @@ export class SSEClient {
       },
       credentials: this.config.withCredentials ? 'include' : 'same-origin',
       signal: this.abortController.signal,
-      openWhenHidden: true, // 后台页保持连接（可选）
+      openWhenHidden: true, // Keep the connection alive in background tabs (optional)
 
-      // 连接成功
+      // Connection succeeded
       onopen: async (response) => {
         if (response.ok) {
           this.status = 'connected';
@@ -149,25 +149,25 @@ export class SSEClient {
         }
       },
 
-      // 接收消息
+      // Receive messages
       onmessage: (event: EventSourceMessage) => {
         const data = this.parseData(event.data);
 
-        // 自定义事件名（event: xxx）
+        // Custom event name (event: xxx)
         if (event.event && event.event !== 'message') {
           this.triggerHandler(event.event as SSEEventName, data, event);
         }
 
-        // 默认 message 事件
+        // Default message event
         this.triggerHandler('message', data, event);
       },
 
-      // 错误 & 重连
+      // Error & reconnect
       onerror: (err) => {
         this.status = 'error';
         this.triggerHandler('error', err, new Event('error'));
 
-        // 手动关闭不重连
+        // Do not reconnect on manual close
         if (this.abortController?.signal.aborted) {
           throw err;
         }
@@ -175,7 +175,7 @@ export class SSEClient {
         console.log(`[SSE] ${this.config.reconnectDelay}ms, retrying...`);
       },
 
-      // 关闭
+      // Close
       onclose: () => {
         this.status = 'disconnected';
         throw new Error('SSE connection closed, preparing to reconnect');
@@ -184,7 +184,7 @@ export class SSEClient {
   }
 
   /**
-   * 关闭 SSE 连接
+   * Close the SSE connection
    */
   close(): void {
     if (this.eventSource) {
@@ -195,7 +195,7 @@ export class SSEClient {
       this.abortController.abort();
       this.abortController = null;
     }
-    // 取消任何挂起的重连定时器，避免显式关闭后仍被自动重连唤醒
+    // Cancel any pending reconnect timers to avoid being woken up by automatic reconnection after an explicit close
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -204,8 +204,8 @@ export class SSEClient {
   }
 
   /**
-   * 建立 SSE 连接
-   * @param url 可选连接 URL，默认为配置中的 URL
+   * Establish an SSE connection
+   * @param url Optional connection URL, defaults to the URL in the configuration
    */
   connect(url?: string): Error | null {
     if (this.status === 'connected' || this.status === 'connecting') {
@@ -213,7 +213,7 @@ export class SSEClient {
       return new Error('SSE connection already exists or is being established');
     }
 
-    // 显式连接时取消任何挂起的自动重连定时器，避免随后被旧定时器重复唤醒
+    // When connecting explicitly, cancel any pending automatic reconnect timers to avoid being woken up repeatedly by old timers
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -232,14 +232,14 @@ export class SSEClient {
   }
 
   /**
-   * 获取当前连接状态
+   * Get the current connection status
    */
   getStatus(): SSEConnectionStatus {
     return this.status;
   }
 
   /**
-   * 移除事件监听器
+   * Remove event listeners
    * @param eventName
    * @param handler
    */
@@ -248,19 +248,19 @@ export class SSEClient {
     if (!handlers) return;
 
     if (handler) {
-      // 移除指定回调
+      // Remove the specified callback
       this.handlers.set(
         eventName,
         handlers.filter((h) => h !== handler),
       );
     } else {
-      // 移除所有回调
+      // Remove all callbacks
       this.handlers.delete(eventName);
     }
   }
 
   /**
-   * 注册事件监听器（支持泛型指定数据类型）
+   * Register event listeners (supports generics to specify the data type)
    * @param eventName
    * @param handler
    */
@@ -268,10 +268,10 @@ export class SSEClient {
     if (!this.handlers.has(eventName)) {
       this.handlers.set(eventName, []);
     }
-    // 存储回调（类型断言确保类型安全）
+    // Store the callback (type assertion ensures type safety)
     this.handlers.get(eventName)?.push(handler as SSEEventHandler);
 
-    // 对自定义事件（非 open/error/message），需要额外注册到 EventSource
+    // For custom events (not open/error/message), they need to be additionally registered with EventSource
     if (!['error', 'message', 'open'].includes(eventName) && this.eventSource) {
       this.eventSource.addEventListener(eventName, (event) => {
         const data = this.parseData((event as MessageEvent).data);
@@ -281,9 +281,9 @@ export class SSEClient {
   }
 
   /**
-   * 关闭当前连接并使用新的 URL / headers 重新连接
-   * 适用于 token 刷新后需要携带新凭证的场景
-   * @param url 可选的新连接 URL，默认沿用配置中的 URL
+   * Close the current connection and reconnect using the new URL / headers
+   * Applies to scenarios where new credentials need to be carried after a token refresh
+   * @param url Optional new connection URL, defaults to the URL in the configuration
    */
   reconnect(url?: string): void {
     this.close();
@@ -291,9 +291,9 @@ export class SSEClient {
   }
 
   /**
-   * 动态设置/更新请求头（不会影响正在进行中的连接，下次 connect 时生效）
-   * 注意：EventSource 模式不支持自定义请求头，此方法仅对 fetch-event-source 模式生效
-   * @param headers 键值对，会浅合并到当前 headers 配置中
+   * Dynamically set/update request headers (does not affect in-progress connections, takes effect on the next connect)
+   * Note: EventSource mode does not support custom request headers; this method only works in fetch-event-source mode
+   * @param headers Key-value pairs, shallow-merged into the current headers configuration
    */
   setHeaders(headers: Record<string, string>): void {
     this.config.headers = { ...this.config.headers, ...headers };

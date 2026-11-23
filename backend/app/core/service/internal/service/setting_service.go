@@ -16,7 +16,7 @@ import (
 	"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent"
 )
 
-// SettingService 波次设置 + 两类 Keranjang master。
+// SettingService wave settings + two kinds of Keranjang master data.
 type SettingService struct {
 	settingV1.UnimplementedSettingServiceServer
 

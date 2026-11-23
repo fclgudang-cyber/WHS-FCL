@@ -34,7 +34,7 @@ func NewClientType() authenticationV1.ClientType {
 	return authenticationV1.ClientType_app
 }
 
-// NewRedisClient 创建Redis客户端
+// NewRedisClient creates a Redis client
 func NewRedisClient(ctx *bootstrap.Context) (*redis.Client, func(), error) {
 	cfg := ctx.GetConfig()
 	if cfg == nil {
@@ -52,7 +52,7 @@ func NewRedisClient(ctx *bootstrap.Context) (*redis.Client, func(), error) {
 	}, nil
 }
 
-// NewDiscovery 创建服务发现客户端
+// NewDiscovery creates a service discovery client
 func NewDiscovery(ctx *bootstrap.Context) registry.Discovery {
 	cfg := ctx.GetConfig()
 	if cfg == nil {
@@ -73,10 +73,10 @@ func NewMinIoClient(ctx *bootstrap.Context) *oss.MinIOClient {
 	return oss.NewMinIoClient(ctx.GetConfig(), ctx.GetLogger())
 }
 
-// NewAuthenticator 创建认证器
+// NewAuthenticator creates an authenticator
 func NewAuthenticator(cfg *conf.Bootstrap) authnEngine.Authenticator {
-	// 拒绝已知的开发默认密钥，避免生产环境因未设置 jwt_signing_key 而使用
-	// 公开默认值导致令牌可被离线伪造。
+	// Reject known dev default secrets to avoid using a public default in production when jwt_signing_key
+	// is not set, which would allow tokens to be forged offline.
 	signingKey := cfg.Server.Rest.Middleware.Auth.Key
 	if signingKey == "" || signingKey == "dev_only_change_me_in_prod" {
 		panic("jwt signing key must be set to a non-default secret in production")
@@ -89,7 +89,7 @@ func NewAuthenticator(cfg *conf.Bootstrap) authnEngine.Authenticator {
 	return authenticator
 }
 
-// NewAuthorizer 创建权鉴器
+// NewAuthorizer creates an authorizer
 func NewAuthorizer() authzEngine.Engine {
 	return noop.State{}
 }

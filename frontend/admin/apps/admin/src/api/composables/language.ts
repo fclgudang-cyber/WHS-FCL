@@ -18,7 +18,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { makeUpdateMask, type PaginationQuery } from '#/transport/rest';
 
 // ==============================
-// 语言管理
+// Language management
 // ==============================
 
 export function useListLanguages(

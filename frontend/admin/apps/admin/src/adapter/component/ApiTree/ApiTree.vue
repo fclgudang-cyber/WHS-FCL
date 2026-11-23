@@ -49,7 +49,7 @@ const modelValue = defineModel({ default: [] });
 
 const refOptions = ref<OptionsItem[]>([]);
 
-// 首次是否加载过了
+// Whether the first load has completed
 const isFirstLoaded = ref(false);
 const loading = ref(false);
 
@@ -124,17 +124,17 @@ function transformData(data: OptionsItem[]): OptionsItem[] {
 
   return data.map((item, index) => {
     const value = get(item, valueField);
-    // 校验value是否存在，不存在则警告并生成临时唯一key
+    // Check whether value exists; if not, warn and generate a temporary unique key
     if (value === undefined || value === null) {
       console.warn('node missing value for valueField', { item, valueField });
-      // 生成临时唯一key（避免重复）
+      // Generate a temporary unique key (avoid duplicates)
       const tempKey = `temp-key-${index}-${Date.now()}`;
       console.warn(`auto-generated temporary key: ${tempKey}`);
     }
     return {
       ...objectOmit(item, [labelField, valueField, childrenField]),
       title: get(item, labelField),
-      // 确保key有效：优先用value，否则用临时key
+      // Ensure a valid key: prefer value, otherwise use the temporary key
       key:
         value !== undefined && value !== null
           ? (numberToString
@@ -208,8 +208,9 @@ function getModalValue() {
   return unref(getOptions).length > 0 ? unref(modelValue) : [];
 }
 
-// a-tree 的 defaultExpandAll 只在首次渲染时生效，异步数据到达时树还没挂载节点，
-// 因此 treeDefaultExpandAll 必须在数据加载完成后手动设置 expandedKeys。
+// a-tree's defaultExpandAll only takes effect on the first render; when async data arrives,
+// the tree has not mounted its nodes yet, so treeDefaultExpandAll must manually set
+// expandedKeys after the data has loaded.
 function expandIfDefault() {
   if (props.treeDefaultExpandAll) {
     expandedKeys.value = getAllKeys();
@@ -257,28 +258,28 @@ function getAllKeys(): never[] {
 }
 
 /**
- * 展开所有节点
+ * Expand all nodes
  */
 function expandAll() {
   expandedKeys.value = getAllKeys();
 }
 
 /**
- * 收起所有节点
+ * Collapse all nodes
  */
 function collapseAll() {
   expandedKeys.value = [];
 }
 
 /**
- * 全选
+ * Select all
  */
 function checkAll() {
   modelValue.value = getAllKeys();
 }
 
 /**
- * 全不选
+ * Deselect all
  */
 function uncheckAll() {
   modelValue.value = [];

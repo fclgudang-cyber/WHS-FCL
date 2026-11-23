@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DrawerApi } from '../drawer-api';
 
-// 模拟 Store 类
+// Mock Store class
 vi.mock('@vben-core/shared/store', () => {
   return {
     isFunction: (fn: any) => typeof fn === 'function',
@@ -73,7 +73,7 @@ describe('drawerApi', () => {
     const drawerApiWithHook = new DrawerApi({ onBeforeClose });
     drawerApiWithHook.open();
     drawerApiWithHook.close();
-    expect(drawerApiWithHook.store.state.isOpen).toBe(true); // Promise 未决时先保持打开
+    expect(drawerApiWithHook.store.state.isOpen).toBe(true); // Keep it open while the Promise is pending
     await Promise.resolve();
     expect(drawerApiWithHook.store.state.isOpen).toBe(false);
   });
@@ -93,7 +93,7 @@ describe('drawerApi', () => {
     drawerApiWithHook.open();
     drawerApiWithHook.onCancel();
     expect(onCancel).toHaveBeenCalled();
-    expect(drawerApiWithHook.store.state.isOpen).toBe(true); // 关闭逻辑不在 onCancel 内
+    expect(drawerApiWithHook.store.state.isOpen).toBe(true); // The close logic is not inside onCancel
   });
 
   it('should update shared data correctly', () => {

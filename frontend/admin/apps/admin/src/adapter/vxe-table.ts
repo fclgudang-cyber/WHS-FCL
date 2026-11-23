@@ -17,7 +17,7 @@ setupVbenVxeTable({
         },
         minHeight: 180,
         formConfig: {
-          // 全局禁用vxe-table的表单配置，使用formOptions
+          // Globally disable vxe-table's form config; use formOptions instead
           enabled: false,
         },
         proxyConfig: {
@@ -36,15 +36,15 @@ setupVbenVxeTable({
       },
     });
 
-    // 表格工具栏内建全屏钮（zoom 工具）图标：vxe 字体字形与三端统一的 lucide
-    // 四角括号对（顶栏 VbenFullScreen 的 Maximize/Minimize）不同族，setIcon 指向
-    // style.css 里的 mask 自绘类；退出全屏=括角内收（Minimize）
+    // Icons for the table toolbar's built-in fullscreen buttons (zoom tool): the vxe font glyph differs from the lucide
+    // corner-bracket pair (Maximize/Minimize in the top-bar VbenFullScreen) used uniformly across the three platforms; setIcon points to
+    // the custom mask class in style.css; exiting fullscreen = brackets closing inward (Minimize)
     vxeUI.setIcon({
       TOOLBAR_TOOLS_FULLSCREEN: 'vben-icon-toolbar-fullscreen',
       TOOLBAR_TOOLS_MINIMIZE: 'vben-icon-toolbar-fullscreen-exit',
     });
 
-    // 表格配置项可以用 cellRender: { name: 'CellImage' },
+    // Table column config can use cellRender: { name: 'CellImage' },
     vxeUI.renderer.add('CellImage', {
       renderTableDefault(_renderOpts, params) {
         const { column, row } = params;
@@ -52,7 +52,7 @@ setupVbenVxeTable({
       },
     });
 
-    // 表格配置项可以用 cellRender: { name: 'CellLink' },
+    // Table column config can use cellRender: { name: 'CellLink' },
     vxeUI.renderer.add('CellLink', {
       renderTableDefault(renderOpts) {
         const { props } = renderOpts;
@@ -64,7 +64,7 @@ setupVbenVxeTable({
       },
     });
 
-    // 这里可以自行扩展 vxe-table 的全局配置，比如自定义格式化
+    // You can extend vxe-table's global config here, e.g. custom formatting
     // vxeUI.formats.add
   },
   useVbenForm,

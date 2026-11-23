@@ -62,7 +62,7 @@ func (r *DictEntryI18nRepo) init() {
 	r.mapper.AppendConverters(copierutil.NewTimeTimestamppbConverterPair())
 }
 
-// Upsert 新增或更新字典类型多语言数据
+// Upsert Insert or update dictionary type i18n data
 func (r *DictEntryI18nRepo) Upsert(ctx context.Context,
 	tenantID, operatorID, entryID uint32,
 	langCode string, data *dictV1.DictEntryI18N,
@@ -89,7 +89,7 @@ func (r *DictEntryI18nRepo) Upsert(ctx context.Context,
 	return err
 }
 
-// ListByEntryID 根据字典项ID查询多语言数据列表
+// ListByEntryID Get i18n data list by dictionary entry ID
 func (r *DictEntryI18nRepo) ListByEntryID(ctx context.Context, entryID uint32) (map[string]*dictV1.DictEntryI18N, error) {
 
 	entities, err := r.entClient.Client().DictEntryI18n.Query().
@@ -115,7 +115,7 @@ func (r *DictEntryI18nRepo) ListByEntryID(ctx context.Context, entryID uint32) (
 	return result, nil
 }
 
-// GetByEntryIDAndLangCode 根据字典项ID和语言代码查询多语言数据
+// GetByEntryIDAndLangCode Get i18n data by dictionary entry ID and language code
 func (r *DictEntryI18nRepo) GetByEntryIDAndLangCode(ctx context.Context, entryID uint32, langCode string) (*dictV1.DictEntryI18N, error) {
 	entity, err := r.entClient.Client().DictEntryI18n.Query().
 		WithDictEntry(func(query *ent.DictEntryQuery) {
@@ -134,13 +134,13 @@ func (r *DictEntryI18nRepo) GetByEntryIDAndLangCode(ctx context.Context, entryID
 	return dto, nil
 }
 
-// Truncate 清理字典类型多语言数据
+// Truncate Clear dictionary type i18n data
 func (r *DictEntryI18nRepo) Truncate(ctx context.Context) error {
 	_, err := r.entClient.Client().DictEntryI18n.Delete().Exec(ctx)
 	return err
 }
 
-// CleanByEntryID 根据字典项ID清理多语言数据
+// CleanByEntryID Clear i18n data by dictionary entry ID
 func (r *DictEntryI18nRepo) CleanByEntryID(ctx context.Context, tx *ent.Tx, entryID uint32) error {
 	_, err := tx.DictEntryI18n.Delete().
 		Where(dictentryi18n.HasDictEntryWith(dictentry.IDEQ(entryID))).
@@ -148,7 +148,7 @@ func (r *DictEntryI18nRepo) CleanByEntryID(ctx context.Context, tx *ent.Tx, entr
 	return err
 }
 
-// CleanByEntryIDs 根据字典项ID清理多语言数据
+// CleanByEntryIDs Clear i18n data by dictionary entry IDs
 func (r *DictEntryI18nRepo) CleanByEntryIDs(ctx context.Context, entryIDs []uint32) error {
 	_, err := r.entClient.Client().DictEntryI18n.Delete().
 		Where(dictentryi18n.HasDictEntryWith(dictentry.IDIn(entryIDs...))).
@@ -156,7 +156,7 @@ func (r *DictEntryI18nRepo) CleanByEntryIDs(ctx context.Context, entryIDs []uint
 	return err
 }
 
-// ReplaceByEntryID 根据字典类型ID替换多语言数据
+// ReplaceByEntryID Replace i18n data by dictionary type ID
 func (r *DictEntryI18nRepo) ReplaceByEntryID(
 	ctx context.Context,
 	tx *ent.Tx,

@@ -6,7 +6,7 @@ import (
 	redisClient "github.com/tx7do/kratos-bootstrap/cache/redis"
 )
 
-// NewRedisClient 创建Redis客户端
+// NewRedisClient Create a Redis client
 func NewRedisClient(ctx *bootstrap.Context) (*redis.Client, func(), error) {
 	cfg := ctx.GetConfig()
 	if cfg == nil {

@@ -34,7 +34,7 @@ func NewMembershipOrgUnitRepo(ctx *bootstrap.Context, entClient *entCrud.EntClie
 	}
 }
 
-// CleanRelationsByMembershipID 清理会员组织单元关联
+// CleanRelationsByMembershipID Clear a membership's org unit relations
 func (r *MembershipOrgUnitRepo) CleanRelationsByMembershipID(ctx context.Context, tx *ent.Tx, membershipID uint32) error {
 	if membershipID == 0 {
 		return nil
@@ -51,7 +51,7 @@ func (r *MembershipOrgUnitRepo) CleanRelationsByMembershipID(ctx context.Context
 	return nil
 }
 
-// CleanRelationsByMembershipIDs 清理多个会员组织单元关联
+// CleanRelationsByMembershipIDs Clear org unit relations for multiple memberships
 func (r *MembershipOrgUnitRepo) CleanRelationsByMembershipIDs(ctx context.Context, tx *ent.Tx, membershipIDs []uint32) error {
 	if len(membershipIDs) == 0 {
 		return nil
@@ -68,7 +68,7 @@ func (r *MembershipOrgUnitRepo) CleanRelationsByMembershipIDs(ctx context.Contex
 	return nil
 }
 
-// CleanRelationsByOrgUnitID 清理组织单元的会员关联
+// CleanRelationsByOrgUnitID Clear an org unit's membership relations
 func (r *MembershipOrgUnitRepo) CleanRelationsByOrgUnitID(ctx context.Context, tx *ent.Tx, orgUnitID uint32) error {
 	if orgUnitID == 0 {
 		return nil
@@ -85,7 +85,7 @@ func (r *MembershipOrgUnitRepo) CleanRelationsByOrgUnitID(ctx context.Context, t
 	return nil
 }
 
-// CleanRelationsByOrgUnitIDs 清理多个组织单元的会员关联
+// CleanRelationsByOrgUnitIDs Clear membership relations for multiple org units
 func (r *MembershipOrgUnitRepo) CleanRelationsByOrgUnitIDs(ctx context.Context, tx *ent.Tx, orgUnitIDs []uint32) error {
 	if len(orgUnitIDs) == 0 {
 		return nil
@@ -102,7 +102,7 @@ func (r *MembershipOrgUnitRepo) CleanRelationsByOrgUnitIDs(ctx context.Context, 
 	return nil
 }
 
-// RemoveOrgUnitsFromMembership 删除会员的组织单元关联
+// RemoveOrgUnitsFromMembership Remove org unit relations from a membership
 func (r *MembershipOrgUnitRepo) RemoveOrgUnitsFromMembership(ctx context.Context, membershipID uint32, ids []uint32) error {
 	if membershipID == 0 || len(ids) == 0 {
 		return nil
@@ -123,7 +123,7 @@ func (r *MembershipOrgUnitRepo) RemoveOrgUnitsFromMembership(ctx context.Context
 	return nil
 }
 
-// AssignMembershipOrgUnits 分配组织单元给会员
+// AssignMembershipOrgUnits Assign org units to a membership
 func (r *MembershipOrgUnitRepo) AssignMembershipOrgUnits(
 	ctx context.Context,
 	tx *ent.Tx,
@@ -136,7 +136,7 @@ func (r *MembershipOrgUnitRepo) AssignMembershipOrgUnits(
 
 	var err error
 
-	// 删除该角色的所有旧关联
+	// Delete all old relations of this role
 	if err = r.CleanRelationsByMembershipID(ctx, tx, membershipID); err != nil {
 		return identityV1.ErrorInternalServerError("clean old membership orgUnits failed")
 	}
@@ -173,7 +173,7 @@ func (r *MembershipOrgUnitRepo) AssignMembershipOrgUnits(
 	return nil
 }
 
-// ListOrgUnitIDs 列出角色关联的组织单元ID列表
+// ListOrgUnitIDs List the org unit IDs associated with a role
 func (r *MembershipOrgUnitRepo) ListOrgUnitIDs(ctx context.Context, membershipID uint32, excludeExpired bool) ([]uint32, error) {
 	if membershipID == 0 {
 		return []uint32{}, nil
@@ -208,7 +208,7 @@ func (r *MembershipOrgUnitRepo) ListOrgUnitIDs(ctx context.Context, membershipID
 	return ids, nil
 }
 
-// ListMembershipIDs 获取组织单元关联的会员ID列表
+// ListMembershipIDs Get the membership IDs associated with an org unit
 func (r *MembershipOrgUnitRepo) ListMembershipIDs(ctx context.Context, orgUnitID uint32, excludeExpired bool) ([]uint32, error) {
 	if orgUnitID == 0 {
 		return []uint32{}, nil
@@ -243,7 +243,7 @@ func (r *MembershipOrgUnitRepo) ListMembershipIDs(ctx context.Context, orgUnitID
 	return ids, nil
 }
 
-// ListMembershipIDsByOrgUnitIDs 获取多个组织单元关联的会员ID列表
+// ListMembershipIDsByOrgUnitIDs Get the membership IDs associated with multiple org units
 func (r *MembershipOrgUnitRepo) ListMembershipIDsByOrgUnitIDs(ctx context.Context, orgUnitIDs []uint32, excludeExpired bool) ([]uint32, error) {
 	if len(orgUnitIDs) == 0 {
 		return nil, nil

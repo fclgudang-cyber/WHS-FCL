@@ -32,12 +32,12 @@ import MenuDrawer from './menu-drawer.vue';
 
 
 /**
- * 菜单标题关键词的前端过滤。
- * 标题没法在服务端搜：库里 meta.title 存的是 i18n key 或源语言文本，用户看到的
- * 译文只有前端知道；且后端 go-crud 对 meta.* JSONB 路径的过滤条件值Bind有缺陷
- * （值被丢成空串，CONTAINS 恒真/EQ 恒假）。因此按「所见即所搜」在前端匹配：
- * 译文 + 库里原文 + 路由名三路 contains；命中行连同祖先链一起保留，
- * vxe 的 treeConfig.transform 才能还原树形。
+ * Front-end filtering of menu title keywords.
+ * Titles cannot be searched on the server: meta.title stores an i18n key or source-language text, and only the
+ * front end knows the translated text users see; go-crud also has a flaw binding filter values for meta.* JSONB paths
+ * (the value is dropped to an empty string, making CONTAINS always true / EQ always false), so we match on the front end
+ * using "what you see is what you search": translated text + original text + route name via contains; matched rows are
+ * kept with their ancestor chain so vxe's treeConfig.transform can rebuild the tree.
  */
 function filterMenusByTitle(items: Menu[], keyword?: string): Menu[] {
   const kw = (keyword ?? '').trim().toLowerCase();
@@ -63,11 +63,11 @@ function filterMenusByTitle(items: Menu[], keyword?: string): Menu[] {
 }
 
 const formOptions: VbenFormProps = {
-  // 默认展开
+  // Expanded by default
   collapsed: false,
-  // 控制表单是否显示折叠按钮
+  // Controls whether the form shows the collapse button
   showCollapseButton: false,
-  // 按下回车时是否提交表单
+  // Whether to submit the form when pressing Enter
   submitOnEnter: true,
   schema: [
     {
@@ -123,8 +123,8 @@ const gridOptions: VxeGridProps<Menu> = {
   proxyConfig: {
     ajax: {
       query: async ({ page }, formValues) => {
-        // 标题走前端过滤（见 filterMenusByTitle），服务端只收 status；
-        // pageSize 拉满确保全量行都在前端过滤范围内
+        // Titles are filtered on the front end (see filterMenusByTitle); the server only receives status;
+        // Maximize pageSize to ensure all rows are within the front-end filter scope
         const resp = await fetchListMenus(
           new PaginationQuery({
             paging: { page: page.currentPage, pageSize: 1000 },
@@ -187,12 +187,12 @@ const exportFetcher = (page: number, pageSize: number) =>
 const [Grid, gridApi] = useVbenVxeGrid({ gridOptions, formOptions });
 
 const [Drawer, drawerApi] = useVbenDrawer({
-  // 连接抽离的组件
+  // Connect the extracted component
   connectedComponent: MenuDrawer,
 
   onOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      // 关闭时，重载表格数据
+      // Reload grid data when closed
       gridApi.reload();
     }
   },
@@ -257,7 +257,7 @@ function normalizeAuthority(authority: unknown): string[] {
   return [];
 }
 
-/* 操作列描述符：edit行内、delete Popconfirm 确认（≤3 个全行内，定式由 TableActions 统一执行） */
+/* Action column descriptors: edit inline, delete via Popconfirm confirmation (≤3 all inline; the pattern is applied uniformly by TableActions) */
 function buildRowActions(): TableAction[] {
   return [
     {

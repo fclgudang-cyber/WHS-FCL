@@ -7,14 +7,14 @@ import (
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 )
 
-// ContactCodeSender 向手机号/邮箱投递验证码。
-// 默认实现 LoggingContactSender 仅记录日志，不接入真实短信/邮件网关；
-// 接入真实网关时提供新实现并替换 wiring.go 对应装配行即可。
+// ContactCodeSender deliver verification codes to phone/email.
+// the default implementation LoggingContactSender only logs and does not connect to a real SMS/email gateway;
+// to integrate a real gateway, provide a new implementation and replace the corresponding wiring line in wiring.go.
 type ContactCodeSender interface {
 	Send(ctx context.Context, dest, code string) error
 }
 
-// LoggingContactSender 将验证码写入日志的占位实现。
+// LoggingContactSender placeholder implementation that writes verification codes to the log.
 type LoggingContactSender struct {
 	log *log.Helper
 }

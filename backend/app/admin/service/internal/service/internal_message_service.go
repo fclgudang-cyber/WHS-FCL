@@ -74,7 +74,7 @@ func (s *InternalMessageService) RegisterInternalMessagePublisher(internalMessag
 }
 
 func (s *InternalMessageService) HandleSubscribe(streamID sse.StreamID, _ *sse.Subscriber) {
-	// streamID 即访问令牌，记录其指纹而非原始值，避免日志泄露可冒充的凭证
+	// The streamID is the access token; log its fingerprint instead of the raw value to avoid leaking an impersonatable credential
 	s.log.Infof("subscriber [%s] connected", hashToken(string(streamID)))
 }
 
@@ -99,10 +99,11 @@ func (s *InternalMessageService) HandleAuthorize(r *http.Request, token string) 
 		return authenticationV1.ErrorUnauthorized("invalid token")
 	}
 
-	// 绑定 stream 到已验证令牌：通知流的 ID 即为接收方访问令牌，
-	// 客户端只能订阅与其自身令牌同名的流，防止用合法令牌订阅他人通知流。
-	// 框架从 Authorization/X-Token/?token= 提取令牌做校验，但 ?stream= 是独立
-	// 提取的，若不在此处绑定，攻击者可携带 A 的令牌订阅 B 的流。
+	// Bind the stream to the verified token: the notification stream ID is the recipient's access token,
+	// so a client may only subscribe to a stream matching its own token, preventing use of a valid
+	// token to subscribe to someone else's notification stream.
+	// The framework extracts the token from Authorization/X-Token/?token= for validation, but ?stream=
+	// is extracted separately; without binding here, an attacker could use A's token to subscribe to B's stream.
 	if r == nil || r.URL == nil {
 		return authenticationV1.ErrorForbidden("invalid request")
 	}
@@ -147,7 +148,7 @@ func (s *InternalMessageService) CreateMessage(ctx context.Context, req *interna
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -167,7 +168,7 @@ func (s *InternalMessageService) UpdateMessage(ctx context.Context, req *interna
 		return nil, adminV1.ErrorBadRequest("invalid parameter")
 	}
 
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -187,14 +188,14 @@ func (s *InternalMessageService) DeleteMessage(ctx context.Context, req *interna
 	return s.internalMessageServiceClient.DeleteMessage(ctx, req)
 }
 
-// RevokeMessage 撤销某条消息
+// RevokeMessage revokes a message
 func (s *InternalMessageService) RevokeMessage(ctx context.Context, req *internalMessageV1.RevokeMessageRequest) (*emptypb.Empty, error) {
 	return s.internalMessageServiceClient.RevokeMessage(ctx, req)
 }
 
-// SendMessage 发送消息
+// SendMessage sends a message
 func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalMessageV1.SendMessageRequest) (*internalMessageV1.SendMessageResponse, error) {
-	// 获取操作人信息
+	// Get operator info
 	operator, err := auth.FromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -218,7 +219,7 @@ func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalM
 		return nil, err
 	}
 
-	// 平台上下文(tenant==0)可向任意租户用户发送；普通租户用户只能向本租户用户发送
+	// Platform context (tenant==0) can send to users of any tenant; regular tenant users can only send to users of their own tenant
 	senderTenantID := operator.GetTenantId()
 	if req.GetTargetAll() {
 		users, err := s.userServiceClient.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)})
@@ -226,7 +227,7 @@ func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalM
 			s.log.Errorf("send message failed, list users failed, %s", err)
 		} else {
 			for _, user := range users.Items {
-				// 非平台上下文时，跳过其他租户的用户
+				// In a non-platform context, skip users from other tenants
 				if senderTenantID != 0 && user.GetTenantId() != senderTenantID {
 					continue
 				}
@@ -254,9 +255,9 @@ func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalM
 	}, nil
 }
 
-// isRecipientAllowed 校验收件人是否在发送者的可发送范围内。
-// 平台上下文(senderTenantID==0)可向任意租户用户发送；普通租户用户只能向本租户用户发送。
-// 收件人不存在或跨租户时拒绝。与 core InternalMessageService.SendMessage 的实现保持一致。
+// isRecipientAllowed checks whether the recipient is within the sender's allowed sending scope.
+// Platform context (senderTenantID==0) can send to users of any tenant; regular tenant users can only send to users of their own tenant.
+// Reject if the recipient does not exist or is cross-tenant. Kept consistent with the core InternalMessageService.SendMessage implementation.
 func (s *InternalMessageService) isRecipientAllowed(ctx context.Context, recipientUserID uint32, senderTenantID uint32) bool {
 	recipient, err := s.userServiceClient.Get(ctx, &identityV1.GetUserRequest{
 		QueryBy: &identityV1.GetUserRequest_Id{Id: recipientUserID},
@@ -272,7 +273,7 @@ func (s *InternalMessageService) isRecipientAllowed(ctx context.Context, recipie
 	return true
 }
 
-// sendNotification 向客户端发送通知消息
+// sendNotification sends a notification message to the client
 func (s *InternalMessageService) sendNotification(ctx context.Context, messageId uint32, recipientUserId uint32, senderUserId uint32, now *time.Time, title, content string) error {
 	recipient := &internalMessageV1.InternalMessageRecipient{
 		MessageId:       trans.Ptr(messageId),
