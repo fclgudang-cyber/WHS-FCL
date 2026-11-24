@@ -645,6 +645,7 @@ select fcl_add_column('suratjalanmasukdetail', 'satuan', 'text');
 select fcl_add_column('suratjalanmasukdetail', 'batch', 'text');
 select fcl_add_column('suratjalanmasukdetail', 'qty', 'numeric(14,2)');
 select fcl_add_column('suratjalanmasukdetail', 'expDate', 'text');
+select fcl_add_column('suratjalanmasukdetail', 'lokasi', 'text');
 select fcl_add_column('suratjalanmasukdetail', 'createdAt', 'text');
 select fcl_add_column('order', 'noOrder', 'text');
 select fcl_add_column('order', 'noResi', 'text');
