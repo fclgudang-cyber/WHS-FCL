@@ -358,6 +358,8 @@ function printLabel(a: AssetRow) {
 }
 
 // ── CSV ──────────────────────────────────────────────────────────────────────
+const TEMPLATE_HEADERS = ['Kategori', 'Kode', 'Nama', 'Divisi', 'Zone', 'Qty', 'Status', 'Tanggal Masuk'];
+
 function downloadCsv(filename: string, lines: string[][]) {
   const csv = lines.map((cols) => cols.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
   const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }));
@@ -365,28 +367,79 @@ function downloadCsv(filename: string, lines: string[][]) {
 }
 
 function exportCsv() {
-  const lines = [['Kategori', 'Kode', 'Nama', 'Divisi', 'Zone', 'Qty', 'Status', 'Tanggal Masuk']];
+  const lines = [TEMPLATE_HEADERS];
   filteredAssets.value.forEach((a) => lines.push([a.kategori ?? '', a.code ?? '', a.nama ?? '', a.divisi ?? '', a.zoneId ?? '', String(a.qty ?? ''), a.status ?? '', a.tanggalMasuk ?? '']));
   downloadCsv('asset-warehouse.csv', lines);
 }
 
 const importInput = ref<HTMLInputElement | null>(null);
+function downloadTemplate() {
+  downloadCsv('template-impor-asset-warehouse.csv', [
+    TEMPLATE_HEADERS,
+    ['Peralatan', 'AST-001', 'Laptop Dell Latitude', 'IT', 'GUDANG-A', '1', 'Aktif', dayjs().format('YYYY-MM-DD')],
+    ['Kendaraan', 'AST-002', 'Forklift 3 Ton', 'Operasional', 'GUDANG-B', '2', 'Aktif', dayjs().format('YYYY-MM-DD')],
+  ]);
+  message.success('Template diunduh — isi lalu unggah lewat tombol Impor');
+}
+
+function parseCsv(text: string): string[][] {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  return lines.map((line) => (line.match(/("([^"]|"")*"|[^,])+/g) ?? [])
+    .map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
+}
+
 async function handleImport(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
   try {
-    const text = await file.text();
-    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
-    const parsed = lines.map((line) => (line.match(/("([^"]|"")*"|[^,])+/g) ?? [])
-      .map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
-    const rows = parsed.slice(1).map((c) => ({
-      kategori: c[0] || '-', code: c[1] || '', nama: c[2] || '', divisi: c[3] || '',
-      zoneId: c[4] || '', qty: String(num(c[5]) || 1), status: c[6] || 'Aktif', tanggalMasuk: c[7] || dayjs().format('YYYY-MM-DD'),
-      createdBy: 'admin', createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    })).filter((r) => r.code && r.nama);
-    if (!rows.length) throw new Error('Tidak ada baris valid');
+    const parsed = parseCsv(await file.text());
+    const header = (parsed[0] ?? []).map((h) => norm(h).replace(/\s+/g, ''));
+    const col = (...names: string[]) => {
+      for (const n of names) {
+        const i = header.indexOf(norm(n).replace(/\s+/g, ''));
+        if (i >= 0) return i;
+      }
+      return -1;
+    };
+    const iKategori = col('Kategori');
+    const iCode = col('Kode', 'Kode Asset');
+    const iNama = col('Nama', 'Nama Asset');
+    const iDivisi = col('Divisi');
+    const iZone = col('Zone', 'Zona / Lokasi', 'Zona');
+    const iQty = col('Qty');
+    const iStatus = col('Status');
+    const iTgl = col('Tanggal Masuk', 'TanggalMasuk');
+    if (iCode < 0 || iNama < 0) {
+      throw new Error('Format tidak dikenali — unduh Template terlebih dahulu');
+    }
+    const at = (c: string[], i: number) => (i >= 0 ? (c[i] ?? '') : '');
+    const existing = new Set(assets.value.map((a) => norm(a.code)));
+    const rows: any[] = [];
+    let skipped = 0;
+    let invalid = 0;
+    for (const c of parsed.slice(1)) {
+      const code = at(c, iCode);
+      const nama = at(c, iNama);
+      if (!code || !nama) { if (code || nama) invalid++; continue; }
+      if (existing.has(norm(code))) { skipped++; continue; }
+      existing.add(norm(code));
+      rows.push({
+        kategori: at(c, iKategori) || '-',
+        code, nama,
+        divisi: at(c, iDivisi) || '',
+        zoneId: at(c, iZone) || '',
+        qty: String(num(at(c, iQty)) || 1),
+        status: at(c, iStatus) || 'Aktif',
+        tanggalMasuk: at(c, iTgl) || dayjs().format('YYYY-MM-DD'),
+        createdBy: 'admin', createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      });
+    }
+    if (!rows.length) throw new Error('Tidak ada baris valid untuk diimpor');
     await fclInsert('assetwarehouse', rows);
-    notification.success({ message: 'Impor Asset', description: `${rows.length} asset ditambahkan` });
+    notification.success({
+      message: 'Impor Asset',
+      description: `${rows.length} asset ditambahkan${skipped ? `, ${skipped} duplikat dilewati` : ''}${invalid ? `, ${invalid} baris tidak lengkap` : ''}`,
+    });
     await loadAll(true);
   } catch (err: any) {
     notification.error({ message: 'Impor Asset', description: err?.message || 'Gagal membaca CSV' });
@@ -750,6 +803,7 @@ onMounted(loadAll);
         <div class="aw-actions">
           <button class="aw-btn aw-btn-ghost" @click="syncCodes"><LucideRefreshCw :size="13" /> Sinkron</button>
           <input ref="importInput" type="file" accept=".csv,text/csv" class="aw-hidden-file" @change="handleImport" />
+          <button class="aw-btn aw-btn-ghost" @click="downloadTemplate"><LucideFilePenLine :size="13" /> Template</button>
           <button class="aw-btn aw-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Impor</button>
           <button class="aw-btn aw-btn-ghost" @click="exportCsv"><LucideDownload :size="13" /> Export</button>
           <button class="aw-btn aw-btn-ghost" @click="reportOpen = true"><LucideFilePenLine :size="13" /> Laporan</button>
