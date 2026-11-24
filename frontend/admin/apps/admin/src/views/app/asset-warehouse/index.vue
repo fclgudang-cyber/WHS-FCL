@@ -279,6 +279,18 @@ async function saveMove() {
   }
 }
 
+// Ubah status langsung dari baris asset (Rusak / Perbaikan / Aktif).
+async function setAssetStatus(a: AssetRow, status: string) {
+  if (String(a.status ?? '') === status) return;
+  try {
+    await fclPatch('assetwarehouse', a.id, { status });
+    a.status = status;
+    notification.success({ message: 'Status Asset', description: `${a.code || a.nama} → ${status}` });
+  } catch (err: any) {
+    notification.error({ message: 'Status Asset', description: err?.message || 'Gagal mengubah status' });
+  }
+}
+
 function printLabel(a: AssetRow) {
   const w = window.open('', '_blank', 'width=420,height=300');
   if (!w) { message.warning('Popup diblokir browser'); return; }
@@ -826,8 +838,6 @@ onMounted(loadAll);
       <div class="aw-head">
         <div class="aw-title">Asset Warehouse</div>
         <div class="aw-actions">
-          <button class="aw-btn aw-btn-danger" @click="activeTab = 'rusak'">Rusak</button>
-          <button class="aw-btn aw-btn-accent" @click="activeTab = 'perbaikan'">Perbaiki</button>
           <input ref="importInput" type="file" accept=".csv,text/csv" class="aw-hidden-file" @change="handleImport" />
           <button class="aw-btn aw-btn-ghost" @click="downloadTemplate"><LucideFilePenLine :size="13" /> Template</button>
           <button class="aw-btn aw-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Impor</button>
@@ -905,6 +915,9 @@ onMounted(loadAll);
                           <div><span class="aw-lbl">QTY</span><span class="aw-val">{{ num(a.qty) }}</span></div>
                         </div>
                         <div class="aw-asset-actions">
+                          <button class="aw-btn aw-btn-danger aw-btn-xs" :disabled="a.status === 'Rusak'" @click="setAssetStatus(a, 'Rusak')">Rusak</button>
+                          <button class="aw-btn aw-btn-accent aw-btn-xs" :disabled="a.status === 'Perbaikan'" @click="setAssetStatus(a, 'Perbaikan')">Perbaikan</button>
+                          <button class="aw-btn aw-btn-ghost aw-btn-xs" :disabled="a.status === 'Aktif'" @click="setAssetStatus(a, 'Aktif')">Aktif</button>
                           <button class="aw-btn aw-btn-accent aw-btn-xs" @click="printLabel(a)">Cetak</button>
                           <button class="aw-btn aw-btn-ghost aw-btn-xs" @click="openMove(a)"><LucideArrowLeftRight :size="11" /> Move</button>
                           <button class="aw-btn aw-btn-ghost aw-btn-xs" @click="openAssetModal(a)"><LucidePencil :size="11" /> Edit</button>
