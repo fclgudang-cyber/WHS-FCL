@@ -60,8 +60,9 @@ services:
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-rniWu4HdwPrJBVYwi01I}
       jwt_signing_key: ${JWT_SIGNING_KEY:-579cbc73259fdf3132a154c96c7fa9fe566a7d8c21b62dd985d76f8581337c34}
       aes_key: ${AES_KEY:-4a6dc229e9d3faadb0c076d1fdf190b3}
-      # Google Drive — upload bukti langsung ke folder
-      GOOGLE_DRIVE_FOLDER_ID: ${GOOGLE_DRIVE_FOLDER_ID:-1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA}
+      # Google Drive — upload bukti (OAuth sama seperti Petty Cash, folder berbeda)
+      GOOGLE_DRIVE_FOLDER_ID: ${GOOGLE_DRIVE_FOLDER_ID:-1d1jqWSHxHQkEXu2bmhFDTTHuA36afRPd}
+      GOOGLE_DRIVE_ORDER_FOLDER_ID: ${GOOGLE_DRIVE_ORDER_FOLDER_ID:-1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}

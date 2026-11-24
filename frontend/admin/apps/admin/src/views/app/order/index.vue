@@ -556,6 +556,7 @@ async function uploadBuktiFile(file: File, o: OrderRow): Promise<string> {
   const data = new FormData();
   const label = String(o.noResi || o.noOrder || o.id).replace(/[^\w.-]+/g, '_');
   data.append('file', file, `ORDER-${label}-${file.name}`);
+  data.append('folder', 'order');
   const res = await fetch('/api/file/upload', { method: 'POST', body: data });
   const out = await res.json();
   if (!out?.success || !out?.url) throw new Error(out?.message || 'Upload gagal');

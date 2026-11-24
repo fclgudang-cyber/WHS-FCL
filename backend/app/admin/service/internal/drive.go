@@ -16,15 +16,17 @@ import (
 	"time"
 )
 
-// Folder Google Drive tujuan upload bukti (Order & Petty Cash).
-// Bisa dioverride lewat environment GOOGLE_DRIVE_FOLDER_ID di Coolify.
-const defaultDriveFolderID = "1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA"
+const defaultDriveFolderID = "1d1jqWSHxHQkEXu2bmhFDTTHuA36afRPd"
+
+// Folder khusus bukti Order (bisa dioverride via GOOGLE_DRIVE_ORDER_FOLDER_ID).
+const defaultDriveOrderFolderID = "1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA"
 
 type driveConfig struct {
-	ClientID     string
-	ClientSecret string
-	RefreshToken string
-	FolderID     string
+	ClientID      string
+	ClientSecret  string
+	RefreshToken  string
+	FolderID      string
+	OrderFolderID string
 }
 
 func driveConfigFromEnv() driveConfig {
@@ -32,11 +34,16 @@ func driveConfigFromEnv() driveConfig {
 	if folder == "" {
 		folder = defaultDriveFolderID
 	}
+	orderFolder := os.Getenv("GOOGLE_DRIVE_ORDER_FOLDER_ID")
+	if orderFolder == "" {
+		orderFolder = defaultDriveOrderFolderID
+	}
 	return driveConfig{
-		ClientID:     strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
-		ClientSecret: strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
-		RefreshToken: strings.TrimSpace(os.Getenv("GOOGLE_REFRESH_TOKEN")),
-		FolderID:     folder,
+		ClientID:      strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+		ClientSecret:  strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
+		RefreshToken:  strings.TrimSpace(os.Getenv("GOOGLE_REFRESH_TOKEN")),
+		FolderID:      folder,
+		OrderFolderID: orderFolder,
 	}
 }
 

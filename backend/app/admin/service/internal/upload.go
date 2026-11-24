@@ -61,6 +61,9 @@ func handleFileUpload(w http.ResponseWriter, r *http.Request) {
 
 	// Jika kredensial Google Drive tersedia, unggah langsung ke folder Drive.
 	cfg := driveConfigFromEnv()
+	if strings.EqualFold(strings.TrimSpace(r.FormValue("folder")), "order") && cfg.OrderFolderID != "" {
+		cfg.FolderID = cfg.OrderFolderID
+	}
 	if cfg.enabled() {
 		driveName := header.Filename
 		if driveName == "" || !safeFileName.MatchString(driveName) {
