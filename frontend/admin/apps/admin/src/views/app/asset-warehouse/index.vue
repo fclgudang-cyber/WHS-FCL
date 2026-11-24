@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 /**
  * Asset Warehouse (FCL) — layout sesuai referensi:
- * header aksi (Sinkron/Import/Export/Laporan/Print/Tambah Asset), tab Daftar Asset / Stock Opname /
+ * header aksi (Import/Export/Laporan/Print/Tambah Asset), tab Daftar Asset / Stock Opname /
  * Hasil Stock Opname, 6 kartu statistik, filter (search + divisi/kategori/status + chip status),
  * tabel group per kategori dengan baris detail aset. Tema memakai token vben hsl(var(--...)).
  */
@@ -16,7 +16,6 @@ import {
   LucidePencil,
   LucidePlus,
   LucidePrinter,
-  LucideRefreshCw,
   LucideTrash2,
 } from '@vben/icons';
 
@@ -468,20 +467,6 @@ async function handleImport(event: Event) {
   }
 }
 
-async function syncCodes() {
-  try {
-    for (const a of assets.value) {
-      const code = String(a.code ?? '').trim();
-      const nama = String(a.nama ?? '').trim();
-      if (code !== a.code || nama !== a.nama) await fclPatch('assetwarehouse', a.id, { code, nama });
-    }
-    notification.success({ message: 'Sinkron', description: 'Kode & nama asset sudah disinkronkan' });
-    await loadAll(true);
-  } catch (err: any) {
-    notification.error({ message: 'Sinkron', description: err?.message || 'Gagal sinkron' });
-  }
-}
-
 // ── Stock Opname (QR scanner + manual) ─────────────────────────────────────
 const soTanggal = ref(dayjs().format('YYYY-MM-DD'));
 const soDivisi = ref('');
@@ -821,7 +806,6 @@ onMounted(loadAll);
       <div class="aw-head">
         <div class="aw-title">Asset Warehouse</div>
         <div class="aw-actions">
-          <button class="aw-btn aw-btn-ghost" @click="syncCodes"><LucideRefreshCw :size="13" /> Sinkron</button>
           <input ref="importInput" type="file" accept=".csv,text/csv" class="aw-hidden-file" @change="handleImport" />
           <button class="aw-btn aw-btn-ghost" @click="downloadTemplate"><LucideFilePenLine :size="13" /> Template</button>
           <button class="aw-btn aw-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Impor</button>
