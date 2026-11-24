@@ -115,6 +115,47 @@ function statusClass(s: string) {
   return 'so-st-menunggu';
 }
 
+function cetakLaporan(s: SessionView) {
+  const detail = s.rows.filter((r) => r.sku);
+  if (!detail.length) { message.warning('Belum ada hasil hitung untuk dicetak'); return; }
+  const totalSelisih = detail.reduce((a, r) => a + num(r.selisih), 0);
+  const body = detail.map((r) => `<tr>
+    <td>${r.lokasi || '-'}</td><td>${r.sku || '-'}</td><td>${r.nama || '-'}</td>
+    <td>${r.batch || '-'}</td><td>${r.expDate || '-'}</td>
+    <td class="r">${num(r.stokSistem)}</td><td class="r">${num(r.stokFisik)}</td>
+    <td class="r">${num(r.selisih)}</td>
+  </tr>`).join('');
+  const w = window.open('', '_blank', 'width=900,height=600');
+  if (!w) { message.warning('Popup diblokir browser — izinkan popup untuk mencetak'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Laporan Stock Opname ${s.id}</title>
+  <style>
+    body{font-family:Arial,sans-serif;font-size:12px;color:#222;margin:24px}
+    h1{font-size:18px;margin:0 0 4px}h2{font-size:13px;margin:16px 0 6px}
+    .meta{color:#555;font-size:11px;margin-bottom:12px}
+    table{width:100%;border-collapse:collapse;font-size:11px}
+    th{background:#eef2f4;text-align:left;padding:7px;border:1px solid #ccd}
+    td{padding:6px 7px;border:1px solid #dde3e6}
+    .r{text-align:right}
+    .total{font-weight:bold;background:#f7f9fa}
+    @media print{body{margin:10mm}}
+  </style></head><body>
+  <h1>Laporan Hasil Stock Opname</h1>
+  <div class="meta">Sesi: <b>${s.id}</b> &nbsp;·&nbsp; Tanggal: <b>${s.tanggal || '-'}</b> &nbsp;·&nbsp;
+    Jenis: <b>${s.jenis}</b> &nbsp;·&nbsp; Lokasi: <b>${s.lokasi}</b> &nbsp;·&nbsp; Status: <b>${s.status}</b></div>
+  <h2>Detail Hitungan (${detail.length} barang)</h2>
+  <table><thead><tr>
+    <th>Lokasi</th><th>SKU</th><th>Nama Barang</th><th>Batch</th><th>Exp Date</th>
+    <th class="r">Stok Sistem</th><th class="r">Stok Fisik</th><th class="r">Selisih</th>
+  </tr></thead><tbody>${body}
+  <tr class="total"><td colspan="7">TOTAL SELISIH</td><td class="r">${totalSelisih}</td></tr>
+  </tbody></table>
+  <p class="meta">Dicetak pada ${dayjs().format('YYYY-MM-DD HH:mm:ss')}</p>
+  </body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch { /* abaikan */ } }, 300);
+}
+
 // ── + Tambah sesi ───────────────────────────────────────────────────────────
 const addOpen = ref(false);
 const addTanggal = ref(dayjs().format('YYYY-MM-DD'));
@@ -299,6 +340,7 @@ loadAll();
                     <button class="so-btn so-btn-success so-xs" @click="adjustment(s)">Adjustment</button>
                     <button class="so-btn so-btn-danger so-xs" @click="tolak(s)">Tolak</button>
                   </template>
+                  <button v-if="s.rows.some((r) => r.sku)" class="so-btn so-btn-ghost so-xs" @click="cetakLaporan(s)">Cetak</button>
                   <button class="so-icon" @click="hapusSesi(s)"><LucideTrash2 :size="12" /></button>
                 </div>
               </td>
