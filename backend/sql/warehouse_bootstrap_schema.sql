@@ -324,7 +324,6 @@ create table if not exists "assetwarehouse" (
   "code" text,
   "nama" text,
   "divisi" text,
-  "zoneId" text,
   "qty" numeric(14,2),
   "status" text,
   "tanggalMasuk" text,
@@ -778,7 +777,6 @@ select fcl_add_column('assetwarehouse', 'kategori', 'text');
 select fcl_add_column('assetwarehouse', 'code', 'text');
 select fcl_add_column('assetwarehouse', 'nama', 'text');
 select fcl_add_column('assetwarehouse', 'divisi', 'text');
-select fcl_add_column('assetwarehouse', 'zoneId', 'text');
 select fcl_add_column('assetwarehouse', 'qty', 'numeric(14,2)');
 select fcl_add_column('assetwarehouse', 'status', 'text');
 select fcl_add_column('assetwarehouse', 'tanggalMasuk', 'text');
@@ -978,6 +976,15 @@ do $$ begin
   end if;
   if to_regclass('public.sys_menus') is not null then
     delete from sys_menus where path in ('/fcl/sdm/akun', '/opm/fcl-akun', '/warehouse/akun');
+  end if;
+exception when others then null;
+end $$;
+
+-- Cleanup: field "Zona" (zoneId) pada Asset Warehouse tidak dipakai lagi.
+-- Aman diulang; hanya menghapus kolom bila ada.
+do $$ begin
+  if to_regclass('public.assetwarehouse') is not null then
+    alter table assetwarehouse drop column if exists "zoneId";
   end if;
 exception when others then null;
 end $$;
