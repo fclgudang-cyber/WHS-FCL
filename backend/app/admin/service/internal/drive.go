@@ -16,7 +16,9 @@ import (
 	"time"
 )
 
-const defaultDriveFolderID = "1d1jqWSHxHQkEXu2bmhFDTTHuA36afRPd"
+// Folder Google Drive tujuan upload bukti (Order & Petty Cash).
+// Bisa dioverride lewat environment GOOGLE_DRIVE_FOLDER_ID di Coolify.
+const defaultDriveFolderID = "1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA"
 
 type driveConfig struct {
 	ClientID     string

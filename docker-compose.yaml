@@ -184,6 +184,11 @@ services:
       TRACE_ENDPOINT: jaeger:4317
       jwt_signing_key: ${JWT_SIGNING_KEY:-dev_only_change_me_in_prod}
       aes_key: ${AES_KEY:-f51d66a73d8a0927}
+      # Google Drive — upload bukti (Order & Petty Cash) langsung ke folder
+      GOOGLE_DRIVE_FOLDER_ID: ${GOOGLE_DRIVE_FOLDER_ID:-1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

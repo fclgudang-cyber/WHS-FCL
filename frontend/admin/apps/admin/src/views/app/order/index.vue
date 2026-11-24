@@ -525,16 +525,66 @@ function viewBukti(o: OrderRow) {
 const buktiModalOpen = ref(false);
 const buktiTarget = ref<OrderRow | null>(null);
 const buktiInput = ref('');
+const buktiMode = ref<'link' | 'upload'>('link');
+const buktiFile = ref<File | null>(null);
+const buktiPreview = ref('');
+const buktiUploading = ref(false);
 
 function openBukti(o: OrderRow) {
   buktiTarget.value = o;
   buktiInput.value = o.buktiPacking ?? '';
+  buktiFile.value = null;
+  buktiPreview.value = String(o.buktiPacking ?? '');
+  buktiMode.value = String(o.buktiPacking ?? '').startsWith('/api/files/') ? 'upload' : 'link';
   buktiModalOpen.value = true;
+}
+
+function pickBuktiFile(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0] ?? null;
+  buktiFile.value = file;
+  buktiPreview.value = file ? URL.createObjectURL(file) : '';
+  if (file && file.size > 12 * 1024 * 1024) {
+    message.warning('Ukuran file maksimal 12 MB');
+    buktiFile.value = null;
+    buktiPreview.value = '';
+  }
+}
+
+// Unggah file langsung ke Google Drive lewat /api/file/upload.
+// Tanpa field "period" => file masuk langsung ke folder utama yang dikonfigurasi.
+async function uploadBuktiFile(file: File, o: OrderRow): Promise<string> {
+  const data = new FormData();
+  const label = String(o.noResi || o.noOrder || o.id).replace(/[^\w.-]+/g, '_');
+  data.append('file', file, `ORDER-${label}-${file.name}`);
+  const res = await fetch('/api/file/upload', { method: 'POST', body: data });
+  const out = await res.json();
+  if (!out?.success || !out?.url) throw new Error(out?.message || 'Upload gagal');
+  if (out.storage && out.storage !== 'drive') {
+    message.warning('Google Drive belum terkonfigurasi — file tersimpan lokal');
+  }
+  return String(out.url);
 }
 
 async function saveBukti() {
   if (!buktiTarget.value) return;
-  await fclPatch('order', buktiTarget.value.id, { buktiPacking: buktiInput.value.trim() });
+  let url = buktiTarget.value.buktiPacking ?? '';
+  if (buktiMode.value === 'upload') {
+    if (!buktiFile.value && !url) { message.warning('Pilih file bukti terlebih dahulu'); return; }
+    if (buktiFile.value) {
+      buktiUploading.value = true;
+      try {
+        url = await uploadBuktiFile(buktiFile.value, buktiTarget.value);
+      } catch (err: any) {
+        notification.error({ message: 'Upload Bukti', description: err?.message || 'Gagal mengunggah file' });
+        return;
+      } finally {
+        buktiUploading.value = false;
+      }
+    }
+  } else {
+    url = buktiInput.value.trim();
+  }
+  await fclPatch('order', buktiTarget.value.id, { buktiPacking: url });
   notification.success({ message: 'Bukti packing disimpan' });
   buktiModalOpen.value = false;
   await loadAll(true);
@@ -881,9 +931,23 @@ onMounted(loadAll);
     </a-modal>
 
     <!-- ── Modal bukti packing ── -->
-    <a-modal v-model:open="buktiModalOpen" title="Bukti Packing" ok-text="Simpan" cancel-text="Batal" width="460px" @ok="saveBukti">
-      <p class="ord-muted">Masukkan link foto bukti packing (kosongkan untuk menghapus).</p>
-      <input v-model="buktiInput" class="ord-input" placeholder="https://..." />
+    <a-modal v-model:open="buktiModalOpen" title="Bukti Packing" ok-text="Simpan" cancel-text="Batal" width="460px" :confirm-loading="buktiUploading" @ok="saveBukti">
+      <div class="ord-bukti-tabs">
+        <button :class="{ active: buktiMode === 'link' }" @click="buktiMode = 'link'">Link</button>
+        <button :class="{ active: buktiMode === 'upload' }" @click="buktiMode = 'upload'">Upload Langsung</button>
+      </div>
+      <template v-if="buktiMode === 'link'">
+        <p class="ord-muted">Masukkan link foto bukti packing (kosongkan untuk menghapus).</p>
+        <input v-model="buktiInput" class="ord-input" placeholder="https://..." />
+      </template>
+      <template v-else>
+        <p class="ord-muted">File langsung tersimpan ke Google Drive saat disimpan (maks. 12 MB).</p>
+        <input type="file" accept="image/*,application/pdf" class="ord-input" @change="pickBuktiFile" />
+        <div v-if="buktiPreview" class="ord-bukti-preview">
+          <img :src="buktiPreview" alt="Pratinjau bukti" />
+        </div>
+        <p v-if="buktiTarget?.buktiPacking && !buktiFile" class="ord-muted">Biarkan kosong untuk memakai file yang sudah tersimpan.</p>
+      </template>
     </a-modal>
   </Page>
 </template>
@@ -979,6 +1043,11 @@ onMounted(loadAll);
   color: hsl(var(--foreground)); font-size: 12px; outline: none;
 }
 .ord-input:focus { border-color: hsl(var(--primary)); }
+.ord-bukti-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.ord-bukti-tabs button { border: 1px solid hsl(var(--border)); background: transparent; color: hsl(var(--foreground)); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+.ord-bukti-tabs button.active { background: #1f7a86; color: #fff; border-color: #1f7a86; }
+.ord-bukti-preview { margin-top: 10px; max-height: 180px; overflow: hidden; border-radius: 8px; border: 1px solid hsl(var(--border)); }
+.ord-bukti-preview img { width: 100%; max-height: 180px; object-fit: contain; display: block; }
 .ord-scan { background: hsl(var(--primary) / 0.06); border: 1px solid hsl(var(--primary) / 0.3); border-radius: 8px; padding: 10px; }
 .ord-scan label { color: hsl(var(--primary)); font-weight: 800; }
 .ord-scan-row { display: flex; gap: 6px; }
