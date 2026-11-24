@@ -52,6 +52,45 @@ function norm(v: unknown): string {
 }
 
 const creating = ref(false);
+const modalTab = ref<'manual' | 'order'>('manual');
+const listKey = ref(0);
+const manualForm = ref({
+  tanggal: dayjs().format('YYYY-MM-DD'), noRetur: '', sumber: '', alasan: '', keterangan: '',
+});
+
+function bukaReturn() {
+  modalTab.value = 'manual';
+  manualForm.value = {
+    tanggal: dayjs().format('YYYY-MM-DD'),
+    noRetur: `RT-${dayjs().format('YYYYMMDD')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    sumber: '', alasan: '', keterangan: '',
+  };
+  creating.value = true;
+}
+
+async function simpanManual() {
+  if (!manualForm.value.alasan.trim()) { message.warning('Alasan wajib diisi'); return; }
+  saving.value = true;
+  try {
+    await fclInsert('retur', [{
+      ...manualForm.value,
+      noRetur: manualForm.value.noRetur.trim(),
+      alasan: manualForm.value.alasan.trim(),
+      createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    }]);
+    notification.success({
+      message: 'Return Manual',
+      description: 'Retur tersimpan. Tambahkan barang lewat tombol + pada baris daftar.',
+    });
+    creating.value = false;
+    listKey.value++;
+  } catch (err: any) {
+    notification.error({ message: 'Return Manual', description: err?.message || 'Gagal menyimpan' });
+  } finally {
+    saving.value = false;
+  }
+}
+
 const searchBusy = ref(false);
 const saving = ref(false);
 const orderTerm = ref('');
@@ -319,10 +358,11 @@ onBeforeUnmount(stopCamera);
           <div class="rt-title">Retur</div>
           <div class="rt-sub">Buat return dengan scan nomor resi/order, lalu scan barangnya — stok kembali ke lokasi awal.</div>
         </div>
-        <button class="rt-btn rt-btn-primary" @click="creating = true"><LucidePlus :size="13" /> Buat Return</button>
+        <button class="rt-btn rt-btn-primary" @click="bukaReturn"><LucidePlus :size="13" /> + Buat Return Manual</button>
       </div>
 
       <FclHeaderDetail
+        :key="listKey"
         title="Daftar Retur"
         :paginate="true"
         table="retur"
@@ -331,7 +371,7 @@ onBeforeUnmount(stopCamera);
         :master-search-keys="['noRetur', 'noOrder', 'noResi', 'alasan']"
         search-placeholder="Cari no retur / order / resi..."
         csv-name="retur.csv"
-        create-label="+ Retur Manual"
+        :hide-create="true"
         parent-key="returId"
         child-title="Barang Retur"
         child-table="returdetail"
@@ -342,7 +382,24 @@ onBeforeUnmount(stopCamera);
       />
 
       <!-- ── Modal Buat Return ── -->
-      <a-modal v-model:open="creating" title="Buat Return (Scan)" :footer="null" width="900px" destroy-on-close>
+      <a-modal v-model:open="creating" title="Buat Return" :footer="null" width="900px" destroy-on-close>
+        <a-tabs v-model:activeKey="modalTab">
+          <a-tab-pane key="manual" tab="Return Manual">
+            <div class="rt-form">
+              <div class="rt-row">
+                <label class="rt-field">Tanggal<input v-model="manualForm.tanggal" type="date" class="rt-input" /></label>
+                <label class="rt-field">No. Retur<input v-model="manualForm.noRetur" class="rt-input" /></label>
+                <label class="rt-field">Sumber<input v-model="manualForm.sumber" class="rt-input" placeholder="Marketplace / Distributor" /></label>
+              </div>
+              <label class="rt-field">Alasan *<input v-model="manualForm.alasan" class="rt-input" placeholder="Contoh: Barang rusak" /></label>
+              <label class="rt-field">Keterangan<input v-model="manualForm.keterangan" class="rt-input" placeholder="Opsional" /></label>
+            </div>
+            <div class="rt-footer">
+              <div>Isi barang retur setelah menyimpan, lewat tombol <b>+</b> pada baris daftar.</div>
+              <button class="rt-btn rt-btn-primary" :loading="saving" @click="simpanManual">Simpan Manual</button>
+            </div>
+          </a-tab-pane>
+          <a-tab-pane key="order" tab="Return Order">
         <div class="rt-steps">
           <div class="rt-step" :class="{ active: !order }"><b>1</b> Scan No Resi / No Order</div>
           <div class="rt-step" :class="{ active: !!order }"><b>2</b> Scan Barang &amp; Input Jumlah</div>
@@ -427,6 +484,8 @@ onBeforeUnmount(stopCamera);
             </div>
           </div>
         </template>
+          </a-tab-pane>
+        </a-tabs>
       </a-modal>
     </div>
   </Page>
