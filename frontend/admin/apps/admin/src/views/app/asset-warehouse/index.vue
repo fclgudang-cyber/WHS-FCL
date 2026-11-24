@@ -30,7 +30,6 @@ interface AssetRow {
   code?: string;
   nama?: string;
   divisi?: string;
-  zoneId?: string;
   qty?: string | number;
   status?: string;
   tanggalMasuk?: string;
@@ -105,7 +104,6 @@ const stats = computed(() => {
 });
 
 const divisiOptions = computed(() => [...new Set(assets.value.map((a) => String(a.divisi ?? '').trim()).filter(Boolean))].sort());
-const zoneOptions = computed(() => [...new Set(assets.value.map((a) => String(a.zoneId ?? '').trim()).filter(Boolean))].sort());
 const kategoriOptions = computed(() => [...new Set(assets.value.map((a) => String(a.kategori ?? '').trim()).filter(Boolean))].sort());
 const statusOptions = computed(() => [...new Set(assets.value.map((a) => String(a.status ?? '').trim()).filter(Boolean))].sort());
 
@@ -189,16 +187,16 @@ async function loadAll(silent = false) {
 const assetModalOpen = ref(false);
 const assetSaving = ref(false);
 const editingAsset = ref<AssetRow | null>(null);
-const form = ref({ kategori: '', code: '', nama: '', divisi: '', zoneId: '', qty: 1 as number | undefined, status: 'Aktif', tanggalMasuk: dayjs().format('YYYY-MM-DD') });
+const form = ref({ kategori: '', code: '', nama: '', divisi: '', qty: 1 as number | undefined, status: 'Aktif', tanggalMasuk: dayjs().format('YYYY-MM-DD') });
 
 function openAssetModal(a?: AssetRow | null) {
   editingAsset.value = a ?? null;
   form.value = a
     ? {
         kategori: a.kategori ?? '', code: a.code ?? '', nama: a.nama ?? '', divisi: a.divisi ?? '',
-        zoneId: a.zoneId ?? '', qty: num(a.qty), status: a.status ?? 'Aktif', tanggalMasuk: (a.tanggalMasuk ?? '').slice(0, 10),
+        qty: num(a.qty), status: a.status ?? 'Aktif', tanggalMasuk: (a.tanggalMasuk ?? '').slice(0, 10),
       }
-    : { kategori: '', code: '', nama: '', divisi: '', zoneId: '', qty: 1, status: 'Aktif', tanggalMasuk: dayjs().format('YYYY-MM-DD') };
+    : { kategori: '', code: '', nama: '', divisi: '', qty: 1, status: 'Aktif', tanggalMasuk: dayjs().format('YYYY-MM-DD') };
   assetModalOpen.value = true;
 }
 
@@ -207,7 +205,7 @@ async function saveAsset() {
   assetSaving.value = true;
   const payload: Record<string, any> = {
     kategori: form.value.kategori.trim(), code: form.value.code.trim(), nama: form.value.nama.trim(),
-    divisi: form.value.divisi.trim(), zoneId: form.value.zoneId.trim(), qty: String(num(form.value.qty)),
+    divisi: form.value.divisi.trim(), qty: String(num(form.value.qty)),
     status: form.value.status, tanggalMasuk: form.value.tanggalMasuk,
   };
   try {
@@ -238,11 +236,11 @@ function deleteAsset(a: AssetRow) {
 const moveOpen = ref(false);
 const moveSaving = ref(false);
 const moveTarget = ref<AssetRow | null>(null);
-const moveForm = ref({ divisi: '', zoneId: '' });
+const moveForm = ref({ divisi: '' });
 
 function openMove(a: AssetRow) {
   moveTarget.value = a;
-  moveForm.value = { divisi: a.divisi ?? '', zoneId: a.zoneId ?? '' };
+  moveForm.value = { divisi: a.divisi ?? '' };
   moveOpen.value = true;
 }
 
@@ -252,8 +250,7 @@ async function saveMove() {
   try {
     const target = moveTarget.value;
     const divisi = moveForm.value.divisi.trim();
-    const zoneId = moveForm.value.zoneId.trim();
-    await fclPatch('assetwarehouse', target.id, { divisi, zoneId });
+    await fclPatch('assetwarehouse', target.id, { divisi });
 
     // Jaga konsistensi: seluruh scan opname untuk aset ini ikut divisinya yang baru.
     const code = norm(target.code);
@@ -383,7 +380,7 @@ function printLabel(a: AssetRow) {
 }
 
 // ── CSV ──────────────────────────────────────────────────────────────────────
-const TEMPLATE_HEADERS = ['Kategori', 'Kode', 'Nama', 'Divisi', 'Zone', 'Qty', 'Status', 'Tanggal Masuk'];
+const TEMPLATE_HEADERS = ['Kategori', 'Kode', 'Nama', 'Divisi', 'Qty', 'Status', 'Tanggal Masuk'];
 
 function downloadCsv(filename: string, lines: string[][]) {
   const csv = lines.map((cols) => cols.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -393,7 +390,7 @@ function downloadCsv(filename: string, lines: string[][]) {
 
 function exportCsv() {
   const lines = [TEMPLATE_HEADERS];
-  filteredAssets.value.forEach((a) => lines.push([a.kategori ?? '', a.code ?? '', a.nama ?? '', a.divisi ?? '', a.zoneId ?? '', String(a.qty ?? ''), a.status ?? '', a.tanggalMasuk ?? '']));
+  filteredAssets.value.forEach((a) => lines.push([a.kategori ?? '', a.code ?? '', a.nama ?? '', a.divisi ?? '', String(a.qty ?? ''), a.status ?? '', a.tanggalMasuk ?? '']));
   downloadCsv('asset-warehouse.csv', lines);
 }
 
@@ -401,8 +398,8 @@ const importInput = ref<HTMLInputElement | null>(null);
 function downloadTemplate() {
   downloadCsv('template-impor-asset-warehouse.csv', [
     TEMPLATE_HEADERS,
-    ['Peralatan', 'AST-001', 'Laptop Dell Latitude', 'IT', 'GUDANG-A', '1', 'Aktif', dayjs().format('YYYY-MM-DD')],
-    ['Kendaraan', 'AST-002', 'Forklift 3 Ton', 'Operasional', 'GUDANG-B', '2', 'Aktif', dayjs().format('YYYY-MM-DD')],
+    ['Peralatan', 'AST-001', 'Laptop Dell Latitude', 'IT', '1', 'Aktif', dayjs().format('YYYY-MM-DD')],
+    ['Kendaraan', 'AST-002', 'Forklift 3 Ton', 'Operasional', '2', 'Aktif', dayjs().format('YYYY-MM-DD')],
   ]);
   message.success('Template diunduh — isi lalu unggah lewat tombol Impor');
 }
@@ -430,7 +427,6 @@ async function handleImport(event: Event) {
     const iCode = col('Kode', 'Kode Asset');
     const iNama = col('Nama', 'Nama Asset');
     const iDivisi = col('Divisi');
-    const iZone = col('Zone', 'Zona / Lokasi', 'Zona');
     const iQty = col('Qty');
     const iStatus = col('Status');
     const iTgl = col('Tanggal Masuk', 'TanggalMasuk');
@@ -455,7 +451,6 @@ async function handleImport(event: Event) {
         put('kategori', at(c, iKategori));
         put('nama', nama);
         put('divisi', at(c, iDivisi));
-        put('zoneId', at(c, iZone));
         const qtyRaw = at(c, iQty).trim();
         if (qtyRaw) patch.qty = String(num(qtyRaw) || 1);
         put('status', at(c, iStatus));
@@ -469,7 +464,6 @@ async function handleImport(event: Event) {
         kategori: at(c, iKategori) || '-',
         code, nama,
         divisi: at(c, iDivisi) || '',
-        zoneId: at(c, iZone) || '',
         qty: String(num(at(c, iQty)) || 1),
         status: at(c, iStatus) || 'Aktif',
         tanggalMasuk: at(c, iTgl) || dayjs().format('YYYY-MM-DD'),
@@ -906,7 +900,7 @@ onMounted(loadAll);
                           <div><span class="aw-lbl">KODE ASSET</span><span class="aw-val aw-code">{{ a.code }}</span></div>
                           <div><span class="aw-lbl">KATEGORI</span><span class="aw-val aw-teal">{{ a.kategori || '-' }}</span></div>
                           <div><span class="aw-lbl">NAMA BARANG</span><span class="aw-val">{{ a.nama }}</span></div>
-                          <div><span class="aw-lbl">DIVISI / LOKASI</span><span class="aw-val aw-teal">{{ a.divisi || '-' }} {{ a.zoneId ? '· ' + a.zoneId : '' }}</span></div>
+                          <div><span class="aw-lbl">DIVISI</span><span class="aw-val aw-teal">{{ a.divisi || '-' }}</span></div>
                           <div><span class="aw-lbl">STATUS ASSET</span><span class="aw-val" :style="{ color: statusColor(a.status) }">{{ a.status || '-' }}</span></div>
                           <div><span class="aw-lbl">QTY</span><span class="aw-val">{{ num(a.qty) }}</span></div>
                         </div>
@@ -1120,7 +1114,7 @@ onMounted(loadAll);
       <div class="aw-form">
         <div class="aw-form-row"><div class="aw-field"><label>Kategori</label><input v-model="form.kategori" class="aw-input" /></div><div class="aw-field"><label>Kode Asset *</label><input v-model="form.code" class="aw-input" /></div></div>
         <div class="aw-form-row"><div class="aw-field"><label>Nama Asset *</label><input v-model="form.nama" class="aw-input" /></div><div class="aw-field"><label>Divisi</label><input v-model="form.divisi" class="aw-input" /></div></div>
-        <div class="aw-form-row"><div class="aw-field"><label>Zona / Lokasi</label><input v-model="form.zoneId" class="aw-input" /></div><div class="aw-field"><label>Qty</label><input v-model.number="form.qty" type="number" min="0" class="aw-input" /></div></div>
+        <div class="aw-form-row"><div class="aw-field"><label>Qty</label><input v-model.number="form.qty" type="number" min="0" class="aw-input" /></div></div>
         <div class="aw-form-row"><div class="aw-field"><label>Status</label><input v-model="form.status" class="aw-input" placeholder="Aktif / Rusak / Perbaikan" /></div><div class="aw-field"><label>Tanggal Masuk</label><input v-model="form.tanggalMasuk" type="date" class="aw-input" /></div></div>
       </div>
     </a-modal>
@@ -1129,9 +1123,7 @@ onMounted(loadAll);
     <a-modal v-model:open="moveOpen" title="Pindah Asset" :confirm-loading="moveSaving" ok-text="Pindahkan" cancel-text="Batal" width="460px" @ok="saveMove">
       <div class="aw-form">
         <div class="aw-field"><label>Divisi Baru</label><input v-model="moveForm.divisi" class="aw-input" list="aw-move-divisi" placeholder="Pilih atau ketik divisi" /></div>
-        <div class="aw-field"><label>Zona / Lokasi Baru</label><input v-model="moveForm.zoneId" class="aw-input" list="aw-move-zone" placeholder="Pilih atau ketik zona" /></div>
         <datalist id="aw-move-divisi"><option v-for="d in divisiOptions" :key="d" :value="d" /></datalist>
-        <datalist id="aw-move-zone"><option v-for="z in zoneOptions" :key="z" :value="z" /></datalist>
         <p class="aw-muted" style="margin-top:8px">Data scan stock opname untuk aset ini akan ikut disinkronkan ke divisi baru.</p>
       </div>
     </a-modal>
