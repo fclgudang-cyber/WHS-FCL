@@ -413,16 +413,33 @@ async function handleImport(event: Event) {
       throw new Error('Format tidak dikenali — unduh Template terlebih dahulu');
     }
     const at = (c: string[], i: number) => (i >= 0 ? (c[i] ?? '') : '');
-    const existing = new Set(assets.value.map((a) => norm(a.code)));
+    const existing = new Map(assets.value.map((a) => [norm(a.code), a] as const));
     const rows: any[] = [];
-    let skipped = 0;
+    const updates: Array<{ id: string; patch: Record<string, any> }> = [];
     let invalid = 0;
+    let unchanged = 0;
     for (const c of parsed.slice(1)) {
       const code = at(c, iCode);
       const nama = at(c, iNama);
       if (!code || !nama) { if (code || nama) invalid++; continue; }
-      if (existing.has(norm(code))) { skipped++; continue; }
-      existing.add(norm(code));
+      const found = existing.get(norm(code));
+      if (found) {
+        // Kode sudah ada → perbarui field yang diisi di CSV (selain kode).
+        const patch: Record<string, any> = {};
+        const put = (k: string, v: string) => { const s = v.trim(); if (s) patch[k] = s; };
+        put('kategori', at(c, iKategori));
+        put('nama', nama);
+        put('divisi', at(c, iDivisi));
+        put('zoneId', at(c, iZone));
+        const qtyRaw = at(c, iQty).trim();
+        if (qtyRaw) patch.qty = String(num(qtyRaw) || 1);
+        put('status', at(c, iStatus));
+        put('tanggalMasuk', at(c, iTgl));
+        if (Object.keys(patch).length) updates.push({ id: found.id, patch });
+        else unchanged++;
+        continue;
+      }
+      existing.set(norm(code), { id: '' } as AssetRow); // cegah duplikat dalam 1 file
       rows.push({
         kategori: at(c, iKategori) || '-',
         code, nama,
@@ -434,11 +451,14 @@ async function handleImport(event: Event) {
         createdBy: 'admin', createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
       });
     }
-    if (!rows.length) throw new Error('Tidak ada baris valid untuk diimpor');
-    await fclInsert('assetwarehouse', rows);
+    if (!rows.length && !updates.length) {
+      throw new Error('Tidak ada data baru atau perubahan pada file ini');
+    }
+    if (rows.length) await fclInsert('assetwarehouse', rows);
+    for (const u of updates) await fclPatch('assetwarehouse', u.id, u.patch);
     notification.success({
       message: 'Impor Asset',
-      description: `${rows.length} asset ditambahkan${skipped ? `, ${skipped} duplikat dilewati` : ''}${invalid ? `, ${invalid} baris tidak lengkap` : ''}`,
+      description: `${rows.length} ditambahkan, ${updates.length} diperbarui${unchanged ? `, ${unchanged} tidak berubah` : ''}${invalid ? `, ${invalid} baris tidak lengkap` : ''}`,
     });
     await loadAll(true);
   } catch (err: any) {
