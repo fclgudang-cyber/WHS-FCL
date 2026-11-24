@@ -11,6 +11,7 @@ import { LucideDownload, LucidePlus } from '@vben/icons';
 
 import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import FclPagination from '#/components/warehouse/warehouse-pagination.vue';
@@ -233,31 +234,98 @@ function downloadCsv(filename: string, lines: string[][]) {
   const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
 }
+const TEMPLATE_HEADERS = ['Nama', 'Divisi', 'Jabatan', 'Lokasi', 'Status', 'Fingerprint ID', 'Tgl Masuk', 'Selesai Kontrak', 'Sisa Cuti'];
+
 function template() {
-  downloadCsv('template-karyawan.csv', [['Nama', 'Divisi', 'Jabatan', 'Lokasi', 'Status', 'Fingerprint ID', 'Tgl Masuk', 'Selesai Kontrak', 'Sisa Cuti']]);
+  const ws = XLSX.utils.aoa_to_sheet([
+    TEMPLATE_HEADERS,
+    ['Budi Santoso', 'IT', 'Staff IT', 'Gudang A', 'Kontrak', '1001', '2026-01-15', '2026-12-31', 12],
+  ]);
+  ws['!cols'] = [{ wch: 20 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 12 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Karyawan');
+  XLSX.writeFile(wb, 'template-karyawan.xlsx');
+  message.success('Template Excel diunduh — isi lalu unggah lewat Import Excel');
 }
 function exportCsv() {
-  const lines = [['Nama', 'Divisi', 'Jabatan', 'Lokasi', 'Status', 'Fingerprint ID', 'Tgl Masuk', 'Selesai Kontrak', 'Sisa Cuti']];
+  const lines = [TEMPLATE_HEADERS];
   rows.value.forEach((k) => lines.push([k.nama ?? '', k.divisi ?? '', k.jabatan ?? '', k.cabang ?? '', k.status ?? '', k.fingerprintId ?? '', k.tanggalMasuk ?? '', k.tanggalSelesai ?? '', String(k.sisaCuti ?? 0)]));
   downloadCsv('data-karyawan.csv', lines);
 }
+
+// Ubah nilai tanggal dari Excel (Date / serial number / string) ke YYYY-MM-DD.
+function toYMD(v: any): string {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date && !Number.isNaN(v.getTime())) return dayjs(v).format('YYYY-MM-DD');
+  if (typeof v === 'number') {
+    const d = (XLSX.SSF as any).parse_date_code?.(v);
+    if (d) return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+  }
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return dayjs(s).format('YYYY-MM-DD');
+  return s;
+}
+
+// Baca baris dari .xlsx/.xls (SheetJS) atau .csv.
+async function readRows(file: File): Promise<any[][]> {
+  const ext = file.name.split('.').pop()?.toLowerCase();
+  if (ext === 'xlsx' || ext === 'xls') {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    if (!ws) throw new Error('Workbook tidak memiliki sheet');
+    return XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: '' }) as any[][];
+  }
+  const text = (await file.text()).replace(/^\uFEFF/, '');
+  return text.split(/\r?\n/).filter((l) => l.trim())
+    .map((l) => (l.match(/("([^"]|"")*"|[^,])+/g) ?? [])
+      .map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
+}
+
 async function importCsv(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
   try {
-    const parsed = (await file.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean)
-      .map((l) => (l.match(/("([^"]|"")*"|[^,])+/g) ?? []).map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
-    const payload = parsed.slice(1).filter((c) => c[0]).map((c) => ({
-      nama: c[0], divisi: c[1] ?? '', jabatan: c[2] ?? '', cabang: c[3] ?? '', status: c[4] || 'Kontrak',
-      fingerprintId: c[5] ?? '', tanggalMasuk: c[6] ?? '', tanggalSelesai: c[7] ?? '', sisaCuti: Number(c[8] ?? 0),
-      createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
-    }));
+    const parsed = await readRows(file);
+    const header = (parsed[0] ?? []).map((h) => String(h ?? '').trim().toLowerCase().replace(/\s+/g, ''));
+    const col = (...names: string[]) => {
+      for (const n of names) {
+        const i = header.indexOf(n.toLowerCase().replace(/\s+/g, ''));
+        if (i >= 0) return i;
+      }
+      return -1;
+    };
+    const iNama = col('Nama', 'Nama Karyawan', 'Nama Lengkap');
+    if (iNama < 0) throw new Error('Format tidak dikenali — unduh Template Excel terlebih dahulu');
+    const iDivisi = col('Divisi');
+    const iJabatan = col('Jabatan');
+    const iLokasi = col('Lokasi', 'Cabang');
+    const iStatus = col('Status');
+    const iFinger = col('Fingerprint ID', 'FingerprintId', 'Fingerprint');
+    const iMasuk = col('Tgl Masuk', 'Tanggal Masuk', 'TglMasuk');
+    const iSelesai = col('Selesai Kontrak', 'Tanggal Selesai', 'SelesaiKontrak');
+    const iCuti = col('Sisa Cuti', 'SisaCuti');
+    const at = (c: any[], i: number) => (i >= 0 ? String(c[i] ?? '').trim() : '');
+    const payload = parsed.slice(1)
+      .filter((c) => at(c, iNama))
+      .map((c) => ({
+        nama: at(c, iNama),
+        divisi: at(c, iDivisi),
+        jabatan: at(c, iJabatan),
+        cabang: at(c, iLokasi),
+        status: at(c, iStatus) || 'Kontrak',
+        fingerprintId: at(c, iFinger),
+        tanggalMasuk: toYMD(c[iMasuk]),
+        tanggalSelesai: toYMD(c[iSelesai]),
+        sisaCuti: Number(at(c, iCuti)) || 0,
+        createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      }));
     if (!payload.length) throw new Error('Tidak ada baris valid');
     await fclInsert('karyawan', payload);
     notification.success({ message: 'Import', description: `${payload.length} karyawan ditambahkan` });
     await load(true);
   } catch (err: any) {
-    notification.error({ message: 'Import', description: err?.message || 'Gagal membaca CSV' });
+    notification.error({ message: 'Import', description: err?.message || 'Gagal membaca file' });
   } finally {
     if (importInput.value) importInput.value.value = '';
   }
@@ -288,7 +356,7 @@ onMounted(() => load());
         <div class="kw-actions">
           <template v-if="tab !== 'sp'">
             <button class="kw-btn kw-btn-ghost" @click="template"><LucideDownload :size="13" /> Template</button>
-            <input ref="importInput" type="file" accept=".csv,text/csv" class="kw-hidden" @change="importCsv" />
+            <input ref="importInput" type="file" accept=".xlsx,.xls,.csv,text/csv" class="kw-hidden" @change="importCsv" />
             <button class="kw-btn kw-btn-accent" @click="importInput?.click()"><LucidePlus :size="13" /> Import Excel</button>
             <button class="kw-btn kw-btn-success" @click="exportCsv"><LucideDownload :size="13" /> Ekspor</button>
           </template>
