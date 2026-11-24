@@ -266,7 +266,9 @@ load();
         <template #icon><LucideDownload :size="14" /></template>
         Export CSV
       </a-button>
-      <a-button v-if="!hideCreate" type="primary" @click="openCreate">{{ createLabel }}</a-button>
+      <slot name="create-action">
+        <a-button v-if="!hideCreate" type="primary" @click="openCreate">{{ createLabel }}</a-button>
+      </slot>
     </template>
 
     <a-card :bordered="false" :title="title">

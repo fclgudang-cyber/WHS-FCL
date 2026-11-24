@@ -180,8 +180,6 @@ const childFields: any[] = [
         <div>
           <div class="inb-title">Inbound (Barang Masuk)</div>
           <div class="inb-sub">Buat inbound, isi SKU yang masuk, lalu klik Selesai — stok otomatis masuk ke lokasi inbound.</div>
-        </div>
-        <button class="inb-btn inb-btn-primary" @click="bukaForm"><LucidePlus :size="13" /> + Inbound</button>
       </div>
 
       <FclHeaderDetail
@@ -192,7 +190,6 @@ const childFields: any[] = [
         :master-search-keys="['noSJ', 'supplier', 'keterangan']"
         search-placeholder="Cari no SJ / supplier..."
         csv-name="inbound.csv"
-        :hide-create="true"
         parent-key="sjId"
         child-title="Barang Masuk"
         child-table="suratjalanmasukdetail"
@@ -200,7 +197,11 @@ const childFields: any[] = [
         :child-fields="childFields"
         child-csv-name="inbound-detail.csv"
         :child-extra="(m: any) => ({ noSJ: m.noSJ })"
-      />
+      >
+        <template #create-action>
+          <a-button type="primary" @click="bukaForm">+ Inbound</a-button>
+        </template>
+      </FclHeaderDetail>
 
       <a-modal v-model:open="creating" title="Buat Inbound" :footer="null" width="900px" destroy-on-close>
         <div class="inb-form">
