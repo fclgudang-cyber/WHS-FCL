@@ -62,7 +62,7 @@ interface OpnameLog {
 }
 
 const loading = ref(true);
-const activeTab = ref<'list' | 'opname' | 'hasil'>('list');
+const activeTab = ref<'list' | 'rusak' | 'perbaikan' | 'opname' | 'hasil'>('list');
 const assets = ref<AssetRow[]>([]);
 const sessions = ref<OpnameSession[]>([]);
 const opnameLogs = ref<OpnameLog[]>([]);
@@ -72,6 +72,10 @@ const divisiFilter = ref('');
 const kategoriFilter = ref('');
 const statusFilter = ref('');
 const statusChip = ref<'semua' | 'perbaikan' | 'rusak'>('semua');
+// Tab Rusak/Perbaikan memakai filter status yang sama dengan chip.
+const effectiveStatusChip = computed(() =>
+  activeTab.value === 'rusak' || activeTab.value === 'perbaikan' ? activeTab.value : statusChip.value,
+);
 const expanded = ref<Set<string>>(new Set());
 
 function num(v: unknown): number {
@@ -101,6 +105,7 @@ const stats = computed(() => {
 });
 
 const divisiOptions = computed(() => [...new Set(assets.value.map((a) => String(a.divisi ?? '').trim()).filter(Boolean))].sort());
+const zoneOptions = computed(() => [...new Set(assets.value.map((a) => String(a.zoneId ?? '').trim()).filter(Boolean))].sort());
 const kategoriOptions = computed(() => [...new Set(assets.value.map((a) => String(a.kategori ?? '').trim()).filter(Boolean))].sort());
 const statusOptions = computed(() => [...new Set(assets.value.map((a) => String(a.status ?? '').trim()).filter(Boolean))].sort());
 
@@ -111,10 +116,10 @@ const filteredAssets = computed(() => {
     if (divisiFilter.value && String(a.divisi ?? '') !== divisiFilter.value) return false;
     if (kategoriFilter.value && String(a.kategori ?? '') !== kategoriFilter.value) return false;
     if (statusFilter.value && String(a.status ?? '') !== statusFilter.value) return false;
-    if (statusChip.value !== 'semua') {
+    if (effectiveStatusChip.value !== 'semua') {
       const s = norm(a.status);
-      if (statusChip.value === 'rusak' && !s.includes('rusak')) return false;
-      if (statusChip.value === 'perbaikan' && !s.includes('perbaikan')) return false;
+      if (effectiveStatusChip.value === 'rusak' && !s.includes('rusak')) return false;
+      if (effectiveStatusChip.value === 'perbaikan' && !s.includes('perbaikan')) return false;
     }
     return true;
   });
@@ -245,8 +250,29 @@ async function saveMove() {
   if (!moveTarget.value) return;
   moveSaving.value = true;
   try {
-    await fclPatch('assetwarehouse', moveTarget.value.id, { divisi: moveForm.value.divisi, zoneId: moveForm.value.zoneId });
-    notification.success({ message: 'Asset dipindahkan' });
+    const target = moveTarget.value;
+    const divisi = moveForm.value.divisi.trim();
+    const zoneId = moveForm.value.zoneId.trim();
+    await fclPatch('assetwarehouse', target.id, { divisi, zoneId });
+
+    // Jaga konsistensi: seluruh scan opname untuk aset ini ikut divisinya yang baru.
+    const code = norm(target.code);
+    const related = opnameLogs.value.filter((l) =>
+      (target.id && String(l.assetId ?? '') === String(target.id)) ||
+      (code && norm(l.assetCode) === code),
+    );
+    let synced = 0;
+    for (const l of related) {
+      if (String(l.divisi ?? '') !== divisi) {
+        await fclPatch('assetopnamelog', l.id, { divisi });
+        synced++;
+      }
+    }
+
+    notification.success({
+      message: 'Asset dipindahkan',
+      description: synced ? `${synced} data opname ikut disinkronkan` : undefined,
+    });
     moveOpen.value = false;
     await loadAll(true);
   } catch (err: any) {
@@ -806,6 +832,8 @@ onMounted(loadAll);
       <div class="aw-head">
         <div class="aw-title">Asset Warehouse</div>
         <div class="aw-actions">
+          <button class="aw-btn aw-btn-danger" @click="activeTab = 'rusak'">Rusak</button>
+          <button class="aw-btn aw-btn-accent" @click="activeTab = 'perbaikan'">Perbaiki</button>
           <input ref="importInput" type="file" accept=".csv,text/csv" class="aw-hidden-file" @change="handleImport" />
           <button class="aw-btn aw-btn-ghost" @click="downloadTemplate"><LucideFilePenLine :size="13" /> Template</button>
           <button class="aw-btn aw-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Impor</button>
@@ -819,13 +847,15 @@ onMounted(loadAll);
       <!-- ── Tabs ── -->
       <div class="aw-tabs">
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'list' }" @click="activeTab = 'list'">Daftar Asset</button>
+        <button class="aw-tab aw-tab-rusak" :class="{ 'aw-tab-active': activeTab === 'rusak' }" @click="activeTab = 'rusak'">Rusak</button>
+        <button class="aw-tab aw-tab-perbaikan" :class="{ 'aw-tab-active': activeTab === 'perbaikan' }" @click="activeTab = 'perbaikan'">Perbaikan</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'opname' }" @click="activeTab = 'opname'">Stock Opname</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'hasil' }" @click="activeTab = 'hasil'">Hasil Stock Opname</button>
       </div>
 
       <!-- ── Daftar Asset ── -->
-      <template v-if="activeTab === 'list'">
-        <div class="aw-section-label">Daftar Asset</div>
+      <template v-if="activeTab === 'list' || activeTab === 'rusak' || activeTab === 'perbaikan'">
+        <div class="aw-section-label">{{ activeTab === 'rusak' ? 'Asset Rusak' : activeTab === 'perbaikan' ? 'Asset Perbaikan' : 'Daftar Asset' }}</div>
         <div class="aw-section-sub">Stock Opname</div>
         <div class="aw-section-sub">Hasil Stock Opname</div>
 
@@ -846,9 +876,9 @@ onMounted(loadAll);
         </div>
 
         <div class="aw-chips">
-          <button class="aw-chip" :class="{ 'aw-chip-active': statusChip === 'perbaikan' }" @click="statusChip = statusChip === 'perbaikan' ? 'semua' : 'perbaikan'">Perbaikan</button>
-          <button class="aw-chip" :class="{ 'aw-chip-active': statusChip === 'rusak' }" @click="statusChip = statusChip === 'rusak' ? 'semua' : 'rusak'">Rusak</button>
-          <button class="aw-chip" :class="{ 'aw-chip-dark': statusChip === 'semua' }" @click="statusChip = 'semua'">Semua</button>
+          <button class="aw-chip" :class="{ 'aw-chip-active': effectiveStatusChip === 'perbaikan' }" @click="activeTab = 'list'; statusChip = statusChip === 'perbaikan' ? 'semua' : 'perbaikan'">Perbaikan</button>
+          <button class="aw-chip" :class="{ 'aw-chip-active': effectiveStatusChip === 'rusak' }" @click="activeTab = 'list'; statusChip = statusChip === 'rusak' ? 'semua' : 'rusak'">Rusak</button>
+          <button class="aw-chip" :class="{ 'aw-chip-dark': effectiveStatusChip === 'semua' }" @click="activeTab = 'list'; statusChip = 'semua'">Semua</button>
         </div>
 
         <div class="aw-table-wrap">
@@ -1098,8 +1128,11 @@ onMounted(loadAll);
     <!-- ── Modal move ── -->
     <a-modal v-model:open="moveOpen" title="Pindah Asset" :confirm-loading="moveSaving" ok-text="Pindahkan" cancel-text="Batal" width="460px" @ok="saveMove">
       <div class="aw-form">
-        <div class="aw-field"><label>Divisi Baru</label><input v-model="moveForm.divisi" class="aw-input" /></div>
-        <div class="aw-field"><label>Zona / Lokasi Baru</label><input v-model="moveForm.zoneId" class="aw-input" /></div>
+        <div class="aw-field"><label>Divisi Baru</label><input v-model="moveForm.divisi" class="aw-input" list="aw-move-divisi" placeholder="Pilih atau ketik divisi" /></div>
+        <div class="aw-field"><label>Zona / Lokasi Baru</label><input v-model="moveForm.zoneId" class="aw-input" list="aw-move-zone" placeholder="Pilih atau ketik zona" /></div>
+        <datalist id="aw-move-divisi"><option v-for="d in divisiOptions" :key="d" :value="d" /></datalist>
+        <datalist id="aw-move-zone"><option v-for="z in zoneOptions" :key="z" :value="z" /></datalist>
+        <p class="aw-muted" style="margin-top:8px">Data scan stock opname untuk aset ini akan ikut disinkronkan ke divisi baru.</p>
       </div>
     </a-modal>
 
@@ -1204,6 +1237,8 @@ onMounted(loadAll);
 .aw-tabs { display: flex; gap: 18px; border-bottom: 1px solid hsl(var(--border)); padding: 0 16px; }
 .aw-tab { border: none; background: transparent; color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 700; padding: 8px 0; cursor: pointer; border-bottom: 2px solid transparent; }
 .aw-tab-active { color: hsl(var(--foreground)); border-bottom-color: hsl(var(--border)); }
+.aw-tab-rusak { color: hsl(var(--destructive)); }
+.aw-tab-perbaikan { color: hsl(var(--warning)); }
 .aw-section-label { color: hsl(var(--warning)); font-size: 12px; font-weight: 800; margin: 14px 16px 6px; border-bottom: 2px solid hsl(var(--warning)); display: inline-block; }
 .aw-section-sub { color: hsl(var(--muted-foreground)); font-size: 11px; margin: 4px 16px; }
 
