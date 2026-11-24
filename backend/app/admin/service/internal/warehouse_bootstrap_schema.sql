@@ -112,6 +112,7 @@ create table if not exists "suratjalanmasukdetail" (
   "batch" text,
   "qty" numeric(14,2),
   "expDate" text,
+  "lokasi" text,
   "createdAt" text
 );
 
@@ -181,6 +182,9 @@ create table if not exists "retur" (
   "sumber" text,
   "alasan" text,
   "keterangan" text,
+  "orderId" text,
+  "noOrder" text,
+  "noResi" text,
   "createdAt" text
 );
 
@@ -195,6 +199,7 @@ create table if not exists "returdetail" (
   "batch" text,
   "qty" numeric(14,2),
   "expDate" text,
+  "lokasi" text,
   "createdAt" text
 );
 
@@ -684,6 +689,9 @@ select fcl_add_column('retur', 'noRetur', 'text');
 select fcl_add_column('retur', 'sumber', 'text');
 select fcl_add_column('retur', 'alasan', 'text');
 select fcl_add_column('retur', 'keterangan', 'text');
+select fcl_add_column('retur', 'orderId', 'text');
+select fcl_add_column('retur', 'noOrder', 'text');
+select fcl_add_column('retur', 'noResi', 'text');
 select fcl_add_column('retur', 'createdAt', 'text');
 select fcl_add_column('returdetail', 'returId', 'text');
 select fcl_add_column('returdetail', 'noRetur', 'text');
@@ -693,6 +701,7 @@ select fcl_add_column('returdetail', 'satuan', 'text');
 select fcl_add_column('returdetail', 'batch', 'text');
 select fcl_add_column('returdetail', 'qty', 'numeric(14,2)');
 select fcl_add_column('returdetail', 'expDate', 'text');
+select fcl_add_column('returdetail', 'lokasi', 'text');
 select fcl_add_column('returdetail', 'createdAt', 'text');
 select fcl_add_column('bookingmobil', 'tanggal', 'text');
 select fcl_add_column('bookingmobil', 'pic', 'text');
