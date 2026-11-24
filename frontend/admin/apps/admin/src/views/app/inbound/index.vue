@@ -181,7 +181,7 @@ const childFields: any[] = [
           <div class="inb-title">Inbound (Barang Masuk)</div>
           <div class="inb-sub">Buat inbound, isi SKU yang masuk, lalu klik Selesai — stok otomatis masuk ke lokasi inbound.</div>
         </div>
-        <button class="inb-btn inb-btn-primary" @click="bukaForm"><LucidePlus :size="13" /> Buat Inbound</button>
+        <button class="inb-btn inb-btn-primary" @click="bukaForm"><LucidePlus :size="13" /> + Inbound</button>
       </div>
 
       <FclHeaderDetail
@@ -192,7 +192,7 @@ const childFields: any[] = [
         :master-search-keys="['noSJ', 'supplier', 'keterangan']"
         search-placeholder="Cari no SJ / supplier..."
         csv-name="inbound.csv"
-        create-label="+ Inbound Manual"
+        :hide-create="true"
         parent-key="sjId"
         child-title="Barang Masuk"
         child-table="suratjalanmasukdetail"

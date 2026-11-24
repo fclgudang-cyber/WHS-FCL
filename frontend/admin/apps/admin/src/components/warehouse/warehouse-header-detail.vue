@@ -36,6 +36,7 @@ const props = withDefaults(
     searchPlaceholder?: string;
     csvName?: string;
     createLabel?: string;
+    hideCreate?: boolean;
     masterLimit?: number;
     order?: string;
     // anak detail
@@ -57,6 +58,7 @@ const props = withDefaults(
     searchPlaceholder: 'Cari...',
     csvName: 'export.csv',
     createLabel: '+ Tambah',
+    hideCreate: false,
     masterLimit: 1000,
     order: 'createdAt.desc',
     childTitle: 'Detail',
@@ -264,7 +266,7 @@ load();
         <template #icon><LucideDownload :size="14" /></template>
         Export CSV
       </a-button>
-      <a-button type="primary" @click="openCreate">{{ createLabel }}</a-button>
+      <a-button v-if="!hideCreate" type="primary" @click="openCreate">{{ createLabel }}</a-button>
     </template>
 
     <a-card :bordered="false" :title="title">
