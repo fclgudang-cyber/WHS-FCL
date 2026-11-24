@@ -76,6 +76,10 @@ create table if not exists "stock" (
 -- stockopname
 create table if not exists "stockopname" (
   id text primary key default gen_random_uuid()::text,
+  "sessionId" text,
+  "jenis" text,
+  "lokasiTarget" text,
+  "adjustedAt" text,
   "tanggal" text,
   "sku" text,
   "nama" text,
@@ -619,6 +623,10 @@ select fcl_add_column('stock', 'bin', 'text');
 select fcl_add_column('stock', 'createdAt', 'text');
 select fcl_add_column('stock', 'createdBy', 'text');
 select fcl_add_column('stock', 'updatedAt', 'text');
+select fcl_add_column('stockopname', 'sessionId', 'text');
+select fcl_add_column('stockopname', 'jenis', 'text');
+select fcl_add_column('stockopname', 'lokasiTarget', 'text');
+select fcl_add_column('stockopname', 'adjustedAt', 'text');
 select fcl_add_column('stockopname', 'tanggal', 'text');
 select fcl_add_column('stockopname', 'sku', 'text');
 select fcl_add_column('stockopname', 'nama', 'text');
