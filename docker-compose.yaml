@@ -6,22 +6,19 @@ networks:
 
 services:
   # pgAdmin 4 — web UI untuk PostgreSQL (pengganti phpMyAdmin).
-  # Server FCL Warehouse terdaftar otomatis lewat deploy/pgadmin/servers.json.
-  # Password koneksi diambil dari POSTGRES_PASSWORD lewat .pgpass (entrypoint.sh).
+  # Konfigurasi (servers.json + .pgpass) dibuat di dalam container saat start,
+  # tanpa bind mount file — Coolify sering tidak menyalin file bind mount ke host.
   pgadmin:
     image: dpage/pgadmin4:9.19.0
     restart: always
-    # Membolehkan "Start a terminal session" di Coolify (butuh TTY/STDIN).
     stdin_open: true
     tty: true
     ports:
       - "${PGADMIN_PORT:-8084}:8080"
     networks:
       - app-tier
-    entrypoint: ["/bin/sh", "/pgadmin-bootstrap/entrypoint.sh"]
     environment:
-      # Pakai port >=1024 agar tidak bergantung capability CAP_NET_BIND_SERVICE
-      # saat Coolify menjalankan container dengan no-new-privileges.
+      # Pakai port >=1024 agar tidak bergantung capability CAP_NET_BIND_SERVICE.
       PGADMIN_LISTEN_PORT: "8080"
       PGADMIN_DEFAULT_EMAIL: "admin@example.com"
       PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_PASSWORD:-*Abcd123456}"
@@ -31,10 +28,23 @@ services:
       PGADMIN_AUTO_PORT: "5432"
       PGADMIN_AUTO_USER: postgres
       PGADMIN_AUTO_PASSWORD: "${POSTGRES_PASSWORD:-*Abcd123456}"
-      PGPASS_FILE: /tmp/pgadmin-secrets/.pgpass
+      PGADMIN_SERVER_JSON_FILE: /tmp/pgadmin-bootstrap/servers.json
+      PGPASS_FILE: /tmp/pgadmin-bootstrap/.pgpass
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /tmp/pgadmin-bootstrap
+        cat > /tmp/pgadmin-bootstrap/servers.json <<'JSON'
+        {"Servers":{"1":{"Name":"FCL Warehouse (PostgreSQL)","Group":"Servers","Host":"postgres","Port":5432,"MaintenanceDB":"ghost_wms","Username":"postgres","ConnectionParameters":{"sslmode":"prefer","connect_timeout":10}}}}
+        JSON
+        cat > /tmp/pgadmin-bootstrap/.pgpass <<EOF
+        $${PGADMIN_AUTO_SERVER:-postgres}:$${PGADMIN_AUTO_PORT:-5432}:*:$${PGADMIN_AUTO_USER:-postgres}:$${PGADMIN_AUTO_PASSWORD:-*Abcd123456}
+        EOF
+        chmod 600 /tmp/pgadmin-bootstrap/.pgpass
+        exec /entrypoint.sh
     volumes:
-      - ./deploy/pgadmin/entrypoint.sh:/pgadmin-bootstrap/entrypoint.sh:ro
-      - ./deploy/pgadmin/servers.json:/pgadmin4/servers.json:ro
       - pgadmin-data:/var/lib/pgadmin
     depends_on:
       postgres:
