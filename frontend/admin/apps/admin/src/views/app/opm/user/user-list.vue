@@ -281,7 +281,7 @@ const importColumns = [
 function downloadTemplate() {
   const ws = XLSX.utils.aoa_to_sheet([
     importColumns,
-    ['operator1', 'rahasia123', 'Operator Gudang', 'Operator', 'operator@fcl.local', '08123456789', 'ON'],
+    ['operator1', 'rahasia123', 'Operator Gudang', 'Operator', 'operator@fcl.local', '08123456789', 'NORMAL'],
   ]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Users');
@@ -336,17 +336,32 @@ async function submitImport() {
   try {
     for (const r of rows) {
       try {
+        const statusRaw = String(r.status ?? '').trim().toLowerCase();
+        // User status enum is NORMAL/DISABLED. Accept the old ON/OFF template values too.
+        const status =
+          statusRaw === 'off' || statusRaw === 'disabled' || statusRaw === '0'
+            ? 'DISABLED'
+            : 'NORMAL';
+
+        const data: Record<string, any> = {
+          username: String(r.username).trim(),
+          status,
+        };
+        const realname = String(r.realname ?? '').trim();
+        const nickname = String(r.nickname ?? '').trim();
+        const email = String(r.email ?? '').trim();
+        const mobile = String(r.mobile ?? '').trim();
+        if (realname) data.realname = realname;
+        if (nickname) data.nickname = nickname;
+        // Leave optional unique fields absent (null in DB) when blank; sending ""
+        // would collide on the second row via (tenant_id, email/mobile) unique indexes.
+        if (email) data.email = email;
+        if (mobile) data.mobile = mobile;
+
         await apiClient.userService.Create({
-          data: {
-            username: String(r.username).trim(),
-            realname: String(r.realname ?? '').trim(),
-            nickname: String(r.nickname ?? '').trim(),
-            email: String(r.email ?? '').trim(),
-            mobile: String(r.mobile ?? '').trim(),
-            status: String(r.status ?? 'ON').trim() || 'ON',
-          } as any,
+          data: data as any,
           password: String(r.password).trim(),
-        } as any);
+        });
         ok++;
       } catch (err: any) {
         failed.push(`${r.username}: ${err?.message ?? 'gagal'}`);
@@ -499,8 +514,8 @@ function handleDetail(row: any) {
     <div class="import-info">
       <p>
         Kolom: <b>username</b>, <b>password</b>, <b>realname</b>,
-        <b>nickname</b>, <b>email</b>, <b>mobile</b>, <b>status</b> (ON/OFF).
-        Username &amp; password wajib.
+        <b>nickname</b>, <b>email</b>, <b>mobile</b>, <b>status</b> (NORMAL/DISABLED, ON/OFF juga diterima).
+        Username &amp; password wajib. Email &amp; mobile boleh kosong.
       </p>
       <a-button size="small" @click="downloadTemplate">Download Template</a-button>
     </div>

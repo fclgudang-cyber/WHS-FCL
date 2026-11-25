@@ -202,22 +202,31 @@ const [Drawer, drawerApi] = useVbenDrawer({
     // Set the loading bar to the loading state
     setLoading(true);
 
-    // Get form data
+    // Get form data. `password` belongs to CreateUserRequest.password, not User.data,
+    // and empty email/mobile must stay null so the unique (tenant_id, email/mobile)
+    // indexes do not reject a second account with blank values.
     const values = await baseFormApi.getValues();
-
+    const { password, ...rest } = values;
+    const dataPayload: Record<string, any> = { ...rest };
+    if (typeof dataPayload.email !== 'string' || !dataPayload.email.trim()) {
+      delete dataPayload.email;
+    }
+    if (typeof dataPayload.mobile !== 'string' || !dataPayload.mobile.trim()) {
+      delete dataPayload.mobile;
+    }
 
     try {
       await (data.value?.create
-        ? apiClient.userService.Create({ data: { ...values } as any })
+        ? apiClient.userService.Create({
+            data: dataPayload as any,
+            password,
+          })
         : apiClient.userService.Update({
             id: data.value.row.id,
-            data: { ...values } as any,
-            // Credential/identity fields are not modified via the generic update path: password uses
-            // the dedicated password-change flow, and username is immutable after creation. Exclude them.
+            data: dataPayload as any,
+            // Username is immutable after creation and is excluded from the update mask.
             updateMask: makeUpdateMask(
-              Object.keys(values).filter(
-                (k) => k !== 'password' && k !== 'username',
-              ),
+              Object.keys(dataPayload).filter((k) => k !== 'username'),
             ),
           }));
 
