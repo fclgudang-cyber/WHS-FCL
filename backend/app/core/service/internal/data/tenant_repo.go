@@ -318,13 +318,39 @@ func (r *TenantRepo) Delete(ctx context.Context, req *identityV1.DeleteTenantReq
 		return identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	if err := r.entClient.Client().Tenant.DeleteOneID(req.GetId()).Exec(ctx); err != nil {
+	// Tenant 0 is the platform tenant and owns the platform admin. Deleting it would
+	// erase the whole installation, so it is never allowed.
+	if req.GetId() == 0 {
+		return identityV1.ErrorBadRequest("cannot delete the platform tenant")
+	}
+
+	tx, err := r.entClient.Client().Tx(ctx)
+	if err != nil {
+		r.log.Errorf("begin delete tenant tx failed: %s", err.Error())
+		return identityV1.ErrorInternalServerError("delete failed")
+	}
+
+	// Remove all tenant-scoped rows in one transaction, otherwise they would be
+	// left behind with a tenant_id pointing to a tenant that no longer exists.
+	if err := deleteTenantCascade(ctx, tx, req.GetId()); err != nil {
+		_ = tx.Rollback()
+		r.log.Errorf("delete tenant data failed: %s", err.Error())
+		return identityV1.ErrorInternalServerError("delete failed")
+	}
+
+	if err := tx.Tenant.DeleteOneID(req.GetId()).Exec(ctx); err != nil {
+		_ = tx.Rollback()
 		if ent.IsNotFound(err) {
 			return identityV1.ErrorNotFound("tenant not found")
 		}
 
 		r.log.Errorf("delete one data failed: %s", err.Error())
 
+		return identityV1.ErrorInternalServerError("delete failed")
+	}
+
+	if err := tx.Commit(); err != nil {
+		r.log.Errorf("commit delete tenant tx failed: %s", err.Error())
 		return identityV1.ErrorInternalServerError("delete failed")
 	}
 

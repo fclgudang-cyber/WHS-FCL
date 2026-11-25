@@ -92,20 +92,9 @@ func (s *AuthenticationService) Login(ctx context.Context, req *authenticationV1
 	}
 }
 
-// containsPermission check whether a permission code list contains a given permission code
-func containsPermission(perms []string, target string) bool {
-	for _, p := range perms {
-		if p == target {
-			return true
-		}
-	}
-	return false
-}
-
-// authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne authorize and enrich for a one-to-one user-tenant relation
+// authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne authorize and enrich for a one-to-one user-tenant relation.
+// RBAC is disabled: any active user may sign in to the backend, even without roles or permissions.
 func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx context.Context, userID, tenantID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
-	hasBackendAccess := false
-
 	if tenantID > 0 {
 		// check tenant status
 		tenant, _ := s.tenantRepo.Get(ctx, &identityV1.GetTenantRequest{
@@ -116,45 +105,15 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 		}
 	}
 
-	// get role IDs
+	// Keep role codes in the token when present (used by approval flows and user display),
+	// but never require a role or permission to log in.
 	roleIDs, err := s.userRepo.ListRoleIDsByUserID(ctx, userID)
-	if err != nil || len(roleIDs) == 0 {
-		s.log.Errorf("get roles by user [%d] failed [%v]", userID, err)
-		return authenticationV1.ErrorForbidden("insufficient authority")
+	if err == nil && len(roleIDs) > 0 {
+		roleCodes, err := s.roleRepo.ListRoleCodesByIds(ctx, roleIDs)
+		if err == nil {
+			tokenPayload.Roles = roleCodes
+		}
 	}
-
-	// get permission IDs
-	permissionIDs, err := s.roleRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
-	if err != nil || len(permissionIDs) == 0 {
-		s.log.Errorf("get permissions by role ids failed [%v]", err)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-
-	// get permission codes
-	permissionCodes, err := s.permissionRepo.ListPermissionCodesByIds(ctx, permissionIDs)
-	if err != nil || len(permissionCodes) == 0 {
-		s.log.Errorf("get permission codes by ids failed [%v]", err)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-
-	// check whether the system admin-access permission is included
-	if containsPermission(permissionCodes, constants.SystemAccessBackendPermissionCode) {
-		hasBackendAccess = true
-	}
-
-	// authorization decision
-	if !hasBackendAccess {
-		s.log.Errorf("user [%d] has no backend access permission", userID)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-
-	// get role codes
-	roleCodes, err := s.roleRepo.ListRoleCodesByIds(ctx, roleIDs)
-	if err != nil || len(roleCodes) == 0 {
-		s.log.Errorf("list role codes by role ids failed [%v]", err)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-	tokenPayload.Roles = roleCodes
 
 	return nil
 }

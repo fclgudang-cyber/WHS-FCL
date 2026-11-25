@@ -11,7 +11,6 @@ import CryptoJS from 'crypto-js';
 import { defineStore } from 'pinia';
 
 import {
-  fetchMyPermissionCode,
   fetchUserProfile,
   loginMutation,
   logoutMutation,
@@ -126,21 +125,15 @@ export const useAuthStore = defineStore('auth', () => {
           startRefreshTimer();
         }
 
-        // Fetch user information and store it in accessStore
-        const [fetchUserInfoResult, fetchAccessCodeResult] = await Promise.all([
-          fetchUserInfo(),
-          fetchAccessCodes(),
-        ]);
+        // RBAC is disabled; only the user profile is needed after login.
+        userInfo = await fetchUserInfo();
 
-        // console.log('fetchUserInfoResult', fetchUserInfoResult);
-
-        userInfo = fetchUserInfoResult;
         if (!userInfo) {
           throw new Error($t('authentication.loginFailedDesc'));
         }
 
         userStore.setUserInfo(userInfo);
-        accessStore.setAccessCodes(fetchAccessCodeResult.codes ?? []);
+        accessStore.setAccessCodes([]);
 
         if (accessStore.loginExpired) {
           accessStore.setLoginExpired(false);
@@ -336,13 +329,6 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Get user permission codes
-   */
-  async function fetchAccessCodes() {
-    return await fetchMyPermissionCode();
-  }
-
-  /**
    * Start the scheduled refresh
    * @param cb Refresh callback function
    */
@@ -440,51 +426,25 @@ export const useAuthStore = defineStore('auth', () => {
     _startRefreshTimer(refreshToken);
   }
 
-  async function getUserPermissionCodes() {
-    let userPermissionCodes: string[] = [];
-
-    if (userStore.userInfo === null || accessStore.accessCodes === null) {
-      const [fetchUserInfoResult, fetchAccessCodeResult] = await Promise.all([
-        fetchUserInfo(),
-        fetchAccessCodes(),
-      ]);
-      if (fetchUserInfoResult === null || fetchAccessCodeResult === null) {
-        console.warn(
-          'setupAccessGuard failed fetch user info:',
-          fetchUserInfoResult,
-        );
+  /**
+   * Prepare the session after a page reload. RBAC is disabled, so no role or
+   * permission codes are fetched or evaluated here.
+   */
+  async function prepareAccess() {
+    if (userStore.userInfo === null) {
+      const userInfoResult = await fetchUserInfo();
+      if (userInfoResult === null) {
+        console.warn('prepareAccess failed fetch user info');
         return false;
       }
-      userStore.setUserInfo(fetchUserInfoResult);
-
-      const roles = fetchUserInfoResult
-        ? (fetchUserInfoResult.roles ?? [])
-        : [];
-      const codes = fetchAccessCodeResult
-        ? (fetchAccessCodeResult.codes ?? [])
-        : [];
-      userPermissionCodes = [...roles, ...codes];
-      accessStore.setAccessCodes(userPermissionCodes);
-    } else {
-      userPermissionCodes = [
-        ...(userStore.userInfo.roles || []),
-        ...accessStore.accessCodes,
-      ];
+      userStore.setUserInfo(userInfoResult);
     }
 
-    // Kompatibilitas: database lama belum punya sys:platform_admin / sys:tenant_manager.
-    // Akun dengan permission warehouse:* tetap dianggap bisa mengakses modul utama.
-    if (userPermissionCodes.some((code) => String(code).startsWith('warehouse:'))) {
-      for (const code of ['sys:platform_admin', 'sys:tenant_manager']) {
-        if (!userPermissionCodes.includes(code)) userPermissionCodes.push(code);
-      }
-    }
-
+    accessStore.setAccessCodes([]);
     startRefreshTimer();
-
     _connectSSEServer();
 
-    return userPermissionCodes;
+    return true;
   }
 
   /**
@@ -522,12 +482,11 @@ export const useAuthStore = defineStore('auth', () => {
     $reset,
     authLogin,
     fetchUserInfo,
-    fetchAccessCodes,
     loginLoading,
     logout,
+    prepareAccess,
     refreshToken,
     reauthenticate,
     startRefreshTimer,
-    getUserPermissionCodes,
   };
 });

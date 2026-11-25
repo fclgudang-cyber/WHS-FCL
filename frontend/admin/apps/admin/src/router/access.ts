@@ -1,48 +1,21 @@
-import type {
-  ComponentRecordType,
-  GenerateMenuAndRoutesOptions,
-  RouteRecordStringComponent,
-} from '@vben/types';
+import type { GenerateMenuAndRoutesOptions } from '@vben/types';
 
-import { generateAccessible } from '@vben/access';
-import { preferences } from '@vben/preferences';
+import { cloneDeep, generateMenus } from '@vben/utils';
 
-import { message } from 'ant-design-vue';
-
-import { fetchNavigation } from '#/api/composables/admin-portal';
-import { BasicLayout, IFrameView } from '#/layouts';
-import { $t } from '#/locales';
-
-const forbiddenComponent = () => import('#/views/_core/fallback/forbidden.vue');
-
-async function getAllMenusApi(): Promise<RouteRecordStringComponent[]> {
-  const data = (await fetchNavigation()) ?? [];
-  return <RouteRecordStringComponent[]>data.items ?? [];
-}
-
+/**
+ * RBAC is disabled in this deployment: every signed-in user receives all
+ * routes and menus. No role/permission codes are fetched or evaluated.
+ */
 async function generateAccess(options: GenerateMenuAndRoutesOptions) {
-  const pageMap: ComponentRecordType = import.meta.glob('../views/**/*.vue');
+  const routes = cloneDeep(options.routes);
 
-  const layoutMap: ComponentRecordType = {
-    BasicLayout,
-    IFrameView,
-  };
-
-  return await generateAccessible(preferences.app.accessMode, {
-    ...options,
-    fetchMenuListAsync: async () => {
-      message.loading({
-        content: `${$t('common.loadingMenu')}...`,
-        duration: 1.5,
-      });
-      return await getAllMenusApi();
-    },
-    // Can specify a component to redirect to when permission is denied (403 page)
-    forbiddenComponent,
-    // If route.meta.menuVisibleWithForbidden = true
-    layoutMap,
-    pageMap,
+  routes.forEach((route) => {
+    options.router.addRoute(route);
   });
+
+  const accessibleMenus = await generateMenus(routes, options.router);
+
+  return { accessibleMenus, accessibleRoutes: routes };
 }
 
 export { generateAccess };

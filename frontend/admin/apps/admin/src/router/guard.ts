@@ -90,22 +90,17 @@ function setupAccessGuard(router: Router) {
       return true;
     }
 
-    // Generate the route table
-    // List of role identifiers owned by the currently logged-in user
-
-    const userPermissionCodes = await authStore.getUserPermissionCodes();
-    if (!userPermissionCodes) {
+    // RBAC is disabled: prepare the session and grant every route to any signed-in user.
+    if (!(await authStore.prepareAccess())) {
       return false;
     }
 
     // Preload dictionary data; some pages may use it, and without preloading it may cause page flicker
     await dictStore.fetchAllDictEntries();
 
-    // Generate menus and routes
+    // Generate menus and routes without any role filtering
     const { accessibleMenus, accessibleRoutes } = await generateAccess({
-      roles: userPermissionCodes,
       router,
-      // It will be shown in the menu, but access will be redirected to 403
       routes: accessRoutes,
     });
 

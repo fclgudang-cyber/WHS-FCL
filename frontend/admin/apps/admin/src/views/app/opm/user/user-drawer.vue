@@ -10,7 +10,6 @@ import { useVbenForm, z } from '#/adapter/form';
 import {
   apiClient,
   fetchListPositions,
-  fetchListRoles,
   genderList,
   makeUpdateMask,
   PaginationQuery,
@@ -18,9 +17,6 @@ import {
   userStatusList,
 } from '#/api';
 import { fclQuery } from '#/api/warehouse';
-import { useUserViewStore } from '#/views/app/opm/user/user-view.state';
-
-const userViewStore = useUserViewStore();
 
 const data = ref();
 
@@ -85,37 +81,6 @@ const [BaseForm, baseFormApi] = useVbenForm({
       dependencies: {
         disabled: () => !data.value?.create,
         triggerFields: ['username'],
-      },
-    },
-    {
-      component: 'ApiTreeSelect',
-      fieldName: 'roleIds',
-      label: $t('page.user.form.role'),
-      rules: 'selectRequired',
-      componentProps: {
-        placeholder: $t('ui.placeholder.select'),
-        showSearch: true,
-        multiple: true,
-        allowClear: false,
-        treeDefaultExpandAll: false,
-        loadingSlot: 'suffixIcon',
-        childrenField: 'children',
-        labelField: 'name',
-        valueField: 'id',
-        treeNodeFilterProp: 'label',
-        api: async () => {
-          const result = await fetchListRoles(
-            new PaginationQuery({
-              formValues: {
-                status: 'ON',
-                tenant_id: userViewStore.currentTenantId ?? 0,
-                type__not: 'TEMPLATE',
-              },
-            }),
-          );
-
-          return result.items;
-        },
       },
     },
     {
