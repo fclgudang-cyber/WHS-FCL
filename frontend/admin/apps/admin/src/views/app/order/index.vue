@@ -260,7 +260,8 @@ const stockSkuOptions = computed(() => {
     map.set(sku, cur);
   }
   return [...map.values()].map((v) => ({
-    label: `${v.sku} — ${v.nama || '-'} (stok ${v.total})`,
+    // Kolom SKU hanya menampilkan SKU; nama barang sudah punya kolom sendiri.
+    label: v.sku,
     value: v.sku,
   }));
 });
