@@ -30,7 +30,9 @@ services:
       PGADMIN_AUTO_PASSWORD: "${POSTGRES_PASSWORD:-*Abcd123456}"
       PGADMIN_SERVER_JSON_FILE: /tmp/pgadmin-bootstrap/servers.json
       PGPASS_FILE: /tmp/pgadmin-bootstrap/.pgpass
-    command:
+    # Harus memakai `entrypoint`, bukan `command`: image punya ENTRYPOINT
+    # /entrypoint.sh yang akan mengabaikan `command`.
+    entrypoint:
       - /bin/sh
       - -c
       - |
