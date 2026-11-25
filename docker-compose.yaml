@@ -11,6 +11,9 @@ services:
   pgadmin:
     image: dpage/pgadmin4:9.19.0
     restart: always
+    # Membolehkan "Start a terminal session" di Coolify (butuh TTY/STDIN).
+    stdin_open: true
+    tty: true
     ports:
       - "${PGADMIN_PORT:-8084}:8080"
     networks:
