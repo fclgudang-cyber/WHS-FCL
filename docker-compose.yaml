@@ -5,23 +5,31 @@ networks:
     driver: bridge
 
 services:
-  # Adminer — web UI untuk PostgreSQL (pengganti phpMyAdmin).
-  # Buka: http://HOST:8083/?pgsql=postgres&username=postgres&db=ghost_wms
-  # Server/user/db sudah terisi otomatis; password diisi oleh plugin auto-login.
-  adminer:
-    image: adminer:6.3.1
+  # pgAdmin 4 — web UI untuk PostgreSQL (pengganti phpMyAdmin).
+  # Server FCL Warehouse terdaftar otomatis lewat deploy/pgadmin/servers.json.
+  # Password koneksi diambil dari POSTGRES_PASSWORD lewat .pgpass (entrypoint.sh).
+  pgadmin:
+    image: dpage/pgadmin4:9.19.0
     restart: always
     ports:
-      - "${ADMINER_PORT:-8083}:8080"
+      - "${PGADMIN_PORT:-8084}:80"
     networks:
       - app-tier
+    entrypoint: ["/bin/sh", "/pgadmin-bootstrap/entrypoint.sh"]
     environment:
-      ADMINER_DEFAULT_SERVER: postgres
-      ADMINER_AUTO_SERVER: postgres
-      ADMINER_AUTO_USER: postgres
-      ADMINER_AUTO_PASSWORD: "${POSTGRES_PASSWORD:-*Abcd123456}"
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_EMAIL:-admin@example.com}"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_PASSWORD:-*Abcd123456}"
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
+      PGADMIN_AUTO_SERVER: postgres
+      PGADMIN_AUTO_PORT: "5432"
+      PGADMIN_AUTO_USER: postgres
+      PGADMIN_AUTO_PASSWORD: "${POSTGRES_PASSWORD:-*Abcd123456}"
+      PGPASS_FILE: /tmp/pgadmin-secrets/.pgpass
     volumes:
-      - ./deploy/adminer/auto-login.php:/var/www/html/plugins-enabled/auto-login.php:ro
+      - ./deploy/pgadmin/entrypoint.sh:/pgadmin-bootstrap/entrypoint.sh:ro
+      - ./deploy/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - pgadmin-data:/var/lib/pgadmin
     depends_on:
       postgres:
         condition: service_healthy
@@ -280,3 +288,4 @@ volumes:
   redisdata:
   miniodata:
   etcddata:
+  pgadmin-data:

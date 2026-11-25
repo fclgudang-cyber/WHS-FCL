@@ -1,0 +1,16 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "FCL Warehouse (PostgreSQL)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "ghost_wms",
+      "Username": "postgres",
+      "ConnectionParameters": {
+        "sslmode": "prefer",
+        "connect_timeout": 10
+      }
+    }
+  }
+}
