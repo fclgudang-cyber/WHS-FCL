@@ -278,6 +278,35 @@ function batchOptions(sku: string) {
   return out;
 }
 
+function matchingStockRows(item: { sku: string; batch?: string; lokasi?: string }): StockRow[] {
+  const sku = String(item.sku ?? '').trim();
+  const batch = String(item.batch ?? '').trim();
+  const lokasi = String(item.lokasi ?? '').trim();
+  if (!sku) return [];
+  return stockRows.value.filter((r) =>
+    String(r.sku ?? '') === sku &&
+    (!batch || String(r.batch ?? '') === batch) &&
+    (!lokasi || String(r.lokasi ?? '') === lokasi),
+  );
+}
+
+// EXPDATE selalu diambil dari baris stok yang sesuai, bukan bergantung event select.
+function expDateFor(item: { sku: string; batch?: string; lokasi?: string }): string {
+  const row = matchingStockRows(item).find((r) => !!r.expDate);
+  return row ? String(row.expDate).slice(0, 10) : '';
+}
+
+function lokasiOptions(item: { sku: string; batch?: string }): Array<{ label: string; value: string }> {
+  const seen = new Set<string>();
+  const rows = matchingStockRows({ sku: item.sku, batch: item.batch });
+  for (const r of rows) {
+    const lokasi = String(r.lokasi ?? '').trim();
+    if (!lokasi || seen.has(lokasi)) continue;
+    seen.add(lokasi);
+  }
+  return [...seen].map((v) => ({ label: v, value: v }));
+}
+
 function stockKey(item: { sku: string; batch: string; lokasi?: string }): string {
   return `${String(item.sku ?? '').trim()}|${String(item.batch ?? '').trim()}|${String(item.lokasi ?? '').trim()}`;
 }
@@ -308,14 +337,16 @@ function onSkuChange(item: { sku: string; nama: string; satuan: string; batch: s
   item.nama = String(match.nama ?? '');
   item.satuan = String(match.satuan ?? 'pcs');
   item.batch = String(match.batch ?? '');
-  item.expDate = String(match.expDate ?? '').slice(0, 10);
-  item.lokasi = String(match.lokasi ?? '');
+  item.expDate = expDateFor(item);
+  item.lokasi = lokasiOptions(item)[0]?.value ?? String(match.lokasi ?? '');
 }
 
-function onBatchChange(item: { sku: string; expDate: string; lokasi: string }, batch: string) {
-  const match = stockRows.value.find((r) => String(r.sku ?? '') === item.sku && String(r.batch ?? '') === String(batch ?? ''));
-  item.expDate = match ? String(match.expDate ?? '').slice(0, 10) : '';
-  item.lokasi = match ? String(match.lokasi ?? '') : '';
+function onBatchChange(item: { sku: string; batch: string; expDate: string; lokasi: string }, batch: string) {
+  item.expDate = expDateFor(item);
+  const options = lokasiOptions(item);
+  if (!options.some((o) => o.value === item.lokasi)) {
+    item.lokasi = options[0]?.value ?? '';
+  }
 }
 
 async function saveOrder() {
@@ -397,7 +428,7 @@ async function saveOrder() {
         qty: String(num(i.qty)),
         satuan: i.satuan,
         batch: i.batch,
-        expDate: i.expDate,
+        expDate: expDateFor(i) || i.expDate,
         lokasi: i.lokasi,
       }));
     if (rows.length) await fclInsert('orderdetail', rows);
@@ -820,7 +851,7 @@ onMounted(loadAll);
       :confirm-loading="orderSaving"
       ok-text="Simpan Order"
       cancel-text="Batal"
-      width="880px"
+      width="1000px"
       @ok="saveOrder"
     >
       <div class="ord-form">
@@ -853,7 +884,7 @@ onMounted(loadAll);
         </div>
 
         <div class="ord-items-head">
-          <b>Daftar Barang Order <span class="ord-muted">(sinkron dengan Stock Barang)</span></b>
+          <b>Daftar Barang Order <span class="ord-muted">(EXPDATE &amp; LOKASI otomatis dari Stock Barang)</span></b>
           <div class="ord-actions">
             <button class="ord-btn ord-btn-ghost ord-btn-xs" @click="loadAll(true)">⟳ Refresh Stok</button>
             <button class="ord-btn ord-btn-ghost ord-btn-xs" @click="items.push(newItem())"><LucidePlus :size="12" /> Tambah Baris</button>
@@ -870,21 +901,16 @@ onMounted(loadAll);
             <span></span>
           </div>
           <div v-for="(item, idx) in items" :key="idx" class="ord-item-row">
-            <div class="ord-cell">
-              <a-select
-                v-model:value="item.sku"
-                class="ord-input"
-                show-search
-                option-filter-prop="label"
-                :options="stockSkuOptions"
-                placeholder="Cari SKU / barang"
-                @change="onSkuChange(item, $event)"
-              />
-              <span class="ord-stock" :class="{ low: num(item.qty) > availableStock(item) }">
-                Stok {{ availableStock(item) }}
-              </span>
-            </div>
-            <input v-model="item.nama" class="ord-input" placeholder="Nama barang (dari stock)" readonly />
+            <a-select
+              v-model:value="item.sku"
+              class="ord-input"
+              show-search
+              option-filter-prop="label"
+              :options="stockSkuOptions"
+              placeholder="Cari SKU / barang"
+              @change="onSkuChange(item, $event)"
+            />
+            <input v-model="item.nama" class="ord-input ord-ellipsis" placeholder="Nama barang (dari stock)" readonly />
             <a-select
               v-model:value="item.batch"
               class="ord-input"
@@ -893,9 +919,24 @@ onMounted(loadAll);
               allow-clear
               @change="onBatchChange(item, $event)"
             />
-            <input v-model="item.expDate" type="date" class="ord-input" />
-            <input v-model="item.lokasi" class="ord-input" placeholder="Lokasi" />
-            <input v-model.number="item.qty" type="number" min="0" class="ord-input" placeholder="Qty" />
+            <input :value="expDateFor(item)" class="ord-input" readonly placeholder="Otomatis" />
+            <a-select
+              v-model:value="item.lokasi"
+              class="ord-input"
+              :options="lokasiOptions(item)"
+              placeholder="Lokasi"
+              show-search
+              allow-clear
+            />
+            <input
+              v-model.number="item.qty"
+              type="number"
+              min="0"
+              class="ord-input"
+              :class="{ 'ord-qty-low': num(item.qty) > availableStock(item) }"
+              :title="`Stok tersedia: ${availableStock(item)}`"
+              placeholder="Qty"
+            />
             <button class="ord-btn ord-btn-danger ord-btn-xs" title="Hapus baris" @click="items.splice(idx, 1)"><LucideTrash2 :size="12" /></button>
           </div>
         </div>
@@ -1087,8 +1128,8 @@ onMounted(loadAll);
 }
 .ord-item-row {
   display: grid;
-  grid-template-columns: minmax(160px, 1.6fr) minmax(140px, 1.7fr) minmax(100px, 1fr) minmax(120px, 1.15fr) minmax(100px, 1fr) minmax(60px, 0.6fr) 30px;
-  gap: 6px; align-items: center; min-width: 780px; padding: 6px 8px;
+  grid-template-columns: 190px 180px 130px 140px 130px 78px 30px;
+  gap: 8px; align-items: center; min-width: 928px; padding: 6px 8px;
 }
 .ord-item-head {
   position: sticky; top: 0; z-index: 1;
@@ -1097,10 +1138,10 @@ onMounted(loadAll);
 }
 .ord-item-row:not(.ord-item-head) + .ord-item-row:not(.ord-item-head) { border-top: 1px solid hsl(var(--border)); }
 .ord-item-row .ant-select { width: 100%; }
+.ord-item-row .ant-select-selector { padding-inline-end: 24px !important; }
 .ord-item-row .ord-input { height: 30px; font-size: 11px; padding: 2px 7px; }
-.ord-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ord-stock { font-size: 9px; font-weight: 700; color: hsl(var(--success)); white-space: nowrap; }
-.ord-stock.low { color: hsl(var(--destructive)); }
+.ord-ellipsis { text-overflow: ellipsis; }
+.ord-qty-low { border-color: hsl(var(--destructive)) !important; color: hsl(var(--destructive)); }
 
 .vf-root { display: flex; flex-direction: column; gap: 10px; }
 .vf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
