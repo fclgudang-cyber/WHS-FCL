@@ -180,6 +180,7 @@ const childFields: any[] = [
         <div>
           <div class="inb-title">Inbound (Barang Masuk)</div>
           <div class="inb-sub">Buat inbound, isi SKU yang masuk, lalu klik Selesai — stok otomatis masuk ke lokasi inbound.</div>
+        </div>
       </div>
 
       <FclHeaderDetail
