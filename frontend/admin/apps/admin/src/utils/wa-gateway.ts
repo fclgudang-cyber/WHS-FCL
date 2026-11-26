@@ -9,6 +9,8 @@ export interface WaGatewayConfig {
   endpoint: string;
   token: string;
   phone: string;
+  authType: 'basic' | 'bearer';
+  deviceId: string;
   tokenHeader: string;
   tokenPrefix: string;
   phoneField: string;
@@ -23,12 +25,15 @@ export function newWaGateway(index = 1): WaGatewayConfig {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     nama: `WhatsApp Gateway ${index}`,
     enabled: true,
-    endpoint: '',
+    endpoint: 'https://wa.fcl-whs.web.id/send/message',
     token: '',
     phone: '',
+    // GOWA memakai HTTP Basic Auth (APP_BASIC_AUTH) + header X-Device-Id.
+    authType: 'basic',
+    deviceId: '',
     tokenHeader: 'Authorization',
-    tokenPrefix: 'Bearer ',
-    phoneField: 'to',
+    tokenPrefix: '',
+    phoneField: 'phone',
     messageField: 'message',
   };
 }
@@ -64,11 +69,18 @@ async function sendToGateway(config: WaGatewayConfig, message: string): Promise<
     [config.phoneField.trim() || 'to']: config.phone.trim(),
     [config.messageField.trim() || 'message']: message,
   };
+  const authHeader = config.tokenHeader.trim() || 'Authorization';
+  const authValue =
+    config.authType === 'basic'
+      ? `Basic ${btoa(config.token.trim())}`
+      : `${config.tokenPrefix}${config.token.trim()}`;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    [config.tokenHeader.trim() || 'Authorization']:
-      `${config.tokenPrefix}${config.token.trim()}`,
+    [authHeader]: authValue,
   };
+  if (config.deviceId.trim()) {
+    headers['X-Device-Id'] = config.deviceId.trim();
+  }
 
   const res = await fetch(config.endpoint.trim(), {
     method: 'POST',
@@ -82,7 +94,7 @@ async function sendToGateway(config: WaGatewayConfig, message: string): Promise<
   } catch {
     out = { message: text };
   }
-  if (!res.ok || out?.success === false || out?.error) {
+  if (!res.ok || out?.success === false || out?.error || Number(out?.status) >= 400) {
     throw new Error(out?.message || out?.error || `HTTP ${res.status}`);
   }
 }

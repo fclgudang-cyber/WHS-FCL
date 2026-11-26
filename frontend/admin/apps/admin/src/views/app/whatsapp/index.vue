@@ -44,7 +44,11 @@ function openEdit(row: WaGatewayConfig) {
 function simpan() {
   if (!form.nama.trim()) { message.warning('Nama gateway wajib diisi'); return; }
   if (!form.endpoint.trim() || !form.token.trim() || !form.phone.trim()) {
-    message.warning('Endpoint, Token, dan Nomor tujuan wajib diisi');
+    message.warning('Endpoint, APP_BASIC_AUTH, dan Nomor tujuan wajib diisi');
+    return;
+  }
+  if (form.authType === 'basic' && !form.deviceId.trim()) {
+    message.warning('Device ID wajib diisi untuk GOWA (X-Device-Id)');
     return;
   }
   const item: WaGatewayConfig = { ...form };
@@ -81,11 +85,14 @@ async function tes(row: WaGatewayConfig) {
   }
 }
 
-const contohPayload = `POST {endpoint}
-Header: {tokenHeader}: {tokenPrefix}{token}
-Body: {
-  "{phoneField}": "{phone}",
-  "{messageField}": "Pesan notifikasi ..."
+const contohPayload = `POST https://wa.fcl-whs.web.id/send/message
+Authorization: Basic base64(APP_BASIC_AUTH)
+X-Device-Id: <ID perangkat di halaman Devices>
+Content-Type: application/json
+
+{
+  "phone": "628xxxxxxxxxx",
+  "message": "Pesan notifikasi ..."
 }`;
 </script>
 
@@ -150,15 +157,26 @@ Body: {
         </label>
         <label class="wa-field wa-span-2">
           <span>Endpoint API GoWA</span>
-          <input v-model="form.endpoint" class="wa-input" placeholder="https://api.gowa.../send" />
+          <input v-model="form.endpoint" class="wa-input" placeholder="https://wa.fcl-whs.web.id/send/message" />
         </label>
         <label class="wa-field">
-          <span>API Token</span>
-          <input v-model="form.token" type="password" class="wa-input" placeholder="Token GoWA" />
+          <span>Tipe autentikasi</span>
+          <select v-model="form.authType" class="wa-input">
+            <option value="basic">Basic Auth (GOWA)</option>
+            <option value="bearer">Bearer Token</option>
+          </select>
+        </label>
+        <label class="wa-field">
+          <span>APP_BASIC_AUTH / Token</span>
+          <input v-model="form.token" type="password" class="wa-input" placeholder="username:password" />
         </label>
         <label class="wa-field">
           <span>Nomor tujuan</span>
           <input v-model="form.phone" class="wa-input" placeholder="628xxxxxxxxxx" />
+        </label>
+        <label class="wa-field">
+          <span>Device ID (X-Device-Id)</span>
+          <input v-model="form.deviceId" class="wa-input" placeholder="ID perangkat di halaman Devices" />
         </label>
         <label class="wa-field">
           <span>Nama header token</span>
