@@ -1,5 +1,5 @@
 /**
- * WhatsApp Gateway (OpenWA / hosted REST API) — daftar koneksi disimpan di browser
+ * WhatsApp Gateway (GoWA / hosted REST API) — daftar koneksi disimpan di browser
  * dan dipakai untuk mengirim notifikasi transaksi Petty Cash.
  */
 export interface WaGatewayConfig {

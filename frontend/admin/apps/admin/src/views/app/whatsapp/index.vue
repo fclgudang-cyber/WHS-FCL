@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /**
- * WhatsApp Gateway (OpenWA hosted API) — daftar koneksi, popup pengisian
+ * WhatsApp Gateway (GoWA hosted API) — daftar koneksi, popup pengisian
  * konfigurasi, dan tes kirim. Dipakai untuk notifikasi Petty Cash.
  */
 import { onMounted, reactive, ref } from 'vue';
@@ -96,7 +96,7 @@ Body: {
         <div class="wa-head">
           <div>
             <div class="wa-title">Daftar WhatsApp Gateway</div>
-            <div class="wa-sub">Koneksi OpenWA untuk notifikasi transaksi Petty Cash.</div>
+            <div class="wa-sub">Koneksi GoWA untuk notifikasi transaksi Petty Cash.</div>
           </div>
           <a-button type="primary" @click="openTambah"><LucidePlus :size="13" /> Tambah WhatsApp Gateway</a-button>
         </div>
@@ -133,7 +133,7 @@ Body: {
 
     <a-modal
       v-model:open="modalOpen"
-      :title="editingId ? 'Edit Konfigurasi OpenWA' : 'Tambah WhatsApp Gateway'"
+      :title="editingId ? 'Edit Konfigurasi GoWA' : 'Tambah WhatsApp Gateway'"
       ok-text="Simpan"
       cancel-text="Batal"
       width="620px"
@@ -149,12 +149,12 @@ Body: {
           <input v-model="form.enabled" type="checkbox" class="wa-check" />
         </label>
         <label class="wa-field wa-span-2">
-          <span>Endpoint API OpenWA</span>
-          <input v-model="form.endpoint" class="wa-input" placeholder="https://api.openwa.../send" />
+          <span>Endpoint API GoWA</span>
+          <input v-model="form.endpoint" class="wa-input" placeholder="https://api.gowa.../send" />
         </label>
         <label class="wa-field">
           <span>API Token</span>
-          <input v-model="form.token" type="password" class="wa-input" placeholder="Token OpenWA" />
+          <input v-model="form.token" type="password" class="wa-input" placeholder="Token GoWA" />
         </label>
         <label class="wa-field">
           <span>Nomor tujuan</span>
@@ -179,7 +179,7 @@ Body: {
       </div>
       <pre class="wa-code">{{ contohPayload }}</pre>
       <div class="wa-hint">
-        Sesuaikan field/header dengan dokumentasi OpenWA Anda. Token hanya disimpan di browser.
+        Sesuaikan field/header dengan dokumentasi GoWA Anda. Token hanya disimpan di browser.
       </div>
     </a-modal>
   </Page>
