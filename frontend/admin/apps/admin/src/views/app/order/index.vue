@@ -559,7 +559,73 @@ async function saveVerify(markValidated: boolean) {
   }
 }
 
+/**
+ * Saat order dikirim, stok barang berkurang sesuai qti item.
+ * Penanda `stokDipotong` mencegah pengurangan dobel jika tombol Kirim ditekan
+ * dua kali atau order sudah pernah dikirim sebelumnya.
+ */
+async function potongStokOrder(o: OrderRow): Promise<void> {
+  if ((o as any).stokDipotong === true) return;
+
+  const need = new Map<string, { batch: string; lokasi: string; qty: number; nama: string; sku: string }>();
+  for (const d of detailsOf(o)) {
+    const sku = String(d.sku ?? '').trim();
+    const qty = num(d.qty);
+    if (!sku || qty <= 0) continue;
+    const batch = String(d.batch ?? '').trim();
+    const lokasi = String(d.lokasi ?? '').trim();
+    const key = `${sku}|${batch}|${lokasi}`;
+    const cur = need.get(key) ?? { batch, lokasi, qty: 0, nama: String(d.nama ?? ''), sku };
+    cur.qty += qty;
+    need.set(key, cur);
+  }
+  if (!need.size) return;
+
+  const stock = await fclQuery<any>('stock', { limit: 20000 });
+  const updates: Array<{ id: string | number; stok: number }> = [];
+
+  for (const item of need.values()) {
+    const rows = stock
+      .filter((r) =>
+        String(r.sku ?? '') === item.sku &&
+        (!item.batch || String(r.batch ?? '') === item.batch) &&
+        (!item.lokasi || String(r.lokasi ?? '') === item.lokasi) &&
+        num(r.stok) > 0,
+      )
+      // FEFO: exp date paling awal lebih dulu dikurangi.
+      .sort((a, b) => String(a.expDate ?? '9999').localeCompare(String(b.expDate ?? '9999')));
+
+    let sisa = item.qty;
+    for (const r of rows) {
+      if (sisa <= 0) break;
+      const ambil = Math.min(num(r.stok), sisa);
+      const existing = updates.find((u) => String(u.id) === String(r.id));
+      const stokBaru = num(existing?.stok ?? r.stok) - ambil;
+      if (existing) existing.stok = stokBaru;
+      else updates.push({ id: r.id, stok: stokBaru });
+      sisa -= ambil;
+    }
+    if (sisa > 0) {
+      const label = `${item.sku}${item.batch ? ` batch ${item.batch}` : ''}${item.lokasi ? ` lokasi ${item.lokasi}` : ''}`;
+      throw new Error(`Stok ${label} tidak cukup. Kurang ${sisa} pcs.`);
+    }
+  }
+
+  for (const u of updates) {
+    await fclPatch('stock', u.id, { stok: String(u.stok) });
+  }
+  await fclPatch('order', o.id, { stokDipotong: true });
+}
+
 async function markStatus(o: OrderRow, status: string, extra: Record<string, any> = {}) {
+  if (status === 'Terkirim' && String(o.status ?? '') !== 'Terkirim') {
+    try {
+      await potongStokOrder(o);
+    } catch (err: any) {
+      notification.error({ message: 'Kirim Order', description: err?.message || 'Gagal mengurangi stok' });
+      return;
+    }
+  }
   await fclPatch('order', o.id, { status, ...extra });
   notification.success({ message: 'Order', description: `Status diubah menjadi ${status}` });
   await loadAll(true);
