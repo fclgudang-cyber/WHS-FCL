@@ -114,6 +114,9 @@ func Init(dsn string) error {
 	if err := ensureFclTable("wa_gateway"); err != nil {
 		return err
 	}
+	if err := ensureFclTable("wa_webhook_log"); err != nil {
+		return err
+	}
 	return nil
 }
 
