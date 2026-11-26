@@ -84,7 +84,7 @@ func handleFileUpload(w http.ResponseWriter, r *http.Request) {
 
 	// Fallback: simpan lokal bila kredensial Drive belum dikonfigurasi.
 	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "message": "gagal membuat direktori upload"})
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "message": "gagal membuat direktori upload: " + err.Error()})
 		return
 	}
 	if err := os.WriteFile(filepath.Join(uploadDir, name), data, 0o644); err != nil {

@@ -71,6 +71,7 @@ COPY deploy/entrypoint.sh /app/bin/entrypoint.sh
 RUN setcap cap_net_bind_service=+ep /app/bin/server && \
     adduser -D appuser && \
     mkdir -p /app/uploads && \
+    chmod 0777 /app/uploads && \
     chmod +x /app/bin/entrypoint.sh && \
     chown -R appuser:appuser /app/bin /app/configs /app/uploads
 

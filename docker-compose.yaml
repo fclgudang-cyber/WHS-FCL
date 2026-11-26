@@ -250,7 +250,8 @@ services:
       core-service:
         condition: service_started
     volumes:
-      - ./backend/deploy/uploads:/app/uploads
+      # Named volume agar ownership sesuai appuser dan tidak bergantung bind mount host di Coolify.
+      - fcl-uploads:/app/uploads
 
   app-service:
     image: ghost-wms/app-service:1.0.0
@@ -307,3 +308,4 @@ volumes:
   miniodata:
   etcddata:
   pgadmin-data:
+  fcl-uploads:

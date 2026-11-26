@@ -45,4 +45,9 @@ render_var TRACE_ENDPOINT jaeger:4317
 render_var jwt_signing_key dev_only_change_me_in_prod
 render_var aes_key f51d66a73d8a0927
 
+# Pastikan direktori upload bisa dibuat/ditulis oleh appuser (terutama saat
+# memakai named volume / bind mount yang awalnya dimiliki root).
+mkdir -p /app/uploads/pettycash 2>/dev/null || true
+chmod 0777 /app/uploads /app/uploads/pettycash 2>/dev/null || true
+
 exec "$@"
