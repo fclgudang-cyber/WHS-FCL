@@ -35,7 +35,7 @@ import { Form, Input, Modal, message, notification, Select, Textarea } from 'ant
 import dayjs from 'dayjs';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery, fclUploadFile, formatRp } from '#/api/warehouse';
-import { sendWaMessage } from '#/utils/wa-gateway';
+import { sendWaMessages } from '#/utils/wa-gateway';
 
 // ── tipe & konstanta ──────────────────────────────────────────────────────────
 interface PeriodRow {
@@ -454,7 +454,13 @@ async function saveTrx() {
           `Status: ${payload.statusBayar}`,
           `Periode: ${periode?.nama || '-'}`,
         ].join('\n');
-        await sendWaMessage(pesan);
+        const waResult = await sendWaMessages(pesan);
+        if (waResult.failed.length) {
+          notification.warning({
+            message: 'WhatsApp Gateway',
+            description: `Transaksi tersimpan, tapi ${waResult.failed.length} gateway gagal: ${waResult.failed.join('; ')}`,
+          });
+        }
       } catch (err: any) {
         notification.warning({
           message: 'WhatsApp Gateway',
