@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const defaultDriveFolderID = "1d1jqWSHxHQkEXu2bmhFDTTHuA36afRPd"
+const defaultDriveFolderID = "1WwFUkGG_nMCK4lc1rEyJfU_QB21B7p8n"
 
 // Folder khusus bukti Order (bisa dioverride via GOOGLE_DRIVE_ORDER_FOLDER_ID).
 const defaultDriveOrderFolderID = "1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA"

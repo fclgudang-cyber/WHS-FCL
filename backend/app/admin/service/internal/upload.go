@@ -82,19 +82,11 @@ func handleFileUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Fallback: simpan lokal bila kredensial Drive belum dikonfigurasi.
-	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "message": "gagal membuat direktori upload: " + err.Error()})
-		return
-	}
-	if err := os.WriteFile(filepath.Join(uploadDir, name), data, 0o644); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "message": "gagal menyimpan file"})
-		return
-	}
-	url := "/api/files/pettycash/" + name
-	writeJSON(w, http.StatusOK, map[string]any{
-		"success": true, "url": url, "fileName": header.Filename,
-		"size": len(data), "storage": "local",
+	// Upload bukti wajib masuk Google Drive. Tanpa kredensial, beri pesan yang
+	// jelas daripada menyimpan lokal diam-diam.
+	writeJSON(w, http.StatusInternalServerError, map[string]any{
+		"success": false,
+		"message": "Google Drive belum dikonfigurasi. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_REFRESH_TOKEN di environment admin-service lalu redeploy.",
 	})
 }
 

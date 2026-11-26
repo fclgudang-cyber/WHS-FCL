@@ -607,9 +607,6 @@ async function uploadBuktiFile(file: File, o: OrderRow): Promise<string> {
   data.append('folder', 'order');
   const out = await fclUploadFile<{ message?: string; storage?: string; success?: boolean; url?: string }>(data);
   if (!out?.success || !out?.url) throw new Error(out?.message || 'Upload gagal');
-  if (out.storage && out.storage !== 'drive') {
-    message.warning('Google Drive belum terkonfigurasi — file tersimpan lokal');
-  }
   return String(out.url);
 }
 

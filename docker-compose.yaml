@@ -233,7 +233,7 @@ services:
       aes_key: ${AES_KEY:-f51d66a73d8a0927}
       # Google Drive — upload bukti. Petty Cash & Order memakai OAuth yang sama,
       # tapi folder tujuan berbeda (Order = GOOGLE_DRIVE_ORDER_FOLDER_ID).
-      GOOGLE_DRIVE_FOLDER_ID: ${GOOGLE_DRIVE_FOLDER_ID:-1d1jqWSHxHQkEXu2bmhFDTTHuA36afRPd}
+      GOOGLE_DRIVE_FOLDER_ID: ${GOOGLE_DRIVE_FOLDER_ID:-1WwFUkGG_nMCK4lc1rEyJfU_QB21B7p8n}
       GOOGLE_DRIVE_ORDER_FOLDER_ID: ${GOOGLE_DRIVE_ORDER_FOLDER_ID:-1lE_NWzThv9MdODkmtYjScWz-Bb3N8ocA}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
