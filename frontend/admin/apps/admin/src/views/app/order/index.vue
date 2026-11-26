@@ -26,7 +26,7 @@ import {
 import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
-import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import { fclDelete, fclInsert, fclPatch, fclQuery, fclUploadFile } from '#/api/warehouse';
 import FclPagination from '#/components/warehouse/warehouse-pagination.vue';
 import type { StockRow } from '#/utils/warehouse-stock';
 
@@ -605,8 +605,7 @@ async function uploadBuktiFile(file: File, o: OrderRow): Promise<string> {
   const label = String(o.noResi || o.noOrder || o.id).replace(/[^\w.-]+/g, '_');
   data.append('file', file, `ORDER-${label}-${file.name}`);
   data.append('folder', 'order');
-  const res = await fetch('/api/file/upload', { method: 'POST', body: data });
-  const out = await res.json();
+  const out = await fclUploadFile<{ message?: string; storage?: string; success?: boolean; url?: string }>(data);
   if (!out?.success || !out?.url) throw new Error(out?.message || 'Upload gagal');
   if (out.storage && out.storage !== 'drive') {
     message.warning('Google Drive belum terkonfigurasi — file tersimpan lokal');

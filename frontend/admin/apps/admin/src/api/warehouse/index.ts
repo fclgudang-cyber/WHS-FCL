@@ -67,6 +67,35 @@ async function fclFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/**
+ * Upload file ke endpoint FCL `/api/file/upload` dengan token JWT yang sama
+ * seperti request Axios. `Content-Type` sengaja tidak di-set agar browser
+ * menentukan boundary FormData.
+ */
+export async function fclUploadFile<T = any>(formData: FormData): Promise<T> {
+  const accessStore = useAccessStore();
+  const token = accessStore.accessToken;
+  const res = await fetch('/api/file/upload', {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  });
+  const text = await res.text();
+  let body: any = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = { message: text };
+  }
+  if (!res.ok) {
+    const err: any = new Error(body?.message || body?.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.body = body;
+    throw err;
+  }
+  return body as T;
+}
+
 export async function fclQuery<T = any>(table: string, spec: FclQuerySpec = {}): Promise<T[]> {
   const rows = await fclFetch<T[] | null>(`/api/tables/${encodeURIComponent(table)}${buildQuery(spec)}`);
   return Array.isArray(rows) ? rows : [];

@@ -34,7 +34,7 @@ import {
 import { Form, Input, Modal, message, notification, Select, Textarea } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
-import { fclDelete, fclInsert, fclPatch, fclQuery, formatRp } from '#/api/warehouse';
+import { fclDelete, fclInsert, fclPatch, fclQuery, fclUploadFile, formatRp } from '#/api/warehouse';
 
 // ── tipe & konstanta ──────────────────────────────────────────────────────────
 interface PeriodRow {
@@ -541,8 +541,7 @@ async function uploadBuktiFile(file: File, target: TxRow): Promise<string> {
   const trxPeriodId = target.periodId ?? activePeriodId.value;
   const trxPeriod = periods.value.find((p) => String(p.id) === String(trxPeriodId));
   data.append('period', String(trxPeriod?.nama ?? activePeriod.value?.nama ?? 'Tanpa Periode'));
-  const res = await fetch('/api/file/upload', { method: 'POST', body: data });
-  const out = await res.json();
+  const out = await fclUploadFile<{ message?: string; success?: boolean; url?: string }>(data);
   if (!out?.success || !out?.url) throw new Error(out?.message || 'Upload gagal');
   return String(out.url);
 }
