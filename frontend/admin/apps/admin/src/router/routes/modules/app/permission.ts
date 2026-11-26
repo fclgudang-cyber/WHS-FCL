@@ -40,6 +40,18 @@ const permission: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/api-management/index.vue'),
       },
+
+      {
+        path: 'whatsapp-gateway',
+        name: 'WhatsappGatewayManagement',
+        meta: {
+          order: 6,
+          icon: 'lucide:message-circle',
+          title: 'WhatsApp Gateway (OpenWA)',
+          authority: ['sys:platform_admin', 'sys:tenant_manager'],
+        },
+        component: () => import('#/views/app/whatsapp/index.vue'),
+      },
     ],
   },
 ];

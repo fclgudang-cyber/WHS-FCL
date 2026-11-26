@@ -35,6 +35,7 @@ import { Form, Input, Modal, message, notification, Select, Textarea } from 'ant
 import dayjs from 'dayjs';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery, fclUploadFile, formatRp } from '#/api/warehouse';
+import { sendWaMessage } from '#/utils/wa-gateway';
 
 // ── tipe & konstanta ──────────────────────────────────────────────────────────
 interface PeriodRow {
@@ -439,6 +440,27 @@ async function saveTrx() {
     } else {
       await fclInsert('pettycash', [payload]);
       notification.success({ message: 'Petty Cash', description: 'Transaksi ditambahkan' });
+
+      // Kirim notifikasi WhatsApp (jika gateway diaktifkan di Access Control).
+      try {
+        const periode = periods.value.find((p) => String(p.id) === String(payload.periodId));
+        const pesan = [
+          '*TRANSAKSI PETTY CASH BARU*',
+          `Tanggal: ${payload.tanggal}`,
+          `Tipe: ${payload.tipe}`,
+          `Kategori: ${kategori}`,
+          `Keterangan: ${payload.keterangan || '-'}`,
+          `Nominal: ${formatRp(toNum(payload.nominal))}`,
+          `Status: ${payload.statusBayar}`,
+          `Periode: ${periode?.nama || '-'}`,
+        ].join('\n');
+        await sendWaMessage(pesan);
+      } catch (err: any) {
+        notification.warning({
+          message: 'WhatsApp Gateway',
+          description: `Transaksi tersimpan, tapi notifikasi gagal: ${err?.message || 'unknown error'}`,
+        });
+      }
     }
     trxModalOpen.value = false;
     await loadAll(true);
