@@ -28,8 +28,8 @@ const testingId = ref<string | null>(null);
 const groups = ref<Array<{ id: string; name: string }>>([]);
 const loadingGroups = ref(false);
 
-onMounted(() => {
-  list.value = loadWaGateways();
+onMounted(async () => {
+  list.value = await loadWaGateways();
 });
 
 function openTambah() {
@@ -60,7 +60,7 @@ async function ambilGroup() {
   }
 }
 
-function simpan() {
+async function simpan() {
   if (!form.nama.trim()) { message.warning('Nama gateway wajib diisi'); return; }
   if (!form.endpoint.trim() || !form.token.trim() || !form.phone.trim()) {
     message.warning('Endpoint, APP_BASIC_AUTH, dan Nomor tujuan wajib diisi');
@@ -80,20 +80,20 @@ function simpan() {
   } else {
     list.value = [...list.value, item];
   }
-  saveWaGateways(list.value);
+  await saveWaGateways(list.value);
   modalOpen.value = false;
   message.success('WhatsApp Gateway disimpan');
 }
 
-function hapus(row: WaGatewayConfig) {
+async function hapus(row: WaGatewayConfig) {
   list.value = list.value.filter((r) => r.id !== row.id);
-  saveWaGateways(list.value);
+  await saveWaGateways(list.value);
   message.success('WhatsApp Gateway dihapus');
 }
 
-function toggle(row: WaGatewayConfig) {
+async function toggle(row: WaGatewayConfig) {
   row.enabled = !row.enabled;
-  saveWaGateways(list.value);
+  await saveWaGateways(list.value);
 }
 
 async function tes(row: WaGatewayConfig) {

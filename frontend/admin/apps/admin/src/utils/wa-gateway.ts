@@ -1,9 +1,16 @@
 /**
- * WhatsApp Gateway (GoWA) — daftar koneksi disimpan di browser.
- * Request dikirim lewat proxy same-origin /api/wa/* di admin-service supaya
- * tidak bergantung CORS antara domain aplikasi dan domain GoWA.
+ * WhatsApp Gateway (GoWA) — daftar koneksi disimpan di database FCL (tabel
+ * wa_gateway) agar berlaku untuk semua user/browser. Request dikirim lewat
+ * proxy same-origin /api/wa/* supaya tidak bergantung CORS dengan GoWA.
  */
 import { useAccessStore } from '@vben/stores';
+
+import {
+  fclDelete,
+  fclInsert,
+  fclPatch,
+  fclQuery,
+} from '#/api/warehouse';
 
 export interface WaGatewayConfig {
   id: string;
@@ -43,14 +50,56 @@ export function newWaGateway(index = 1): WaGatewayConfig {
   };
 }
 
-export function loadWaGateways(): WaGatewayConfig[] {
+function rowToConfig(row: any): WaGatewayConfig {
+  return {
+    id: String(row.id),
+    nama: String(row.nama ?? 'WhatsApp Gateway'),
+    enabled: String(row.enabled ?? 'true').toLowerCase() === 'true' || row.enabled === 'ON',
+    endpoint: String(row.endpoint ?? ''),
+    token: String(row.token ?? ''),
+    phone: String(row.phone ?? ''),
+    targetType: row.targetType === 'group' ? 'group' : 'personal',
+    authType: row.authType === 'bearer' ? 'bearer' : 'basic',
+    deviceId: String(row.deviceId ?? ''),
+    tokenHeader: String(row.tokenHeader ?? 'Authorization'),
+    tokenPrefix: String(row.tokenPrefix ?? ''),
+    phoneField: String(row.phoneField ?? 'phone'),
+    messageField: String(row.messageField ?? 'message'),
+  };
+}
+
+function configToRow(config: WaGatewayConfig, includeId = false): Record<string, any> {
+  const row: Record<string, any> = {
+    nama: config.nama,
+    enabled: config.enabled ? 'true' : 'false',
+    endpoint: config.endpoint,
+    token: config.token,
+    phone: config.phone,
+    targetType: config.targetType,
+    authType: config.authType,
+    deviceId: config.deviceId,
+    tokenHeader: config.tokenHeader,
+    tokenPrefix: config.tokenPrefix,
+    phoneField: config.phoneField,
+    messageField: config.messageField,
+  };
+  if (includeId) row.id = config.id;
+  return row;
+}
+
+export async function loadWaGateways(): Promise<WaGatewayConfig[]> {
+  try {
+    const rows = await fclQuery<any>('wa_gateway', { limit: 1000 });
+    if (rows.length) return rows.map(rowToConfig);
+  } catch {
+    // Fallback ke localStorage bila tabel/API belum tersedia.
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed as WaGatewayConfig[];
     }
-    // Migrasi dari konfigurasi lama (single gateway).
     const legacyRaw = localStorage.getItem(LEGACY_KEY);
     if (legacyRaw) {
       const legacy = JSON.parse(legacyRaw);
@@ -62,8 +111,28 @@ export function loadWaGateways(): WaGatewayConfig[] {
   return [];
 }
 
-export function saveWaGateways(list: WaGatewayConfig[]): void {
+export async function saveWaGateways(list: WaGatewayConfig[]): Promise<void> {
+  // Cache lokal tetap dipakai sebagai fallback.
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  try {
+    const existing = await fclQuery<any>('wa_gateway', { limit: 1000 });
+    const keep = new Set(list.map((item) => String(item.id)));
+    for (const row of existing) {
+      if (!keep.has(String(row.id))) await fclDelete('wa_gateway', row.id);
+    }
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const found = existing.find((r) => String(r.id) === String(item.id));
+      if (found) {
+        await fclPatch('wa_gateway', item.id, configToRow(item));
+      } else {
+        const inserted = (await fclInsert('wa_gateway', [configToRow(item)])) as any[];
+        if (inserted?.[0]?.id != null) item.id = String(inserted[0].id);
+      }
+    }
+  } catch {
+    // Sudah tersimpan di localStorage; pengguna bisa mencoba lagi nanti.
+  }
 }
 
 async function waProxy(path: string, payload: Record<string, any>): Promise<any> {
@@ -120,7 +189,7 @@ export async function sendWaGatewayTest(config: WaGatewayConfig, message: string
 export async function sendWaMessages(message: string): Promise<{ success: number; failed: string[] }> {
   const failed: string[] = [];
   let success = 0;
-  for (const config of loadWaGateways()) {
+  for (const config of await loadWaGateways()) {
     if (!config.enabled) continue;
     try {
       await sendToGateway(config, message);

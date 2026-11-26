@@ -110,6 +110,10 @@ func Init(dsn string) error {
 		return err
 	}
 	h3dApplySchema()
+	// WhatsApp Gateway disimpan di DB agar semua user/browser memakai konfigurasi yang sama.
+	if err := ensureFclTable("wa_gateway"); err != nil {
+		return err
+	}
 	return nil
 }
 
