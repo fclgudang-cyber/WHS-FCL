@@ -1,7 +1,10 @@
 /**
- * WhatsApp Gateway (GoWA / hosted REST API) — daftar koneksi disimpan di browser
- * dan dipakai untuk mengirim notifikasi transaksi Petty Cash.
+ * WhatsApp Gateway (GoWA) — daftar koneksi disimpan di browser.
+ * Request dikirim lewat proxy same-origin /api/wa/* di admin-service supaya
+ * tidak bergantung CORS antara domain aplikasi dan domain GoWA.
  */
+import { useAccessStore } from '@vben/stores';
+
 export interface WaGatewayConfig {
   id: string;
   nama: string;
@@ -63,54 +66,15 @@ export function saveWaGateways(list: WaGatewayConfig[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
 
-function buildHeaders(config: WaGatewayConfig): Record<string, string> {
-  const authHeader = config.tokenHeader.trim() || 'Authorization';
-  const authValue =
-    config.authType === 'basic'
-      ? `Basic ${btoa(config.token.trim())}`
-      : `${config.tokenPrefix}${config.token.trim()}`;
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    [authHeader]: authValue,
-  };
-  if (config.deviceId.trim()) {
-    headers['X-Device-Id'] = config.deviceId.trim();
-  }
-  return headers;
-}
-
-/** Ambil daftar group WhatsApp dari GOWA (/user/my/groups). */
-export async function fetchWaGroups(
-  config: WaGatewayConfig,
-): Promise<Array<{ id: string; name: string }>> {
-  const base = config.endpoint.trim().replace(/\/send\/message.*$/, '').replace(/\/+$/, '');
-  const url = `${base}/user/my/groups`;
-  const res = await fetch(url, { headers: buildHeaders(config) });
-  const out = await res.json().catch(() => null);
-  if (!res.ok || Number(out?.status) >= 400) {
-    throw new Error(out?.message || out?.code || `HTTP ${res.status}`);
-  }
-  const rows = out?.results?.data ?? out?.results ?? [];
-  if (!Array.isArray(rows)) return [];
-  return rows
-    .map((g: any) => ({ id: String(g.JID ?? g.jid ?? ''), name: String(g.Name ?? g.name ?? '') }))
-    .filter((g: { id: string }) => g.id.endsWith('@g.us'));
-}
-
-async function sendToGateway(config: WaGatewayConfig, message: string): Promise<void> {
-  if (!config.enabled || !config.endpoint.trim() || !config.token.trim() || !config.phone.trim()) {
-    return;
-  }
-  const body: Record<string, string> = {
-    [config.phoneField.trim() || 'to']: config.phone.trim(),
-    [config.messageField.trim() || 'message']: message,
-  };
-  const headers = buildHeaders(config);
-
-  const res = await fetch(config.endpoint.trim(), {
+async function waProxy(path: string, payload: Record<string, any>): Promise<any> {
+  const token = useAccessStore().accessToken;
+  const res = await fetch(path, {
     method: 'POST',
-    headers,
-    body: JSON.stringify(body),
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
   });
   const text = await res.text();
   let out: any = null;
@@ -122,6 +86,26 @@ async function sendToGateway(config: WaGatewayConfig, message: string): Promise<
   if (!res.ok || out?.success === false || out?.error || Number(out?.status) >= 400) {
     throw new Error(out?.message || out?.error || `HTTP ${res.status}`);
   }
+  return out;
+}
+
+/** Ambil daftar group WhatsApp lewat proxy backend (/api/wa/groups). */
+export async function fetchWaGroups(
+  config: WaGatewayConfig,
+): Promise<Array<{ id: string; name: string }>> {
+  const out = await waProxy('/api/wa/groups', { ...config, action: 'groups' });
+  const rows = out?.results?.data ?? out?.results ?? [];
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((g: any) => ({ id: String(g.JID ?? g.jid ?? ''), name: String(g.Name ?? g.name ?? '') }))
+    .filter((g: { id: string }) => g.id.endsWith('@g.us'));
+}
+
+async function sendToGateway(config: WaGatewayConfig, message: string): Promise<void> {
+  if (!config.enabled || !config.endpoint.trim() || !config.token.trim() || !config.phone.trim()) {
+    return;
+  }
+  await waProxy('/api/wa/send', { ...config, message, action: 'send' });
 }
 
 /** Tes kirim ke satu gateway tertentu (abaikan status enabled). */
