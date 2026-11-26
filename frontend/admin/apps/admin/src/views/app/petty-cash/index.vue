@@ -438,7 +438,8 @@ async function saveTrx() {
       await fclPatch('pettycash', trxEditing.value.id, payload);
       notification.success({ message: 'Petty Cash', description: 'Transaksi diperbarui' });
     } else {
-      await fclInsert('pettycash', [payload]);
+      const created = (await fclInsert('pettycash', [payload])) as any;
+      const trxId = Array.isArray(created) ? created?.[0]?.id : created?.id;
       notification.success({ message: 'Petty Cash', description: 'Transaksi ditambahkan' });
 
       // Kirim notifikasi WhatsApp (jika gateway diaktifkan di Access Control).
@@ -446,6 +447,7 @@ async function saveTrx() {
         const periode = periods.value.find((p) => String(p.id) === String(payload.periodId));
         const pesan = [
           '*TRANSAKSI PETTY CASH BARU*',
+          `Kode: PC-${trxId || '-'} (balas "Bayar" untuk tandai Lunas)`,
           `Tanggal: ${payload.tanggal}`,
           `Tipe: ${payload.tipe}`,
           `Kategori: ${kategori}`,

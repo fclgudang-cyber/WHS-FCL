@@ -36,6 +36,8 @@ func router(w http.ResponseWriter, r *http.Request) {
 		handleFingerprintSignal(w, r)
 	case p == "/api/wa/send", p == "/api/wa/groups":
 		handleWaProxy(w, r)
+	case p == "/api/wa-webhook":
+		handleWaWebhook(w, r)
 	case p == "/api/file/upload" && r.Method == http.MethodPost:
 		handleFileUpload(w, r)
 	case strings.HasPrefix(p, "/api/files/pettycash/"):

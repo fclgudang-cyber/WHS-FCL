@@ -24,7 +24,7 @@ var fclJWTSecret = func() []byte {
 func publicFclPath(path string) bool {
 	switch path {
 	case "/api/health", "/fp", "/iclock/cdata",
-		"/api/fingerprint-webhook", "/api/fingerprint-check":
+		"/api/fingerprint-webhook", "/api/fingerprint-check", "/api/wa-webhook":
 		return true
 	}
 	return false
