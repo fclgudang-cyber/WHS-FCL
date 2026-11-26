@@ -11,6 +11,7 @@ import { IconifyIcon, LucidePencil, LucidePlus, LucideTrash2 } from '@vben/icons
 import { message } from 'ant-design-vue';
 
 import {
+  fetchWaGroups,
   loadWaGateways,
   newWaGateway,
   saveWaGateways,
@@ -24,6 +25,8 @@ const editingId = ref<string | null>(null);
 const form = reactive<WaGatewayConfig>(newWaGateway());
 const testText = ref('Tes koneksi WhatsApp Gateway dari FCL Warehouse.');
 const testingId = ref<string | null>(null);
+const groups = ref<Array<{ id: string; name: string }>>([]);
+const loadingGroups = ref(false);
 
 onMounted(() => {
   list.value = loadWaGateways();
@@ -32,13 +35,29 @@ onMounted(() => {
 function openTambah() {
   editingId.value = null;
   Object.assign(form, newWaGateway(list.value.length + 1));
+  groups.value = [];
   modalOpen.value = true;
 }
 
 function openEdit(row: WaGatewayConfig) {
   editingId.value = row.id;
   Object.assign(form, row);
+  groups.value = [];
+  if (row.targetType === 'group' && row.endpoint && row.token) void ambilGroup();
   modalOpen.value = true;
+}
+
+async function ambilGroup() {
+  loadingGroups.value = true;
+  try {
+    groups.value = await fetchWaGroups(form);
+    if (!groups.value.length) message.warning('Tidak ada group yang ditemukan');
+    else message.success(`Dapat ${groups.value.length} group`);
+  } catch (err: any) {
+    message.error(`Gagal mengambil group: ${err?.message || 'unknown error'}`);
+  } finally {
+    loadingGroups.value = false;
+  }
 }
 
 function simpan() {
@@ -49,6 +68,10 @@ function simpan() {
   }
   if (form.authType === 'basic' && !form.deviceId.trim()) {
     message.warning('Device ID wajib diisi untuk GOWA (X-Device-Id)');
+    return;
+  }
+  if (form.targetType === 'group' && !form.phone.trim().endsWith('@g.us')) {
+    message.warning('Pilih group dari daftar (JID harus berakhir @g.us)');
     return;
   }
   const item: WaGatewayConfig = { ...form };
@@ -171,12 +194,29 @@ Content-Type: application/json
           <input v-model="form.token" type="password" class="wa-input" placeholder="username:password" />
         </label>
         <label class="wa-field">
-          <span>Nomor tujuan</span>
-          <input v-model="form.phone" class="wa-input" placeholder="628xxxxxxxxxx" />
+          <span>Tipe tujuan</span>
+          <select v-model="form.targetType" class="wa-input">
+            <option value="personal">Nomor perorangan</option>
+            <option value="group">Group WhatsApp</option>
+          </select>
         </label>
         <label class="wa-field">
           <span>Device ID (X-Device-Id)</span>
           <input v-model="form.deviceId" class="wa-input" placeholder="ID perangkat di halaman Devices" />
+        </label>
+        <label v-if="form.targetType === 'personal'" class="wa-field wa-span-2">
+          <span>Nomor tujuan</span>
+          <input v-model="form.phone" class="wa-input" placeholder="628xxxxxxxxxx" />
+        </label>
+        <label v-else class="wa-field wa-span-2">
+          <span>Pilih group WhatsApp</span>
+          <div class="wa-group-row">
+            <select v-model="form.phone" class="wa-input">
+              <option value="">— pilih group —</option>
+              <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }} ({{ g.id }})</option>
+            </select>
+            <a-button :loading="loadingGroups" @click="ambilGroup">Ambil Group</a-button>
+          </div>
         </label>
         <label class="wa-field">
           <span>Nama header token</span>
@@ -197,7 +237,8 @@ Content-Type: application/json
       </div>
       <pre class="wa-code">{{ contohPayload }}</pre>
       <div class="wa-hint">
-        Sesuaikan field/header dengan dokumentasi GoWA Anda. Token hanya disimpan di browser.
+        Untuk group, pilih **Group WhatsApp** lalu klik **Ambil Group** — nomor tujuan akan diisi JID group
+        (berakhir `@g.us`). Token hanya disimpan di browser.
       </div>
     </a-modal>
   </Page>
@@ -229,6 +270,8 @@ Content-Type: application/json
 .wa-input { height: 32px; padding: 4px 9px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 12px; outline: none; }
 .wa-input:focus { border-color: hsl(var(--primary)); }
 .wa-check { width: 16px; height: 16px; accent-color: hsl(var(--primary)); }
+.wa-group-row { display: flex; gap: 8px; }
+.wa-group-row select { flex: 1; }
 .wa-code { margin: 12px 0 0; padding: 10px; border-radius: 6px; background: hsl(var(--muted)); font-size: 11px; white-space: pre-wrap; }
 .wa-hint { font-size: 11px; color: hsl(var(--muted-foreground)); margin-top: 6px; }
 </style>

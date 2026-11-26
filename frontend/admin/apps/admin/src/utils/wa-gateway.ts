@@ -9,6 +9,7 @@ export interface WaGatewayConfig {
   endpoint: string;
   token: string;
   phone: string;
+  targetType: 'personal' | 'group';
   authType: 'basic' | 'bearer';
   deviceId: string;
   tokenHeader: string;
@@ -28,6 +29,7 @@ export function newWaGateway(index = 1): WaGatewayConfig {
     endpoint: 'https://wa.fcl-whs.web.id/send/message',
     token: '',
     phone: '',
+    targetType: 'personal',
     // GOWA memakai HTTP Basic Auth (APP_BASIC_AUTH) + header X-Device-Id.
     authType: 'basic',
     deviceId: '',
@@ -61,14 +63,7 @@ export function saveWaGateways(list: WaGatewayConfig[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
 
-async function sendToGateway(config: WaGatewayConfig, message: string): Promise<void> {
-  if (!config.enabled || !config.endpoint.trim() || !config.token.trim() || !config.phone.trim()) {
-    return;
-  }
-  const body: Record<string, string> = {
-    [config.phoneField.trim() || 'to']: config.phone.trim(),
-    [config.messageField.trim() || 'message']: message,
-  };
+function buildHeaders(config: WaGatewayConfig): Record<string, string> {
   const authHeader = config.tokenHeader.trim() || 'Authorization';
   const authValue =
     config.authType === 'basic'
@@ -81,6 +76,36 @@ async function sendToGateway(config: WaGatewayConfig, message: string): Promise<
   if (config.deviceId.trim()) {
     headers['X-Device-Id'] = config.deviceId.trim();
   }
+  return headers;
+}
+
+/** Ambil daftar group WhatsApp dari GOWA (/user/my/groups). */
+export async function fetchWaGroups(
+  config: WaGatewayConfig,
+): Promise<Array<{ id: string; name: string }>> {
+  const base = config.endpoint.trim().replace(/\/send\/message.*$/, '').replace(/\/+$/, '');
+  const url = `${base}/user/my/groups`;
+  const res = await fetch(url, { headers: buildHeaders(config) });
+  const out = await res.json().catch(() => null);
+  if (!res.ok || Number(out?.status) >= 400) {
+    throw new Error(out?.message || out?.code || `HTTP ${res.status}`);
+  }
+  const rows = out?.results?.data ?? out?.results ?? [];
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((g: any) => ({ id: String(g.JID ?? g.jid ?? ''), name: String(g.Name ?? g.name ?? '') }))
+    .filter((g: { id: string }) => g.id.endsWith('@g.us'));
+}
+
+async function sendToGateway(config: WaGatewayConfig, message: string): Promise<void> {
+  if (!config.enabled || !config.endpoint.trim() || !config.token.trim() || !config.phone.trim()) {
+    return;
+  }
+  const body: Record<string, string> = {
+    [config.phoneField.trim() || 'to']: config.phone.trim(),
+    [config.messageField.trim() || 'message']: message,
+  };
+  const headers = buildHeaders(config);
 
   const res = await fetch(config.endpoint.trim(), {
     method: 'POST',
