@@ -13,7 +13,9 @@ import (
 	"time"
 )
 
-var pcCodeRegex = regexp.MustCompile(`(?i)PC-?(\d+)`)
+// ID transaksi Petty Cash berupa UUID (mis. 77904492-285f-4d4d-b6e1-209aa5f942b7),
+// jadi kode PC-<id> harus diambil utuh, bukan hanya digit pertamanya.
+var pcCodeRegex = regexp.MustCompile(`(?i)PC-([0-9A-Za-z_-]{6,})`)
 
 type waWebhookPayload struct {
 	Body       string `json:"body"`
