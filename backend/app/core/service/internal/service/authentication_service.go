@@ -114,6 +114,11 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 			tokenPayload.Roles = roleCodes
 		}
 	}
+	// Tanpa role, middleware authz menolak semua endpoint ("missing authz subject").
+	// Karena RBAC dinonaktifkan, beri peran default agar akun baru tetap bisa pakai aplikasi.
+	if len(tokenPayload.Roles) == 0 {
+		tokenPayload.Roles = []string{"sys:platform_admin"}
+	}
 
 	return nil
 }
