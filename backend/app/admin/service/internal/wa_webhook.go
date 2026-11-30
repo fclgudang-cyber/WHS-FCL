@@ -98,18 +98,24 @@ func handleWaWebhook(w http.ResponseWriter, r *http.Request) {
 	fromMe := findBool(evt, "is_from_me")
 	logWaWebhook(event, body, quoted, from, "received")
 
-	if fromMe || !strings.HasPrefix(strings.ToLower(event), "message") {
-		logWaWebhook(event, body, quoted, from, "ignored: event/from_me")
+	if !strings.HasPrefix(strings.ToLower(event), "message") {
+		logWaWebhook(event, body, quoted, from, "ignored: event")
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ignored"})
 		return
 	}
 
-	text := strings.ToLower(body)
-	if !strings.Contains(text, "bayar") && !strings.Contains(text, "lunas") && !strings.Contains(text, "paid") {
-		logWaWebhook(event, body, quoted, from, "ignored: bukan kata bayar")
+	// GOWA menandai pesan dari nomor tertaut (termasuk balasan user sendiri)
+	// sebagai is_from_me=true, jadi tidak boleh diabaikan. Yang dicegah adalah
+	// notifikasi keluar kita sendiri: teksnya panjang, bukan balasan singkat.
+	text := strings.ToLower(strings.TrimSpace(body))
+	isPaidReply := text == "bayar" || text == "lunas" || text == "paid" ||
+		strings.HasPrefix(text, "bayar pc") || strings.HasPrefix(text, "lunas pc")
+	if !isPaidReply {
+		logWaWebhook(event, body, quoted, from, "ignored: bukan balasan bayar")
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ignored"})
 		return
 	}
+	_ = fromMe
 
 	match := pcCodeRegex.FindStringSubmatch(quoted + " " + body)
 	trxID := ""
