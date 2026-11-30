@@ -721,12 +721,30 @@ function downloadTemplate() {
 
 function exportOrders() {
   const rows: string[][] = [[
-    'No.Order', 'Tanggal', 'Kategori', 'Pelanggan', 'Alamat', 'No.Resi', 'Status', 'Item', 'Keterangan',
+    'No.Order', 'Tanggal', 'Kategori', 'Pelanggan', 'Alamat', 'No.Resi', 'Status', 'Keterangan',
+    'SKU', 'Nama Barang', 'Batch', 'Exp Date', 'Lokasi', 'Qty', 'Satuan',
   ]];
-  filteredOrders.value.forEach((o) => rows.push([
-    o.noOrder ?? '', o.tanggal ?? '', o.kategori ?? '', o.pelanggan ?? '', o.alamat ?? '',
-    o.noResi ?? '', o.status ?? '', String(itemCount(o)), o.keterangan ?? '',
-  ]));
+  filteredOrders.value.forEach((o) => {
+    const info = [
+      o.noOrder ?? '', o.tanggal ?? '', o.kategori ?? '', o.pelanggan ?? '', o.alamat ?? '',
+      o.noResi ?? '', o.status ?? '', o.keterangan ?? '',
+    ];
+    const details = detailsOf(o);
+    if (!details.length) {
+      rows.push([...info, '', '', '', '', '', '', '']);
+      return;
+    }
+    details.forEach((d) => rows.push([
+      ...info,
+      d.sku ?? '',
+      d.nama ?? '',
+      d.batch ?? '',
+      String(d.expDate ?? '').slice(0, 10),
+      d.lokasi ?? '',
+      String(num(d.qty)),
+      d.satuan ?? '',
+    ]));
+  });
   downloadCsv(`order-${activeTab.value.toLowerCase()}.csv`, rows);
 }
 
