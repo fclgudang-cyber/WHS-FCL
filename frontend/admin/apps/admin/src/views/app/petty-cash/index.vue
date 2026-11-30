@@ -31,6 +31,8 @@ import {
   LucideWallet,
 } from '@vben/icons';
 
+import { useUserStore } from '@vben/stores';
+
 import { Form, Input, Modal, message, notification, Select, Textarea } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
@@ -75,6 +77,12 @@ interface KategoriRow {
 const kategoris = ref<KategoriRow[]>([]);
 const KATEGORI_LAIN = '__LAINNYA__';
 const router = useRouter();
+
+const userStore = useUserStore();
+const namaAkun = () => {
+  const u: any = userStore.userInfo ?? {};
+  return String(u.realname || u.nama || u.nickname || u.username || '').trim();
+};
 
 const loading = ref(true);
 
@@ -433,6 +441,8 @@ async function saveTrx() {
     periodId: trxForm.value.periodId,
     buktiUrl: trxForm.value.buktiUrl,
   };
+  // Kolom BY memakai nama akun yang membuat transaksi.
+  if (!trxEditing.value) payload.createdBy = namaAkun();
   try {
     if (trxEditing.value) {
       await fclPatch('pettycash', trxEditing.value.id, payload);
