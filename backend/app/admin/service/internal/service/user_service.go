@@ -2,14 +2,12 @@ package service
 
 import (
 	"context"
-	"fmt"
 
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/go-kratos/kratos/v2/log"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
-	"github.com/tx7do/go-utils/sliceutil"
 	"github.com/tx7do/go-utils/trans"
 	"github.com/tx7do/kratos-bootstrap/bootstrap"
 
@@ -103,52 +101,9 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 		return nil, err
 	}
 
-	var roleIds []uint32
-	if len(req.Data.GetRoleIds()) > 0 {
-		roleIds = req.Data.GetRoleIds()
-	}
-	if req.Data.RoleId != nil && *req.Data.RoleId > 0 {
-		roleIds = append(roleIds, *req.Data.RoleId)
-	}
-	roleIds = sliceutil.Unique(roleIds)
-	if len(roleIds) == 0 {
-		s.log.Errorf("role_ids is required")
-		return nil, identityV1.ErrorBadRequest("role_ids is required")
-	}
-
-	var queryString string
-	if operator.GetTenantId() > 0 || req.Data.GetTenantId() > 0 {
-		queryString = fmt.Sprintf(`{"id__in": "[%s]", "type": "TENANT", "tenant_id": %d}`,
-			utils.NumberSliceToString(roleIds),
-			req.Data.GetTenantId(),
-		)
-	} else {
-		queryString = fmt.Sprintf(`{"id__in": "[%s]", "type": "SYSTEM"}`,
-			utils.NumberSliceToString(roleIds),
-		)
-	}
-	roles, err := s.roleServiceClient.List(ctx, &paginationV1.PagingRequest{
-		NoPaging: trans.Ptr(true),
-		FilteringType: &paginationV1.PagingRequest_Query{
-			Query: queryString,
-		},
-	})
-	if err != nil {
-		s.log.Errorf("query roles err: %v", err)
-		return nil, err
-	}
-
-	if len(roles.Items) != len(roleIds) {
-		s.log.Errorf("some roles not found, requested role ids: %v", roleIds)
-		return nil, identityV1.ErrorBadRequest("some roles not found")
-	}
-	if len(roles.Items) == 0 {
-		s.log.Errorf("at least one role is required")
-		return nil, identityV1.ErrorBadRequest("at least one role is required")
-	}
-
+	// RBAC dinonaktifkan: akun boleh dibuat tanpa role.
 	req.Data.RoleId = nil
-	req.Data.RoleIds = roleIds
+	req.Data.RoleIds = nil
 
 	return s.userServiceClient.Create(ctx, req)
 }
@@ -216,63 +171,7 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		}
 	}
 
-	var roleIds []uint32
-	if len(req.Data.GetRoleIds()) > 0 {
-		roleIds = req.Data.GetRoleIds()
-	}
-	if req.Data.RoleId != nil && *req.Data.RoleId > 0 {
-		roleIds = append(roleIds, *req.Data.RoleId)
-	}
-	roleIds = sliceutil.Unique(roleIds)
-	if len(roleIds) == 0 {
-		s.log.Errorf("role_ids is required")
-		return nil, adminV1.ErrorBadRequest("role_ids is required")
-	}
-
-	var queryString string
-	if operator.GetTenantId() > 0 || req.Data.GetTenantId() > 0 {
-		queryString = fmt.Sprintf(`{"id__in": "[%s]", "type": "TENANT", "tenant_id": %d}`,
-			utils.NumberSliceToString(roleIds),
-			req.Data.GetTenantId(),
-		)
-	} else {
-		queryString = fmt.Sprintf(`{"id__in": "[%s]", "type": "SYSTEM"}`,
-			utils.NumberSliceToString(roleIds),
-		)
-	}
-	roles, err := s.roleServiceClient.List(ctx, &paginationV1.PagingRequest{
-		NoPaging: trans.Ptr(true),
-		FilteringType: &paginationV1.PagingRequest_Query{
-			Query: queryString,
-		},
-	})
-	if err != nil {
-		s.log.Errorf("query roles err: %v", err)
-		return nil, err
-	}
-
-	if len(roles.Items) != len(roleIds) {
-		s.log.Errorf("some roles not found, requested role ids: %v", roleIds)
-		return nil, adminV1.ErrorBadRequest("some roles not found")
-	}
-	if len(roles.Items) == 0 {
-		s.log.Errorf("at least one role is required")
-		return nil, adminV1.ErrorBadRequest("at least one role is required")
-	}
-
-	if len(roleIds) > 0 {
-		if _, err = s.roleServiceClient.AssignRolesToUser(ctx, &permissionV1.AssignRolesToUserRequest{
-			UserId:     req.Data.GetId(),
-			TenantId:   req.Data.GetTenantId(),
-			RoleIds:    roleIds,
-			OperatorId: req.Data.GetUpdatedBy(),
-			Reason:     "Update user information and assign roles",
-		}); err != nil {
-			s.log.Errorf("assign roles to user err: %v", err)
-			return nil, err
-		}
-	}
-
+	// RBAC dinonaktifkan: update user tidak mengubah/mewajibkan role.
 	return s.userServiceClient.Update(ctx, req)
 }
 
