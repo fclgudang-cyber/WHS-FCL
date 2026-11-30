@@ -13,31 +13,60 @@ import (
 	"time"
 )
 
-// ID transaksi Petty Cash berupa UUID (mis. 77904492-285f-4d4d-b6e1-209aa5f942b7),
-// jadi kode PC-<id> harus diambil utuh, bukan hanya digit pertamanya.
+// ID transaksi Petty Cash berupa UUID, jadi kode PC-<id> diambil utuh.
 var pcCodeRegex = regexp.MustCompile(`(?i)PC-([0-9A-Za-z_-]{6,})`)
-
-type waWebhookPayload struct {
-	Body       string `json:"body"`
-	Text       string `json:"text"`
-	QuotedBody string `json:"quoted_body"`
-	From       string `json:"from"`
-	FromName   string `json:"from_name"`
-	ID         string `json:"id"`
-	IsFromMe   bool   `json:"is_from_me"`
-}
-
-type waWebhookEvent struct {
-	Event    string           `json:"event"`
-	DeviceID string           `json:"device_id"`
-	Payload  waWebhookPayload `json:"payload"`
-}
 
 func logWaWebhook(event, body, quoted, from, note string) {
 	_, _ = db.Exec(
 		`insert into wa_webhook_log (event, body, quoted_body, "from", note, "createdAt") values ($1,$2,$3,$4,$5,$6)`,
 		event, body, quoted, from, note, time.Now().Format(time.RFC3339),
 	)
+}
+
+// findString mencari key secara rekursif karena GoWA bisa membungkus payload
+// di level berbeda tergantung versi/event.
+func findString(v any, keys ...string) string {
+	switch x := v.(type) {
+	case map[string]any:
+		for _, key := range keys {
+			if s, ok := x[key].(string); ok && strings.TrimSpace(s) != "" {
+				return strings.TrimSpace(s)
+			}
+		}
+		for _, child := range x {
+			if s := findString(child, keys...); s != "" {
+				return s
+			}
+		}
+	case []any:
+		for _, child := range x {
+			if s := findString(child, keys...); s != "" {
+				return s
+			}
+		}
+	}
+	return ""
+}
+
+func findBool(v any, key string) bool {
+	switch x := v.(type) {
+	case map[string]any:
+		if b, ok := x[key].(bool); ok {
+			return b
+		}
+		for _, child := range x {
+			if findBool(child, key) {
+				return true
+			}
+		}
+	case []any:
+		for _, child := range x {
+			if findBool(child, key) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func handleWaWebhook(w http.ResponseWriter, r *http.Request) {
@@ -56,68 +85,67 @@ func handleWaWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var evt waWebhookEvent
+	var evt map[string]any
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&evt); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "message": "invalid payload: " + err.Error()})
 		return
 	}
 
-	body := strings.TrimSpace(evt.Payload.Body)
-	if body == "" {
-		body = strings.TrimSpace(evt.Payload.Text)
-	}
-	logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "received")
+	event := findString(evt, "event")
+	body := findString(evt, "body", "text", "message")
+	quoted := findString(evt, "quoted_body", "quotedMessage", "quoted")
+	from := findString(evt, "from", "from_name", "sender")
+	fromMe := findBool(evt, "is_from_me")
+	logWaWebhook(event, body, quoted, from, "received")
 
-	if evt.Payload.IsFromMe || !strings.HasPrefix(strings.ToLower(evt.Event), "message") {
-		logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "ignored: event/from_me")
+	if fromMe || !strings.HasPrefix(strings.ToLower(event), "message") {
+		logWaWebhook(event, body, quoted, from, "ignored: event/from_me")
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ignored"})
 		return
 	}
 
 	text := strings.ToLower(body)
 	if !strings.Contains(text, "bayar") && !strings.Contains(text, "lunas") && !strings.Contains(text, "paid") {
-		logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "ignored: bukan kata bayar")
+		logWaWebhook(event, body, quoted, from, "ignored: bukan kata bayar")
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "ignored"})
 		return
 	}
 
-	// Kode bisa berasal dari balasan (quoted_body) atau ditulis langsung: Bayar PC-123.
-	match := pcCodeRegex.FindStringSubmatch(evt.Payload.QuotedBody + " " + body)
+	match := pcCodeRegex.FindStringSubmatch(quoted + " " + body)
 	trxID := ""
 	if len(match) >= 2 {
 		trxID = match[1]
 	} else {
-		// Fallback: kalau hanya ada satu transaksi belum lunas, tandai itu.
 		rows, err := queryAll(`select id::text as id from pettycash where coalesce("statusBayar",'') <> 'Lunas' order by "createdAt" desc limit 2`)
 		if err == nil && len(rows) == 1 {
 			trxID = String(rows[0]["id"])
 		}
 	}
 	if trxID == "" {
-		logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "kode tidak ditemukan / >1 transaksi pending")
+		logWaWebhook(event, body, quoted, from, "kode tidak ditemukan / >1 transaksi pending")
 		writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "kode transaksi tidak ditemukan"})
 		return
 	}
 
 	res, err := db.Exec(`update pettycash set "statusBayar" = $1 where id::text = $2`, "Lunas", trxID)
 	if err != nil {
-		logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "error: "+err.Error())
+		logWaWebhook(event, body, quoted, from, "error: "+err.Error())
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "message": err.Error()})
 		return
 	}
 	affected, _ := res.RowsAffected()
 	if affected == 0 {
-		logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "transaksi tidak ditemukan: "+trxID)
+		logWaWebhook(event, body, quoted, from, "transaksi tidak ditemukan: "+trxID)
 		writeJSON(w, http.StatusOK, map[string]any{"success": false, "message": "transaksi PC-" + trxID + " tidak ditemukan"})
 		return
 	}
 
-	logWaWebhook(evt.Event, body, evt.Payload.QuotedBody, evt.Payload.From, "LUNAS: "+trxID)
+	logWaWebhook(event, body, quoted, from, "LUNAS: "+trxID)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"success": true,
 		"message": "PC-" + trxID + " ditandai Lunas",
 		"id":      trxID,
-		"from":    evt.Payload.From,
+		"from":    from,
 	})
 }
 

@@ -5,6 +5,7 @@ package fcl
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -116,6 +117,15 @@ func Init(dsn string) error {
 	}
 	if err := ensureFclTable("wa_webhook_log"); err != nil {
 		return err
+	}
+	// Kolom tabel log webhook dibuat eksplisit karena penulisannya dilakukan
+	// langsung lewat db.Exec (bukan prepareRow yang menambah kolom otomatis).
+	for _, col := range []string{"event", "body", "quoted_body", "note", "from"} {
+		if _, err := db.Exec(fmt.Sprintf(
+			`alter table wa_webhook_log add column if not exists %s text`, quoteIdent(col),
+		)); err != nil {
+			return err
+		}
 	}
 	return nil
 }
