@@ -148,6 +148,10 @@ const [BaseForm, baseFormApi] = useVbenForm({
         showSearch: true,
         filterOption: (input: string, option: any) =>
           String(option?.label ?? '').toLowerCase().includes(input.toLowerCase()),
+        // Saat buat akun baru, nickname mengikuti nama karyawan yang dipilih.
+        onChange: (value: string) => {
+          if (data.value?.create && value) baseFormApi.setValues({ nickname: value });
+        },
       },
     },
     {
