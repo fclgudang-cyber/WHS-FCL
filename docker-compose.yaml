@@ -20,8 +20,8 @@ services:
     environment:
       # Pakai port >=1024 agar tidak bergantung capability CAP_NET_BIND_SERVICE.
       PGADMIN_LISTEN_PORT: "8080"
-      PGADMIN_DEFAULT_EMAIL: "admin@example.com"
-      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_PASSWORD:-*Abcd123456}"
+      PGADMIN_DEFAULT_EMAIL: "admin@admin.com"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_PASSWORD:-admin123}"
       PGADMIN_DISABLE_POSTFIX: "1"
       PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
       PGADMIN_AUTO_SERVER: postgres
