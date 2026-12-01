@@ -10,7 +10,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { Page } from '@vben/common-ui';
 import { LucideDownload, LucidePlus, LucideRefreshCw } from '@vben/icons';
 
-import { Modal, message, notification } from 'ant-design-vue';
+import { Modal, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
@@ -40,9 +40,7 @@ const loading = ref(true);
 const rows = ref<RosterRow[]>([]);
 const karyawanList = ref<KaryawanRow[]>([]);
 const syncing = ref(false);
-const addOpen = ref(false);
 const settingsOpen = ref(false);
-const newRow = ref({ Nama: '', Jabatan: '', Divisi: '' });
 const importInput = ref<HTMLInputElement | null>(null);
 
 const SHIFTS = ['', 'PAGI', 'MALAM', 'SETENGAH HARI', 'SPLIT', 'SD', 'STD', 'IJIN', 'CUTI', 'SAKIT', 'ALFA', 'OFF', 'LIBUR'];
@@ -122,16 +120,6 @@ const DAY_NAMES = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
 function dayLabel(d: number): string {
   return DAY_NAMES[dayjs(`${month.value}-${String(d).padStart(2, '0')}`).day()];
 }
-
-const karyawanOptions = computed(() => [...new Set(karyawanList.value
-  .map((k) => String(k.nama ?? '').trim())
-  .filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')));
-
-watch(() => newRow.value.Nama, (nama) => {
-  const k = karyawanMap().get(String(nama ?? '').trim().toLowerCase());
-  newRow.value.Jabatan = k ? String(k.jabatan ?? '') : '';
-  newRow.value.Divisi = k ? String(k.divisi ?? '') : '';
-});
 
 const divisiOptions = computed(() =>
   [...new Set([
@@ -244,20 +232,6 @@ async function updateCell(row: RosterRow, day: number, value: string) {
   } catch (err: any) {
     notification.error({ message: 'Gagal simpan', description: err?.message || String(err) });
   }
-}
-
-async function addRow() {
-  if (!newRow.value.Nama.trim()) { message.warning('Nama wajib diisi'); return; }
-  await fclInsert('jadwalroster', [{
-    Bulan: month.value,
-    Nama: newRow.value.Nama.trim(),
-    Jabatan: newRow.value.Jabatan.trim(),
-    Divisi: newRow.value.Divisi.trim(),
-  }]);
-  notification.success({ message: 'Roster', description: 'Karyawan ditambahkan' });
-  addOpen.value = false;
-  newRow.value = { Nama: '', Jabatan: '', Divisi: '' };
-  await load(true);
 }
 
 function removeRow(row: RosterRow) {
@@ -414,22 +388,7 @@ onMounted(() => load());
           </tbody>
         </table>
       </div>
-      <button class="js-btn js-btn-primary js-add" @click="addOpen = true"><LucidePlus :size="13" /> Tambah Karyawan</button>
     </div>
-
-    <!-- ── Modal tambah baris ── -->
-    <a-modal v-model:open="addOpen" title="Tambah Karyawan ke Roster" ok-text="Tambah" cancel-text="Batal" width="460px" @ok="addRow">
-      <div class="js-form">
-        <div class="js-field"><label>Nama Karyawan *</label>
-          <select v-model="newRow.Nama" class="js-input">
-            <option value="">Pilih karyawan...</option>
-            <option v-for="k in karyawanOptions" :key="k" :value="k">{{ k }}</option>
-          </select>
-        </div>
-        <div class="js-field"><label>Jabatan (dari data Karyawan)</label><input v-model="newRow.Jabatan" class="js-input" readonly /></div>
-        <div class="js-field"><label>Divisi (dari data Karyawan)</label><input v-model="newRow.Divisi" class="js-input" readonly /></div>
-      </div>
-    </a-modal>
 
     <!-- ── Modal setelan jam ── -->
     <a-modal v-model:open="settingsOpen" title="Setelan Jam & Shift" ok-text="Tutup" :footer="null" cancel-text="Batal" width="820px" @ok="settingsOpen = false">
