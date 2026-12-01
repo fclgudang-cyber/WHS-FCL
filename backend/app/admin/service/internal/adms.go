@@ -4,6 +4,7 @@
 package fcl
 
 import (
+	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -53,6 +54,52 @@ func handleADMS(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	registerADMSDevice(sn, clientIP(r))
+
+	// ADMS ATTLOG: satu baris = "userID<TAB>YYYY-MM-DD HH:MM:SS<TAB>verify<TAB>inOut".
+	if r.Method == http.MethodPost || r.Method == http.MethodPut {
+		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+		if err == nil {
+			records := parseADMSAttlog(string(body))
+			if len(records) > 0 {
+				ingestFingerprintRecords(records)
+			}
+		}
+	}
+
 	w.Header().Set("Content-Type", "text/plain")
 	_, _ = w.Write([]byte("OK\n"))
+}
+
+func parseADMSAttlog(body string) []map[string]any {
+	out := []map[string]any{}
+	for _, line := range strings.Split(body, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		parts := strings.Fields(line)
+		if len(parts) < 2 {
+			continue
+		}
+		ts := strings.ReplaceAll(parts[1], "T", " ")
+		if len(ts) < 16 {
+			continue
+		}
+		tanggal := ts[:10]
+		jam := ts[11:19]
+		tipe := "IN"
+		if len(parts) >= 4 {
+			if strings.TrimSpace(parts[3]) == "1" {
+				tipe = "OUT"
+			}
+		}
+		out = append(out, map[string]any{
+			"fingerprintId": parts[0],
+			"karyawanId":    parts[0],
+			"tanggal":       tanggal,
+			"jam":           jam,
+			"tipe":          tipe,
+		})
+	}
+	return out
 }

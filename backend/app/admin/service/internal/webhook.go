@@ -85,24 +85,13 @@ func normalizeFingerprintRecords(body any) []map[string]any {
 	return out
 }
 
-func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"success": false, "message": "method not allowed"})
-		return
-	}
-	var body any
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "message": "JSON tidak valid"})
-		return
-	}
-
-	records := normalizeFingerprintRecords(body)
+// ingestFingerprintRecords menyimpan data absensi fingerprint ke absensikaryawan.
+// Dipakai oleh JSON webhook maupun ADMS ATTLOG.
+func ingestFingerprintRecords(records []map[string]any) (int, int) {
 	if len(records) == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "message": "Tidak ada data fingerprint yang diterima"})
-		return
+		return 0, 0
 	}
 
-	// Master karyawan: index by id, fingerprintId, dan nama
 	type master struct {
 		id, nama, divisi, jabatan, fp string
 	}
@@ -126,7 +115,6 @@ func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Dedupe terhadap data absen yang sudah ada
 	seen := map[string]bool{}
 	if rows, err := queryAll(`select tanggal, "fingerprintId", jam, tipe from absensikaryawan`); err == nil {
 		for _, row := range rows {
@@ -154,19 +142,10 @@ func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 		jam := first(rec, "jam", "time")
 		tipe := strings.ToUpper(first(rec, "tipe", "inout", "direction", "status"))
-		if tipe == "" {
+		if tipe == "" || tipe == "0" || tipe == "CHECKIN" || tipe == "MASUK" {
 			tipe = "IN"
 		}
-		if tipe == "0" {
-			tipe = "IN"
-		}
-		if tipe == "1" {
-			tipe = "OUT"
-		}
-		if tipe == "CHECKIN" || tipe == "MASUK" {
-			tipe = "IN"
-		}
-		if tipe == "CHECKOUT" || tipe == "PULANG" || tipe == "KELUAR" {
+		if tipe == "1" || tipe == "CHECKOUT" || tipe == "PULANG" || tipe == "KELUAR" {
 			tipe = "OUT"
 		}
 
@@ -177,7 +156,6 @@ func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 		seen[key] = true
 
-		// Cari master by id → fingerprint → nama → karyawanId dari payload
 		var m master
 		if found, ok := masterByKey["id:"+strings.ToLower(karID)]; ok {
 			m = found
@@ -189,28 +167,11 @@ func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
 		if m.id != "" {
 			karID = m.id
 		}
-		nama := m.nama
-		if nama == "" {
-			nama = first(rec, "nama", "name")
-		}
-		if nama == "" {
-			nama = "FP-" + rawFp
-		}
-		divisi := m.divisi
-		if divisi == "" {
-			divisi = first(rec, "divisi", "department")
-		}
-		if divisi == "" {
-			divisi = "Tidak Diketahui"
-		}
-		jabatan := m.jabatan
-		if jabatan == "" {
-			jabatan = first(rec, "jabatan", "position")
-		}
-		fpID := rawFp
-		if fpID == "" {
-			fpID = m.fp
-		}
+		nama := firstOf(m.nama, first(rec, "nama", "name"), "FP-"+rawFp)
+		divisi := firstOf(m.divisi, first(rec, "divisi", "department"), "Tidak Diketahui")
+		jabatan := firstOf(m.jabatan, first(rec, "jabatan", "position"), "")
+		fpID := firstOf(rawFp, m.fp)
+
 		status := "Hadir"
 		if tipe == "IN" && jam > "08:15:00" {
 			status = "Terlambat"
@@ -230,7 +191,31 @@ func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 		added++
 	}
+	return added, skipped
+}
 
+func firstOf(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}
+
+func handleFingerprintWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"success": false, "message": "method not allowed"})
+		return
+	}
+	var body any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "message": "JSON tidak valid"})
+		return
+	}
+
+	records := normalizeFingerprintRecords(body)
+	added, skipped := ingestFingerprintRecords(records)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"success": true, "added": added, "skipped": skipped, "total": len(records),
 	})
