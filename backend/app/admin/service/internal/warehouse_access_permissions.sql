@@ -224,7 +224,6 @@ begin
     ('/warehouse/dashboard', 'app/dashboard/index.vue'),
     ('/warehouse/inventory/stock', 'app/stock/index.vue'),
     ('/warehouse/inventory/stockOpname', 'app/stock-opname/index.vue'),
-    ('/warehouse/inventory/warehouse3d', 'app/warehouse-3d/index.vue'),
     ('/warehouse/inventory/inbound', 'app/inbound/index.vue'),
     ('/warehouse/inventory/retur', 'app/retur/index.vue'),
     ('/warehouse/inventory/order', 'app/order/index.vue'),
@@ -270,7 +269,6 @@ begin
   from (values
     ('Stock Barang', '/warehouse/inventory/stock', g_inventory, 'app/stock/index.vue', '{"title":"Stock Barang","icon":"lucide:package","order":1}'),
     ('Stock Opname', '/warehouse/inventory/stockOpname', g_inventory, 'app/stock-opname/index.vue', '{"title":"Stock Opname","icon":"lucide:clipboard-check","order":2}'),
-    ('Warehouse 3D', '/warehouse/inventory/warehouse3d', g_inventory, 'app/warehouse-3d/index.vue', '{"title":"Warehouse 3D","icon":"lucide:box","order":3}'),
     ('Inbound', '/warehouse/inventory/inbound', g_inventory, 'app/inbound/index.vue', '{"title":"Inbound","icon":"lucide:package-plus","order":4}'),
     ('Retur', '/warehouse/inventory/retur', g_inventory, 'app/retur/index.vue', '{"title":"Retur","icon":"lucide:undo-2","order":6}'),
     ('Order', '/warehouse/inventory/order', g_inventory, 'app/order/index.vue', '{"title":"Order","icon":"lucide:shopping-cart","order":7}'),

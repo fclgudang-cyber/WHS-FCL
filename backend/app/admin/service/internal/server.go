@@ -45,8 +45,6 @@ func router(w http.ResponseWriter, r *http.Request) {
 		handleFileDownload(w, r)
 	case p == "/iclock/cdata":
 		handleADMS(w, r)
-	case strings.HasPrefix(p, "/api/warehouse3d/"):
-		handleWarehouse3D(w, r)
 	case strings.HasPrefix(p, "/api/tables/"):
 		table := tableName(r)
 		switch r.Method {
@@ -110,7 +108,6 @@ func Init(dsn string) error {
 	if err := openDB(dsn); err != nil {
 		return err
 	}
-	h3dApplySchema()
 	// WhatsApp Gateway disimpan di DB agar semua user/browser memakai konfigurasi yang sama.
 	if err := ensureFclTable("wa_gateway"); err != nil {
 		return err

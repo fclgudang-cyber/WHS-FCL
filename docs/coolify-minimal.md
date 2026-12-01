@@ -105,7 +105,6 @@ nginx di dalam `website` sudah mem-proxy semua path yang dibutuhkan, jadi **tida
 - `/admin/*` → admin-service REST (`127.0.0.1:6900`)
 - `/events` → SSE notifikasi (`127.0.0.1:6901`)
 - `/api/*` → FCL API (`127.0.0.1:6905`)
-- `/api/warehouse3d/activity/stream` → SSE Warehouse 3D
 - `/iclock/`, `/fp` → webhook fingerprint (port 80 internal)
 - `/oss/` → MinIO (opsional, untuk upload/download file dari browser)
 

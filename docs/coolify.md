@@ -126,7 +126,6 @@ dengan request axios (`Authorization: Bearer <token>`), dan backend FCL di
 
 - Endpoint mesin (`/iclock/cdata`, `/fp`, `/api/fingerprint-webhook`,
   `/api/fingerprint-check`, `/api/health`) tetap tanpa token.
-- SSE Warehouse 3D mengirim token lewat query `access_token` karena `EventSource`
   tidak bisa mengirim header.
 - Endpoint lama `/api/auth/login` dan `/api/auth/change-password` sudah dihapus.
 - Jika Anda mengganti kunci JWT, set `JWT_SIGNING_KEY` di Environment Coolify

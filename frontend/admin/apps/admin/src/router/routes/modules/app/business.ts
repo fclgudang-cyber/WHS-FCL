@@ -43,12 +43,6 @@ const routes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: 'warehouse3d',
-        name: 'FCLWarehouse3D',
-        component: () => import('#/views/app/warehouse-3d/index.vue'),
-        meta: { icon: 'lucide:box', order: 3, title: 'Warehouse 3D', authority: ['sys:platform_admin', 'sys:tenant_manager'] },
-      },
-      {
         path: 'stock',
         name: 'FCLStock',
         component: () => import('#/views/app/stock/index.vue'),
