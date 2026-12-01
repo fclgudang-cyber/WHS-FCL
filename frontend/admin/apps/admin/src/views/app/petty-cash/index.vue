@@ -1631,11 +1631,25 @@ onMounted(loadAll);
 .wh-pc-tab-active { background: hsl(var(--primary) / 0.12); border-color: hsl(var(--primary) / 0.4); color: hsl(var(--primary)); }
 
 /* ── Kartu periode ── */
-.wh-pc-period-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.wh-pc-period-list {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 10px;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.wh-pc-period-list::-webkit-scrollbar { height: 8px; }
+.wh-pc-period-list::-webkit-scrollbar-track { background: transparent; }
+.wh-pc-period-list::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; }
 .wh-pc-period-card {
-  flex: 1 1 230px;
-  min-width: 220px;
-  max-width: 300px;
+  flex: 0 0 230px;
+  min-width: 230px;
+  max-width: 230px;
+  scroll-snap-align: start;
   background: hsl(var(--background));
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
@@ -1787,7 +1801,7 @@ onMounted(loadAll);
 
 @media (max-width: 1100px) {
   .wh-pc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wh-pc-period-card { flex: 1 1 200px; }
+  .wh-pc-period-card { flex: 0 0 210px; min-width: 210px; max-width: 210px; }
 }
 
 .wh-pc-bukti-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
