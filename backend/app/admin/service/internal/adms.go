@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -46,23 +47,26 @@ func handleADMS(w http.ResponseWriter, r *http.Request) {
 	if sn == "" {
 		sn = r.URL.Query().Get("sn")
 	}
+	ip := clientIP(r)
+	body, _ := io.ReadAll(io.LimitReader(r.Body, 4<<20))
 	if sn == "" && (r.Method == http.MethodPost || r.Method == http.MethodPut) {
-		_ = r.ParseForm()
-		sn = r.FormValue("SN")
-		if sn == "" {
-			sn = r.FormValue("sn")
+		if values, err := url.ParseQuery(string(body)); err == nil {
+			sn = values.Get("SN")
+			if sn == "" {
+				sn = values.Get("sn")
+			}
 		}
 	}
-	registerADMSDevice(sn, clientIP(r))
+	// Raw log membantu memastikan apakah mesin benar-benar mengirim data ke server ini.
+	_, _ = db.Exec(`insert into fcl_adms_log (method, query, body, ip, "createdAt") values ($1,$2,$3,$4,$5)`,
+		r.Method, r.URL.RawQuery, string(body), ip, time.Now().Format(time.RFC3339))
+	registerADMSDevice(sn, ip)
 
 	// ADMS ATTLOG: satu baris = "userID<TAB>YYYY-MM-DD HH:MM:SS<TAB>verify<TAB>inOut".
 	if r.Method == http.MethodPost || r.Method == http.MethodPut {
-		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
-		if err == nil {
-			records := parseADMSAttlog(string(body))
-			if len(records) > 0 {
-				ingestFingerprintRecords(records)
-			}
+		records := parseADMSAttlog(string(body))
+		if len(records) > 0 {
+			ingestFingerprintRecords(records)
 		}
 	}
 

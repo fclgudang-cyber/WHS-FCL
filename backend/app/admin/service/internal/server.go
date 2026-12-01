@@ -115,11 +115,21 @@ func Init(dsn string) error {
 	if err := ensureFclTable("wa_webhook_log"); err != nil {
 		return err
 	}
+	if err := ensureFclTable("fcl_adms_log"); err != nil {
+		return err
+	}
 	// Kolom tabel log webhook dibuat eksplisit karena penulisannya dilakukan
 	// langsung lewat db.Exec (bukan prepareRow yang menambah kolom otomatis).
 	for _, col := range []string{"event", "body", "quoted_body", "note", "from"} {
 		if _, err := db.Exec(fmt.Sprintf(
 			`alter table wa_webhook_log add column if not exists %s text`, quoteIdent(col),
+		)); err != nil {
+			return err
+		}
+	}
+	for _, col := range []string{"method", "query", "body", "ip"} {
+		if _, err := db.Exec(fmt.Sprintf(
+			`alter table fcl_adms_log add column if not exists %s text`, quoteIdent(col),
 		)); err != nil {
 			return err
 		}
