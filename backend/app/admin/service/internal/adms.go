@@ -96,6 +96,7 @@ func parseADMSAttlog(body string) []map[string]any {
 		out = append(out, map[string]any{
 			"fingerprintId": parts[0],
 			"karyawanId":    parts[0],
+			"nama":          parts[0],
 			"tanggal":       tanggal,
 			"jam":           jam,
 			"tipe":          tipe,
