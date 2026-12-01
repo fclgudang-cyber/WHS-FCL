@@ -437,7 +437,10 @@ func (r *UserCredentialRepo) FindUserCredential(ctx context.Context, tenantID ui
 			usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(identityType))),
 			usercredential.IdentifierEQ(identifier),
 		).
-		Only(ctx)
+		// Import lama bisa meninggalkan credential yatim dari user yang sudah
+		// dihapus. Pakai credential terbaru, bukan Only() yang error saat ada duplikat.
+		Order(func(s *sql.Selector) { s.OrderBy(sql.Desc(usercredential.FieldID)) }).
+		First(ctx)
 	if err != nil {
 		// constant-time protection: also run a bcrypt check when the user does not exist, to prevent username enumeration via timing attacks
 		r.performDummyVerify(plainCredential)
