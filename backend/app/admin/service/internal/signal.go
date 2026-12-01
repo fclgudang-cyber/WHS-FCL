@@ -18,7 +18,8 @@ type signalResult struct {
 
 func probeHost(ip string) signalResult {
 	result := signalResult{IP: ip}
-	ports := []int{80, 5000, 8080}
+	// Solution X900 / ZKTeco membuka port biometrik 4370; port web tidak selalu aktif.
+	ports := []int{4370, 80, 5000, 8080}
 	for _, port := range ports {
 		start := time.Now()
 		conn, err := net.DialTimeout("tcp", net.JoinHostPort(ip, fmtInt(port)), 1200*time.Millisecond)
