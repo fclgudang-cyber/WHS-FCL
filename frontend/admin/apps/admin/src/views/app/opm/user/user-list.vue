@@ -333,6 +333,10 @@ async function submitImport() {
   importing.value = true;
   let ok = 0;
   const failed: string[] = [];
+  // email & mobile punya index unik di DB. Template lama sering mengisi nilai
+  // yang sama untuk semua baris, jadi duplikat dibuat unik/dikosongkan di sini.
+  const usedEmails = new Set<string>();
+  const usedMobiles = new Set<string>();
   try {
     for (const r of rows) {
       try {
@@ -353,10 +357,22 @@ async function submitImport() {
         const mobile = String(r.mobile ?? '').trim();
         if (realname) data.realname = realname;
         if (nickname) data.nickname = nickname;
-        // Leave optional unique fields absent (null in DB) when blank; sending ""
-        // would collide on the second row via (tenant_id, email/mobile) unique indexes.
-        if (email) data.email = email;
-        if (mobile) data.mobile = mobile;
+        // Email harus unik: kalau kosong/duplikat, generate dari username.
+        const emailKey = email.toLowerCase();
+        if (emailKey && !usedEmails.has(emailKey)) {
+          data.email = email;
+          usedEmails.add(emailKey);
+        } else {
+          const generated = `${data.username}@user.local`;
+          data.email = generated;
+          usedEmails.add(generated.toLowerCase());
+        }
+        // Mobile juga unik: duplikat/kosong dibiarkan NULL.
+        const mobileKey = mobile.replace(/\D/g, '');
+        if (mobileKey && !usedMobiles.has(mobileKey)) {
+          data.mobile = mobile;
+          usedMobiles.add(mobileKey);
+        }
 
         await apiClient.userService.Create({
           data: data as any,
@@ -515,7 +531,8 @@ function handleDetail(row: any) {
       <p>
         Kolom: <b>username</b>, <b>password</b>, <b>realname</b>,
         <b>nickname</b>, <b>email</b>, <b>mobile</b>, <b>status</b> (NORMAL/DISABLED, ON/OFF juga diterima).
-        Username &amp; password wajib. Email &amp; mobile boleh kosong.
+        Username &amp; password wajib. Email &amp; mobile boleh kosong;
+        email duplikat otomatis dibuat unik dari username, mobile duplikat dikosongkan.
       </p>
       <a-button size="small" @click="downloadTemplate">Download Template</a-button>
     </div>
