@@ -106,7 +106,8 @@ func ingestFingerprintRecords(records []map[string]any) (int, int) {
 			if m.id != "" {
 				masterByKey["id:"+strings.ToLower(m.id)] = m
 			}
-			if m.fp != "" {
+			// "0" dipakai sebagai placeholder di data lama, bukan ID fingerprint asli.
+			if m.fp != "" && m.fp != "0" {
 				masterByKey["fp:"+strings.ToLower(m.fp)] = m
 			}
 			if m.nama != "" {
