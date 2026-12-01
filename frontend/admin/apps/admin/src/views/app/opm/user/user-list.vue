@@ -13,6 +13,7 @@ import {
   apiClient,
   fetchListPositions,
   fetchListRoles,
+  fetchListUsers,
   genderToColor,
   genderToName,
   PaginationQuery,
@@ -332,7 +333,19 @@ async function submitImport() {
   }
   importing.value = true;
   let ok = 0;
+  let skipped = 0;
   const failed: string[] = [];
+  // Import ulang aman: username yang sudah ada dilewati.
+  const existingUsernames = new Set<string>();
+  try {
+    const current = await fetchListUsers(new PaginationQuery({ paging: { page: 1, pageSize: 10000 } }));
+    (current.items ?? []).forEach((u: any) => {
+      const name = String(u.username ?? '').trim().toLowerCase();
+      if (name) existingUsernames.add(name);
+    });
+  } catch {
+    /* abaikan kalau gagal memuat daftar user */
+  }
   // email & mobile punya index unik di DB. Template lama sering mengisi nilai
   // yang sama untuk semua baris, jadi duplikat dibuat unik/dikosongkan di sini.
   const usedEmails = new Set<string>();
@@ -340,6 +353,14 @@ async function submitImport() {
   try {
     for (const r of rows) {
       try {
+        const uname = String(r.username).trim();
+        const ukey = uname.toLowerCase();
+        if (existingUsernames.has(ukey)) {
+          skipped++;
+          continue;
+        }
+        existingUsernames.add(ukey);
+
         const statusRaw = String(r.status ?? '').trim().toLowerCase();
         // User status enum is NORMAL/DISABLED. Accept the old ON/OFF template values too.
         const status =
@@ -385,7 +406,7 @@ async function submitImport() {
     }
     notification.success({
       message: 'Import selesai',
-      description: `${ok} akun dibuat, ${failed.length} gagal`,
+      description: `${ok} akun dibuat, ${skipped} dilewati (sudah ada), ${failed.length} gagal`,
     });
     if (failed.length) {
       Modal.warning({ title: `${failed.length} akun gagal`, content: failed.slice(0, 10).join('\n'), width: 480 });
