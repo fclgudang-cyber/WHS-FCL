@@ -37,11 +37,51 @@ interface Absen {
   status?: string;
   keterangan?: string;
 }
+interface ShiftSetting {
+  id: string;
+  namaJadwal?: string;
+  divisi?: string;
+  shiftType?: string;
+  jamMasuk?: string;
+  jamPulang?: string;
+  toleransiMenit?: number;
+}
+interface RosterRow {
+  id: string;
+  Bulan?: string;
+  Nama?: string;
+  Divisi?: string;
+  [key: string]: any;
+}
+
+// Fallback bila Setelan Jam belum diisi di menu Jadwal Shift.
+const DEFAULT_SETTINGS: ShiftSetting[] = [
+  { id: 'default-pagi', namaJadwal: 'Shift Pagi', divisi: '', shiftType: 'Pagi', jamMasuk: '08:00', jamPulang: '17:00', toleransiMenit: 15 },
+  { id: 'default-malam', namaJadwal: 'Shift Malam', divisi: '', shiftType: 'Malam', jamMasuk: '16:00', jamPulang: '00:00', toleransiMenit: 15 },
+];
+
+function toMinutes(v?: string): number {
+  const m = String(v ?? '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+}
+function normShift(v: unknown): string {
+  const s = String(v ?? '').toUpperCase().trim();
+  if (s.includes('MALAM')) return 'MALAM';
+  if (s.includes('PAGI')) return 'PAGI';
+  return '';
+}
+function settingFor(shift: string, divisi: string): ShiftSetting | undefined {
+  const list = shiftSettings.value.length ? shiftSettings.value : DEFAULT_SETTINGS;
+  const byDivisi = list.find((s) => normShift(s.shiftType) === shift && String(s.divisi ?? '').trim() === divisi);
+  return byDivisi ?? list.find((s) => normShift(s.shiftType) === shift && !String(s.divisi ?? '').trim());
+}
 
 const loading = ref(true);
 const syncing = ref(false);
 const karyawan = ref<Karyawan[]>([]);
 const absen = ref<Absen[]>([]);
+const shiftSettings = ref<ShiftSetting[]>([]);
+const roster = ref<RosterRow[]>([]);
 const tanggal = ref(dayjs().format('YYYY-MM-DD'));
 const search = ref('');
 const page = ref(1);
@@ -72,6 +112,28 @@ const displayRows = computed(() => karyawan.value.map((k) => {
   }).sort((a, b) => String(a.jam ?? '').localeCompare(String(b.jam ?? '')));
   const masuk = rows.find((r) => String(r.tipe).toUpperCase() === 'IN');
   const pulang = [...rows].reverse().find((r) => String(r.tipe).toUpperCase() === 'OUT');
+
+  // Shift & jam masuk diambil dari Jadwal Shift → roster → Setelan Jam.
+  const bulan = tanggal.value.slice(0, 7);
+  const hari = Number(tanggal.value.slice(8, 10));
+  const rosterRow = roster.value.find((r) =>
+    String(r.Bulan ?? '').startsWith(bulan) && norm(r.Nama) === norm(k.nama),
+  );
+  const shift = normShift(rosterRow?.[String(hari)]);
+  const setting = settingFor(shift, String(k.divisi ?? ''));
+  const jamMasukSetelan = setting?.jamMasuk ?? '';
+  const jamPulangSetelan = setting?.jamPulang ?? '';
+  const toleransi = Number(setting?.toleransiMenit ?? 0);
+
+  let absenStatus = masuk && pulang ? 'Hadir' : masuk ? 'Belum Pulang' : 'Belum Absen';
+  if (masuk?.jam && jamMasukSetelan) {
+    const aktual = toMinutes(masuk.jam);
+    const setelan = toMinutes(jamMasukSetelan);
+    if (Number.isFinite(aktual) && Number.isFinite(setelan) && aktual > setelan + toleransi) {
+      absenStatus = 'Terlambat';
+    }
+  }
+
   return {
     id: String(k.id),
     nama: k.nama ?? '-',
@@ -79,10 +141,13 @@ const displayRows = computed(() => karyawan.value.map((k) => {
     jabatan: k.jabatan ?? '-',
     fingerprintId: k.fingerprintId ?? '-',
     statusKaryawan: k.status ?? '-',
+    shift,
+    jamMasukSetelan,
+    jamPulangSetelan,
     jamMasuk: masuk?.jam ?? '',
     jamPulang: pulang?.jam ?? '',
     sumber: masuk?.sumber ?? '',
-    absenStatus: masuk && pulang ? 'Hadir' : masuk ? 'Belum Pulang' : 'Belum Absen',
+    absenStatus,
     records: rows,
   };
 }));
@@ -100,12 +165,16 @@ const hadirCount = computed(() => displayRows.value.filter((r) => r.absenStatus 
 async function load(silent = false) {
   if (!silent) loading.value = true;
   try {
-    const [k, a] = await Promise.all([
+    const [k, a, sh, ro] = await Promise.all([
       fclQuery<Karyawan>('karyawan', { select: '*', order: 'nama.asc', limit: 5000 }),
       fclQuery<Absen>('absensikaryawan', { select: '*', order: 'tanggal.desc,jam.desc', limit: 30000 }),
+      fclQuery<ShiftSetting>('jadwalshift', { select: '*', limit: 1000 }),
+      fclQuery<RosterRow>('jadwalroster', { select: '*', limit: 20000 }),
     ]);
     karyawan.value = k;
     absen.value = a;
+    shiftSettings.value = sh || [];
+    roster.value = ro || [];
   } catch (err: any) {
     console.error('[warehouse/absensi]', err);
     notification.error({ message: 'Absensi Karyawan', description: err?.message || 'Gagal memuat data' });
@@ -141,13 +210,20 @@ async function syncNames() {
 }
 
 async function catat(k: Karyawan & Record<string, any>, tipe: 'IN' | 'OUT') {
+  const jam = dayjs().format('HH:mm');
+  const setting = settingFor(String(k.shift ?? ''), String(k.divisi ?? ''));
+  let status = 'Hadir';
+  if (tipe === 'IN' && setting?.jamMasuk) {
+    const toleransi = Number(setting.toleransiMenit ?? 0);
+    if (toMinutes(jam) > toMinutes(setting.jamMasuk) + toleransi) status = 'Terlambat';
+  }
   await fclInsert('absensikaryawan', [{
     karyawanId: String(k.id), nama: k.nama, divisi: k.divisi, jabatan: k.jabatan,
-    fingerprintId: k.fingerprintId ?? '', tanggal: tanggal.value, jam: dayjs().format('HH:mm'),
-    tipe, sumber: 'Manual', status: 'Hadir', keterangan: '',
+    fingerprintId: k.fingerprintId ?? '', tanggal: tanggal.value, jam,
+    tipe, sumber: 'Manual', status, keterangan: '',
     createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   }]);
-  notification.success({ message: 'Absensi', description: `${k.nama} — ${tipe} ${dayjs().format('HH:mm')}` });
+  notification.success({ message: 'Absensi', description: `${k.nama} — ${tipe} ${jam}` });
   await load(true);
 }
 
@@ -165,10 +241,10 @@ function downloadCsv(filename: string, lines: string[][]) {
   const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
 }
 function exportCsv() {
-  const lines = [['Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Fingerprint ID', 'Jam Masuk', 'Jam Pulang', 'Status']];
+  const lines = [['Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Fingerprint ID', 'Shift', 'Jam Masuk', 'Jam Masuk Setelan', 'Jam Pulang', 'Jam Pulang Setelan', 'Status']];
   filtered.value.forEach((r) => lines.push([
-    tanggal.value, r.nama, r.divisi, r.jabatan, r.fingerprintId,
-    r.jamMasuk, r.jamPulang, r.absenStatus,
+    tanggal.value, r.nama, r.divisi, r.jabatan, r.fingerprintId, r.shift,
+    r.jamMasuk, r.jamMasukSetelan, r.jamPulang, r.jamPulangSetelan, r.absenStatus,
   ]));
   downloadCsv(`absensi-${tanggal.value}.csv`, lines);
 }
@@ -192,22 +268,32 @@ onMounted(() => load());
       </div>
       <div class="ab-hint">
         Menampilkan <b>{{ displayRows.length }} karyawan</b> dari data master ·
-        {{ hadirCount }} sudah tercatat absennya pada {{ tanggal }}. Centang otomatis mengikuti perubahan data Karyawan.
+        {{ hadirCount }} sudah tercatat absennya pada {{ tanggal }}. Shift & jam masuk mengikuti Setelan Jam di Jadwal Shift.
       </div>
 
       <div class="ab-table-wrap">
         <table class="ab-table">
-          <thead><tr><th>NAMA</th><th>DIVISI</th><th>JABATAN</th><th>FINGERPRINT ID</th><th>JAM MASUK</th><th>JAM PULANG</th><th>STATUS</th><th>CATATAN ABSEN</th></tr></thead>
+          <thead><tr><th>NAMA</th><th>DIVISI</th><th>JABATAN</th><th>FINGERPRINT ID</th><th>SHIFT</th><th>JAM MASUK</th><th>JAM PULANG</th><th>STATUS</th><th>CATATAN ABSEN</th></tr></thead>
           <tbody>
             <tr v-for="r in (paged as any[])" :key="r.id">
               <td class="ab-name">{{ r.nama }}</td>
               <td><span class="ab-badge">{{ r.divisi }}</span></td>
               <td>{{ r.jabatan }}</td>
               <td><span class="ab-badge ab-fp">{{ r.fingerprintId }}</span></td>
-              <td>{{ r.jamMasuk || '-' }}</td>
-              <td>{{ r.jamPulang || '-' }}</td>
               <td>
-                <span class="ab-status" :class="r.absenStatus === 'Hadir' ? 'ab-hadir' : r.absenStatus === 'Belum Pulang' ? 'ab-setengah' : 'ab-belum'">
+                <span v-if="r.shift" class="ab-badge" :class="r.shift === 'MALAM' ? 'ab-shift-malam' : 'ab-shift-pagi'">{{ r.shift }}</span>
+                <span v-else>-</span>
+              </td>
+              <td>
+                {{ r.jamMasuk || '-' }}
+                <div v-if="r.jamMasukSetelan" class="ab-setelan">setelan {{ r.jamMasukSetelan }}</div>
+              </td>
+              <td>
+                {{ r.jamPulang || '-' }}
+                <div v-if="r.jamPulangSetelan" class="ab-setelan">setelan {{ r.jamPulangSetelan }}</div>
+              </td>
+              <td>
+                <span class="ab-status" :class="r.absenStatus === 'Hadir' ? 'ab-hadir' : r.absenStatus === 'Belum Pulang' ? 'ab-setengah' : r.absenStatus === 'Terlambat' ? 'ab-late' : 'ab-belum'">
                   {{ r.absenStatus }}
                 </span>
               </td>
@@ -219,7 +305,7 @@ onMounted(() => load());
                 </div>
               </td>
             </tr>
-            <tr v-if="!paged.length"><td colspan="8" class="ab-empty">Belum ada data karyawan. Tambahkan karyawan di menu SDM → Karyawan.</td></tr>
+            <tr v-if="!paged.length"><td colspan="9" class="ab-empty">Belum ada data karyawan. Tambahkan karyawan di menu SDM → Karyawan.</td></tr>
           </tbody>
         </table>
       </div>
@@ -246,16 +332,20 @@ onMounted(() => load());
 .ab-hint { font-size: 11px; color: hsl(var(--muted-foreground)); }
 .ab-hint b { color: hsl(var(--primary)); }
 .ab-table-wrap { overflow-x: auto; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 8px; }
-.ab-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 11px; }
+.ab-table { width: 100%; min-width: 1100px; border-collapse: collapse; font-size: 11px; }
 .ab-table th { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 800; text-align: left; padding: 8px 10px; border-bottom: 1px solid hsl(var(--border)); }
 .ab-table td { padding: 8px 10px; border-bottom: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); }
 .ab-table tbody tr:nth-child(even) { background: hsl(var(--muted) / 0.4); }
 .ab-name { font-weight: 800; }
 .ab-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: hsl(var(--muted)); white-space: nowrap; }
 .ab-fp { font-family: monospace; }
+.ab-shift-pagi { background: hsl(var(--success) / 0.16); color: hsl(var(--success)); }
+.ab-shift-malam { background: hsl(200 70% 50% / 0.16); color: hsl(200 90% 72%); }
+.ab-setelan { font-size: 9px; font-weight: 700; color: hsl(var(--muted-foreground)); line-height: 1.2; }
 .ab-status { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
 .ab-hadir { background: hsl(var(--success) / 0.14); color: hsl(var(--success)); }
 .ab-setengah { background: hsl(var(--warning) / 0.16); color: hsl(var(--warning)); }
+.ab-late { background: hsl(var(--destructive) / 0.16); color: hsl(var(--destructive)); }
 .ab-belum { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
 .ab-row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
 .ab-empty { text-align: center; color: hsl(var(--muted-foreground)); padding: 22px 8px; }

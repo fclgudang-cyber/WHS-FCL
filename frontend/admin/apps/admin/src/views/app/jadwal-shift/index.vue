@@ -331,14 +331,21 @@ const shiftColumns: any[] = [
   { key: 'jamPulang', title: 'Pulang', width: 90 },
   { key: 'toleransiMenit', title: 'Toleransi (mnt)', width: 120, align: 'right' },
 ];
-const shiftFields: any[] = [
+// Divisi diambil dari master Karyawan (dan roster), tinggal pilih — tidak perlu diketik.
+const shiftFields = computed<any[]>(() => [
   { name: 'namaJadwal', label: 'Nama Jadwal', type: 'input', required: true },
-  { name: 'divisi', label: 'Divisi', type: 'input' },
+  {
+    name: 'divisi',
+    label: 'Divisi',
+    type: 'select',
+    options: divisiOptions.value,
+    placeholder: 'Pilih divisi (kosong = semua)',
+  },
   { name: 'shiftType', label: 'Tipe', type: 'select', options: ['Pagi', 'Malam', 'SPLIT', 'Custom'] },
   { name: 'jamMasuk', label: 'Jam Masuk', type: 'input', placeholder: '08:00' },
   { name: 'jamPulang', label: 'Jam Pulang', type: 'input', placeholder: '17:00' },
   { name: 'toleransiMenit', label: 'Toleransi (menit)', type: 'number', min: 0 },
-];
+]);
 
 watch(month, () => load());
 onMounted(() => load());
