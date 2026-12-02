@@ -155,27 +155,41 @@ function karyawanMap(): Map<string, KaryawanRow> {
   return map;
 }
 
-// Samakan Divisi & Jabatan roster dengan data master Karyawan (berdasarkan nama).
-async function syncDivisiJabatan(addMissing = false) {
-  if (syncing.value) return { updated: 0, added: 0 };
+// Sumber nama/jabatan/divisi roster adalah master Karyawan.
+// full=true (tombol Sync Karyawan): juga tambah yang belum ada & hapus yang sudah tidak ada di master.
+async function syncFromMaster(full = false) {
+  if (syncing.value) return { updated: 0, added: 0, removed: 0 };
   syncing.value = true;
-  let updated = 0, added = 0;
+  let updated = 0, added = 0, removed = 0;
   try {
     const map = karyawanMap();
     const existing = new Set(rows.value.map((r) => String(r.Nama ?? '').trim().toLowerCase()));
+
     for (const r of rows.value) {
       const k = map.get(String(r.Nama ?? '').trim().toLowerCase());
-      if (!k) continue;
+      if (!k) {
+        // Nama roster tidak ada di master Karyawan → baris basi.
+        if (full) {
+          await fclDelete('jadwalroster', r.id);
+          removed++;
+        }
+        continue;
+      }
+      const patch: Record<string, string> = {};
+      const nama = String(k.nama ?? '').trim();
       const divisi = String(k.divisi ?? '').trim();
       const jabatan = String(k.jabatan ?? '').trim();
-      if (String(r.Divisi ?? '').trim() !== divisi || String(r.Jabatan ?? '').trim() !== jabatan) {
-        await fclPatch('jadwalroster', r.id, { Divisi: divisi, Jabatan: jabatan });
-        r.Divisi = divisi;
-        r.Jabatan = jabatan;
+      if (String(r.Nama ?? '').trim() !== nama) patch.Nama = nama;
+      if (String(r.Divisi ?? '').trim() !== divisi) patch.Divisi = divisi;
+      if (String(r.Jabatan ?? '').trim() !== jabatan) patch.Jabatan = jabatan;
+      if (Object.keys(patch).length) {
+        await fclPatch('jadwalroster', r.id, patch);
+        Object.assign(r, patch);
         updated++;
       }
     }
-    if (addMissing) {
+
+    if (full) {
       // karyawanMap sudah mendeduplikasi nama (key lowercase), jadi satu nama
       // hanya menghasilkan satu baris roster.
       const payload = [...map.values()]
@@ -197,14 +211,14 @@ async function syncDivisiJabatan(addMissing = false) {
   } finally {
     syncing.value = false;
   }
-  return { updated, added };
+  return { updated, added, removed };
 }
 
 async function syncKaryawan() {
-  const res = await syncDivisiJabatan(true);
+  const res = await syncFromMaster(true);
   notification.success({
     message: 'Sinkronisasi Karyawan',
-    description: `${res.updated} baris diperbarui, ${res.added} karyawan ditambahkan`,
+    description: `${res.updated} baris diperbarui, ${res.added} ditambahkan, ${res.removed} dihapus (tidak ada di master)`,
   });
   await load(false, false);
 }
@@ -218,7 +232,7 @@ async function load(silent = false, doSync = true) {
     ]);
     karyawanList.value = kars || [];
     rows.value = (all || []).filter((r) => String(r.Bulan ?? '').startsWith(month.value));
-    if (doSync && rows.value.length) await syncDivisiJabatan(false);
+    if (doSync && rows.value.length) await syncFromMaster(false);
   } catch (err: any) {
     console.error('[warehouse/jadwal-shift]', err);
     notification.error({ message: 'Jadwal Shift', description: err?.message || 'Gagal memuat roster' });
