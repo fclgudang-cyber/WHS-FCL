@@ -118,6 +118,19 @@ const [BaseForm, baseFormApi] = useVbenForm({
       fieldName: 'remark',
       label: $t('ui.table.remark'),
     },
+    {
+      component: 'CheckboxGroup',
+      fieldName: 'permissions',
+      label: 'Hak Akses',
+      componentProps: {
+        options: [
+          { label: 'Stock barang - Edit', value: 'warehouse:stock:edit' },
+          { label: 'Stock barang - Hapus', value: 'warehouse:stock:hapus' },
+          { label: 'Petty Cash - Lihat Saldo Periode', value: 'warehouse:pettyCash:lihatSaldoPeriode' },
+          { label: 'Petty Cash - Sisa Saldo', value: 'warehouse:pettyCash:sisaSaldo' },
+        ],
+      },
+    },
   ],
 });
 
