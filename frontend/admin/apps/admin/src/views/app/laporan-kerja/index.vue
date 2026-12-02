@@ -164,11 +164,11 @@ const formFields: any[] = [
   { name: 'totalAdmin', label: 'TOTAL ADMIN', type: 'number' },
   { name: 'totalPHL', label: 'TOTAL PHL', type: 'number' },
   { name: 'jamKerjaPHL', label: 'JAM KERJA PHL (DESKRIPSI)', type: 'number' },
-  { name: 'perbantuan', label: 'ORANG (+)', type: 'number' },
+  { name: 'perbantuan', label: 'Orang Perbantuan', type: 'number' },
   { name: 'perbantuanNames', label: 'DAFTAR ORANG PERBANTUAN', type: 'textarea' },
-  { name: 'jamPerbantuan', label: 'JAM (+)', type: 'number' },
-  { name: 'pengurangan', label: 'ORANG (-)', type: 'number' },
-  { name: 'jamPengurangan', label: 'JAM (-)', type: 'number' },
+  { name: 'jamPerbantuan', label: 'Jam Perbantuan', type: 'number' },
+  { name: 'pengurangan', label: 'Pengurangan Orang', type: 'number' },
+  { name: 'jamPengurangan', label: 'Jam Pengurangan', type: 'number' },
   { name: 'totalPekerjaLembur', label: 'TOTAL PEKERJA LEMBUR', type: 'number' },
   { name: 'jamLembur', label: 'LAMA LEMBUR (JAM)', type: 'number' },
   { name: 'alasanLembur', label: 'LAMA LEMBUR (JAM), KETERANGAN' },
@@ -459,7 +459,7 @@ function exportExcel() {
         <div class="lk-row lk-row-head">
           <div>TANGGAL</div><div>DIVISI/PIC</div><div>JAM KERJA NORMAL</div><div>TOTAL JAM KERJA</div><div>LEMBUR</div>
           <div>ALASAN</div><div>Leader</div><div>Admin</div><div>STAFF</div><div>PHL</div>
-          <div>JAM (+)</div><div>JAM (-)</div>
+          <div>Jam Perbantuan</div><div>Jam Pengurangan</div>
           <div>TOTAL MASUK</div><div>OUTPUT</div><div>QTY</div><div>KPI</div><div>AKSI</div>
         </div>
         <div v-if="loading" class="lk-empty">Memuat data...</div>
