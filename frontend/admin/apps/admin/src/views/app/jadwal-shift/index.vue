@@ -176,7 +176,9 @@ async function syncDivisiJabatan(addMissing = false) {
       }
     }
     if (addMissing) {
-      const payload = karyawanList.value
+      // karyawanMap sudah mendeduplikasi nama (key lowercase), jadi satu nama
+      // hanya menghasilkan satu baris roster.
+      const payload = [...map.values()]
         .filter((k) => !existing.has(String(k.nama ?? '').trim().toLowerCase()))
         .map((k) => ({
           Bulan: month.value,
@@ -266,14 +268,39 @@ async function importRoster(event: Event) {
     const text = await file.text();
     const parsed = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean)
       .map((line) => (line.match(/("([^"]|"")*"|[^,])+/g) ?? []).map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
-    const payload = parsed.slice(1).filter((c) => c[0]).map((c) => {
-      const row: Record<string, string> = { Bulan: month.value, Nama: c[0], Jabatan: c[1] ?? '', Divisi: c[2] ?? '' };
+    // Satu karyawan = satu baris per bulan. Baris terakhir dalam file yang menang
+    // bila nama sama muncul lebih dari sekali.
+    const incoming = new Map<string, Record<string, string>>();
+    parsed.slice(1).filter((c) => c[0]).forEach((c) => {
+      const nama = c[0].trim();
+      const row: Record<string, string> = { Bulan: month.value, Nama: nama, Jabatan: c[1] ?? '', Divisi: c[2] ?? '' };
       DAYS.value.forEach((d, i) => { row[String(d)] = c[3 + i] ?? ''; });
-      return row;
+      incoming.set(nama.toLowerCase(), row);
     });
-    if (!payload.length) throw new Error('Tidak ada baris valid');
-    await fclInsert('jadwalroster', payload);
-    notification.success({ message: 'Import Roster', description: `${payload.length} baris ditambahkan` });
+    if (!incoming.size) throw new Error('Tidak ada baris valid');
+
+    // Upsert: perbarui baris yang sudah ada (mis. dari Sync Karyawan),
+    // hanya sisipkan baris benar-benar baru.
+    const existing = new Map<string, RosterRow>();
+    rows.value.forEach((r) => existing.set(String(r.Nama ?? '').trim().toLowerCase(), r));
+
+    let updated = 0, added = 0;
+    const toInsert: Record<string, string>[] = [];
+    for (const [key, row] of incoming) {
+      const found = existing.get(key);
+      if (found) {
+        await fclPatch('jadwalroster', found.id, row);
+        Object.assign(found, row);
+        updated++;
+      } else {
+        toInsert.push(row);
+      }
+    }
+    if (toInsert.length) {
+      await fclInsert('jadwalroster', toInsert);
+      added = toInsert.length;
+    }
+    notification.success({ message: 'Import Roster', description: `${updated} baris diperbarui, ${added} baris ditambahkan` });
     await load(true);
   } catch (err: any) {
     notification.error({ message: 'Import Roster', description: err?.message || 'Gagal membaca CSV' });
