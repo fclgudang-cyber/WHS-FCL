@@ -234,7 +234,8 @@ async function syncFromJadwalShift() {
 
     if (!form.shift && shiftDominan) form.shift = shiftDominan;
     if (pic) form.pic = pic;
-    form.totalTeamLeader = jml('team leader');
+    // Jabatan Team Leader bisa 'Team Leader', 'Team Lead', atau 'Leader'.
+    form.totalTeamLeader = aktif.filter((r) => /(team\s*lead|leader)/i.test(String(r.Jabatan ?? ''))).length;
     form.totalStaff = jml('staff');
     form.totalAdmin = jml('admin');
     form.totalPHL = jml('phl');
@@ -297,11 +298,11 @@ function resetForm(row?: LaporanRow | null) {
 
 // Tanggal atau Shift yang diganti → ambil data otomatis dari Jadwal Shift.
 watch(
-  () => [form.tanggal, form.shift],
+  () => [form.tanggal, form.shift, form.divisi],
   (baru, lama) => {
     if (syncingShift.value || !formOpen.value) return;
     if (!baru[0]) return;
-    if (String(baru[0]) === String(lama?.[0]) && String(baru[1]) === String(lama?.[1])) return;
+    if (String(baru[0]) === String(lama?.[0]) && String(baru[1]) === String(lama?.[1]) && String(baru[2]) === String(lama?.[2])) return;
     void syncFromJadwalShift();
   },
 );
