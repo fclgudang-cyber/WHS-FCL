@@ -76,6 +76,18 @@ const system: RouteRecordRaw[] = [
         },
         component: () => import('#/views/app/system/language/index.vue'),
       },
+      {
+        path: 'pengumuman',
+        name: 'PengumumanManagement',
+        meta: {
+          order: 8,
+          icon: 'lucide:megaphone',
+          title: 'Pengumuman',
+          authority: ['sys:platform_admin', 'sys:tenant_manager'],
+        },
+        component: () => import('#/views/app/system/pengumuman/index.vue'),
+      },
+
       // Modul FCL yang terintegrasi ke Sistem.
       {
         path: 'sop',

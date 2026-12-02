@@ -29,6 +29,7 @@ import { router } from '#/router';
 import { useAuthStore } from '#/stores';
 import { globalSSEClient } from '#/transport/sse';
 import LoginForm from '#/views/_core/authentication/login.vue';
+import PengumumanMarquee from './pengumuman-marquee.vue';
 
 const userStore = useUserStore();
 const authStore = useAuthStore();
@@ -241,6 +242,7 @@ watch(
 </script>
 
 <template>
+  <PengumumanMarquee />
   <BasicLayout @clear-preferences-and-logout="handleLogout">
     <template #user-dropdown>
       <UserDropdown
