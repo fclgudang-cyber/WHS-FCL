@@ -283,13 +283,37 @@ function downloadTemplate() {
   downloadCsv('template-jadwal-shift.csv', [['Nama Karyawan', 'Jabatan', 'Divisi', ...DAYS.value.map((d) => `${dayLabel(d)} ${d}`)]]);
 }
 
+// CSV parser penuh: pisah tanda (koma/;), pertahankan field kosong, dukung quote + kutip ganda + multiline.
+function parseCsv(text: string): string[][] {
+  const s = text.replace(/^\uFEFF/, '');
+  const firstLine = s.split(/\r?\n/, 1)[0] ?? '';
+  const sep = (firstLine.split(';').length - 1) > (firstLine.split(',').length - 1) ? ';' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"') inQuotes = true;
+    else if (ch === sep) { row.push(field); field = ''; }
+    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (ch === '\r') { /* abaikan; \n menutup baris */ }
+    else field += ch;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.length > 0 && r.some((c) => c.trim() !== '')).map((r) => r.map((c) => c.trim()));
+}
+
 async function importRoster(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
   try {
     const text = await file.text();
-    const parsed = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean)
-      .map((line) => (line.match(/("([^"]|"")*"|[^,])+/g) ?? []).map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim()));
+    const parsed = parseCsv(text);
     // Satu karyawan = satu baris per bulan. Baris terakhir dalam file yang menang
     // bila nama sama muncul lebih dari sekali.
     const incoming = new Map<string, Record<string, string>>();
