@@ -155,8 +155,15 @@ function karyawanMap(): Map<string, KaryawanRow> {
   return map;
 }
 
+// Karyawan berstatus Resign tidak ditambahkan ke jadwal shift.
+function isResigned(k: KaryawanRow): boolean {
+  return /resign/i.test(String(k.status ?? ''));
+}
+
 // Sumber nama/jabatan/divisi roster adalah master Karyawan.
 // full=true (tombol Sync Karyawan): juga tambah yang belum ada & hapus yang sudah tidak ada di master.
+// Karyawan Resign tidak pernah ditambahkan; barisnya di bulan ini tidak dihapus
+// bila sudah punya jadwal (sudah terjadwal).
 async function syncFromMaster(full = false) {
   if (syncing.value) return { updated: 0, added: 0, removed: 0 };
   syncing.value = true;
@@ -193,6 +200,7 @@ async function syncFromMaster(full = false) {
       // karyawanMap sudah mendeduplikasi nama (key lowercase), jadi satu nama
       // hanya menghasilkan satu baris roster.
       const payload = [...map.values()]
+        .filter((k) => !isResigned(k))
         .filter((k) => !existing.has(String(k.nama ?? '').trim().toLowerCase()))
         .map((k) => ({
           Bulan: month.value,
