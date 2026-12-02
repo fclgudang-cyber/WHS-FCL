@@ -85,17 +85,29 @@ func parseADMSAttlog(body string) []map[string]any {
 		if len(parts) < 2 {
 			continue
 		}
-		ts := strings.ReplaceAll(parts[1], "T", " ")
-		if len(ts) < 16 {
-			continue
-		}
-		tanggal := ts[:10]
-		jam := ts[11:19]
-		tipe := "IN"
-		if len(parts) >= 4 {
-			if strings.TrimSpace(parts[3]) == "1" {
-				tipe = "OUT"
+		tanggal, jam, status := "", "", ""
+		if len(parts) >= 5 && len(parts[1]) == 10 {
+			// Format ZKTeco: "userID  YYYY-MM-DD  HH:MM:SS  verify  inOut ..."
+			tanggal = parts[1]
+			jam = parts[2]
+			status = parts[4]
+		} else {
+			ts := strings.ReplaceAll(parts[1], "T", " ")
+			if len(ts) < 16 {
+				continue
 			}
+			tanggal = ts[:10]
+			jam = ts[11:19]
+			if len(parts) >= 4 {
+				status = parts[3]
+			}
+		}
+		if len(jam) > 8 {
+			jam = jam[:8]
+		}
+		tipe := "IN"
+		if strings.TrimSpace(status) != "" && strings.TrimSpace(status) != "0" {
+			tipe = "OUT"
 		}
 		out = append(out, map[string]any{
 			"fingerprintId": parts[0],
