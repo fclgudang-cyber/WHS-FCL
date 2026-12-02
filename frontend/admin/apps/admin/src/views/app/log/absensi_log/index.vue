@@ -38,6 +38,7 @@ interface LogRow {
   divisi: string;
   device: string;
   ip: string;
+  verifyRaw: string;
   verify: string;
   state: string;
 }
@@ -50,17 +51,29 @@ const sampai = ref(dayjs().format('YYYY-MM-DD'));
 const cari = ref('');
 const deviceFilter = ref('');
 const stateFilter = ref('');
+const verifyFilter = ref('');
 const page = ref(1);
 const pageSize = ref(20);
 
 function norm(v: unknown): string { return String(v ?? '').trim().toLowerCase(); }
 
+// VerifyMode memakai bitmask ZKTeco:
+// 1 = Sidik Jari, 2 = Kartu, 4 = Password, 8 = Wajah (Face).
+// Misalnya 15 = Sidik Jari + Kartu + Password + Wajah.
+function verifyBits(v: string): number {
+  const n = Number(String(v ?? '').trim());
+  return Number.isFinite(n) ? n : 0;
+}
 function verifyLabel(v: string): string {
-  if (v === '1') return '1 (Sidik Jari)';
-  if (v === '2') return '2 (Kartu)';
-  if (v === '0') return '0 (Password)';
-  if (v === '15') return '15 (Kombinasi)';
-  return v;
+  const n = verifyBits(v);
+  if (!n) return '0 (Password)';
+  const parts: string[] = [];
+  if (n & 1) parts.push('Sidik Jari');
+  if (n & 2) parts.push('Kartu');
+  if (n & 4) parts.push('Password');
+  if (n & 8) parts.push('Wajah');
+  if (!parts.length) parts.push(String(n));
+  return `${n} (${parts.join(' + ')})`;
 }
 
 const allRows = computed<LogRow[]>(() => {
@@ -96,6 +109,7 @@ const allRows = computed<LogRow[]>(() => {
         divisi: m?.divisi ?? '',
         device: sn,
         ip: String(log.ip ?? ''),
+        verifyRaw: String(f[3] ?? '').trim(),
         verify: verifyLabel(String(f[3] ?? '').trim()),
         state: stateRaw === '1' ? 'OUT' : 'IN',
       });
@@ -115,6 +129,7 @@ const filtered = computed(() => {
     if (sampai.value && r.tanggal > sampai.value) return false;
     if (deviceFilter.value && r.device !== deviceFilter.value) return false;
     if (stateFilter.value && r.state !== stateFilter.value) return false;
+    if (verifyFilter.value && !(verifyBits(r.verifyRaw) & Number(verifyFilter.value))) return false;
     return !q || [r.fpId, r.nama, r.divisi, r.device].some((v) => norm(v).includes(q));
   });
 });
@@ -149,7 +164,7 @@ function exportExcel() {
   XLSX.writeFile(wb, `absensi-log-${dari.value}-sd-${sampai.value}.xlsx`);
 }
 
-watch([dari, sampai, cari, deviceFilter, stateFilter], () => { page.value = 1; });
+watch([dari, sampai, cari, deviceFilter, stateFilter, verifyFilter], () => { page.value = 1; });
 onMounted(() => load());
 </script>
 
@@ -170,6 +185,13 @@ onMounted(() => load());
             <option value="">Semua State</option>
             <option value="IN">IN (Masuk)</option>
             <option value="OUT">OUT (Pulang)</option>
+          </select>
+          <select v-model="verifyFilter" class="al-input">
+            <option value="">Semua Verify</option>
+            <option value="1">Sidik Jari</option>
+            <option value="2">Kartu</option>
+            <option value="4">Password</option>
+            <option value="8">Wajah (Face)</option>
           </select>
           <input v-model="cari" class="al-input al-search" placeholder="Cari ID / nama..." />
           <button class="al-btn" @click="load()"><LucideRefreshCw :size="13" /> Refresh</button>
