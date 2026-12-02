@@ -83,6 +83,7 @@ const absen = ref<Absen[]>([]);
 const shiftSettings = ref<ShiftSetting[]>([]);
 const roster = ref<RosterRow[]>([]);
 const tanggal = ref(dayjs().format('YYYY-MM-DD'));
+const divisiFilter = ref('');
 const search = ref('');
 const page = ref(1);
 const pageSize = ref(20);
@@ -151,15 +152,22 @@ const displayRows = computed(() => karyawan.value.map((k) => {
   };
 }));
 
+const divisiOptions = computed(() =>
+  [...new Set(karyawan.value.map((k) => String(k.divisi ?? '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'id')),
+);
+
 const filtered = computed(() => {
   const q = norm(search.value);
-  if (!q) return displayRows.value;
-  return displayRows.value.filter((r) =>
-    [r.nama, r.divisi, r.jabatan, r.fingerprintId].some((v) => norm(v).includes(q)),
-  );
+  const divisi = norm(divisiFilter.value);
+  return displayRows.value.filter((r) => {
+    if (divisi && norm(r.divisi) !== divisi) return false;
+    if (!q) return true;
+    return [r.nama, r.divisi, r.jabatan, r.fingerprintId].some((v) => norm(v).includes(q));
+  });
 });
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
-const hadirCount = computed(() => displayRows.value.filter((r) => r.absenStatus !== 'Belum Absen').length);
+const hadirCount = computed(() => filtered.value.filter((r) => r.absenStatus !== 'Belum Absen').length);
 
 async function load(silent = false) {
   if (!silent) loading.value = true;
@@ -222,7 +230,7 @@ function exportCsv() {
   downloadCsv(`absensi-${tanggal.value}.csv`, lines);
 }
 
-watch([search, tanggal], () => { page.value = 1; });
+watch([search, tanggal, divisiFilter], () => { page.value = 1; });
 onMounted(() => load());
 </script>
 
@@ -236,11 +244,15 @@ onMounted(() => load());
           <button class="ab-btn ab-btn-ghost" @click="load()"><LucideRefreshCw :size="13" /> Refresh</button>
           <button class="ab-btn ab-btn-ghost" :loading="syncing" @click="syncNames"><LucideRefreshCw :size="13" /> Sinkron Nama</button>
           <button class="ab-btn ab-btn-ghost" @click="exportCsv"><LucideDownload :size="13" /> Export CSV</button>
+          <select v-model="divisiFilter" class="ab-select">
+            <option value="">Semua Divisi</option>
+            <option v-for="d in divisiOptions" :key="d" :value="d">{{ d }}</option>
+          </select>
           <input v-model="search" class="ab-search" placeholder="Cari nama / divisi..." />
         </div>
       </div>
       <div class="ab-hint">
-        Menampilkan <b>{{ displayRows.length }} karyawan</b> dari data master ·
+        Menampilkan <b>{{ filtered.length }} karyawan</b> dari data master ·
         {{ hadirCount }} sudah tercatat absennya pada {{ tanggal }}. Shift & jam masuk mengikuti Setelan Jam di Jadwal Shift.
       </div>
 
@@ -287,9 +299,10 @@ onMounted(() => load());
 .ab-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .ab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid hsl(var(--border)); background: hsl(var(--muted)); color: hsl(var(--foreground)); font-size: 11px; font-weight: 700; padding: 6px 11px; border-radius: 6px; cursor: pointer; height: 32px; white-space: nowrap; }
 .ab-btn:hover { filter: brightness(0.96); }
-.ab-date, .ab-search { height: 32px; padding: 2px 9px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 11px; outline: none; }
+.ab-date, .ab-search, .ab-select { height: 32px; padding: 2px 9px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 11px; outline: none; }
 .ab-search { width: 220px; }
-.ab-date:focus, .ab-search:focus { border-color: hsl(var(--primary)); }
+.ab-select { min-width: 150px; cursor: pointer; }
+.ab-date:focus, .ab-search:focus, .ab-select:focus { border-color: hsl(var(--primary)); }
 .ab-hint { font-size: 11px; color: hsl(var(--muted-foreground)); }
 .ab-hint b { color: hsl(var(--primary)); }
 .ab-table-wrap { overflow-x: auto; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 8px; }
