@@ -98,6 +98,11 @@ const pageSize = ref(20);
 
 function norm(s: unknown): string { return String(s ?? '').trim().toLowerCase(); }
 
+function isOffShift(shift: string): boolean {
+  const s = String(shift ?? '').toUpperCase().trim();
+  return s === 'OFF' || s === 'LIBUR' || s.includes('OFF');
+}
+
 function shiftClass(shift: string): string {
   if (shift === 'MALAM') return 'ab-shift-malam';
   if (shift === 'PAGI') return 'ab-shift-pagi';
@@ -194,8 +199,8 @@ const dashboard = computed(() => {
   const rows = filtered.value;
   const total = rows.length;
   const hadir = rows.filter((r) => r.absenStatus !== 'Belum Absen').length;
-  // Karyawan yang shift OFF (tidak dijadwalkan) tidak dihitung sebagai Alfa/Belum Absen.
-  const alfa = rows.filter((r) => r.absenStatus === 'Belum Absen' && r.shift !== 'OFF').length;
+  // Karyawan yang shift OFF/LIBUR (tidak dijadwalkan) tidak dihitung sebagai Alfa/Belum Absen.
+  const alfa = rows.filter((r) => r.absenStatus === 'Belum Absen' && !isOffShift(r.shift)).length;
   const terlambat = rows.filter((r) => r.absenStatus === 'Terlambat').length;
   const persen = total ? Math.round((hadir / total) * 100) : 0;
   return { total, hadir, alfa, terlambat, persen };
