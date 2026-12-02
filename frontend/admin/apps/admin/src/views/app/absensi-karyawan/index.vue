@@ -11,6 +11,7 @@ import { LucideDownload, LucideRefreshCw } from '@vben/icons';
 
 import { message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 
 import { fclPatch, fclQuery } from '#/api/warehouse';
 import FclPagination from '#/components/warehouse/warehouse-pagination.vue';
@@ -85,6 +86,10 @@ const roster = ref<RosterRow[]>([]);
 const tanggal = ref(dayjs().format('YYYY-MM-DD'));
 const divisiFilter = ref('');
 const search = ref('');
+const exportOpen = ref(false);
+const exportFrom = ref(dayjs().format('YYYY-MM-DD'));
+const exportTo = ref(dayjs().format('YYYY-MM-DD'));
+const exporting = ref(false);
 const page = ref(1);
 const pageSize = ref(20);
 
@@ -103,20 +108,21 @@ function masterOf(a: Absen): Karyawan | null {
   return karyawan.value.find((k) => norm(k.nama) === norm(a.nama)) ?? null;
 }
 
-// Setiap karyawan selalu muncul, digabung dengan absen pada tanggal terpilih
-const displayRows = computed(() => karyawan.value.map((k) => {
+// Satu baris ringkasan untuk satu karyawan pada satu tanggal.
+// Dipakai baik oleh tabel harian maupun export rentang tanggal.
+function buildRow(k: Karyawan, date: string) {
   const rows = absen.value.filter((a) => {
     const samePerson = String(a.karyawanId ?? '') === String(k.id)
       || (norm(a.fingerprintId) && norm(a.fingerprintId) === norm(k.fingerprintId))
       || norm(a.nama) === norm(k.nama);
-    return samePerson && String(a.tanggal ?? '').slice(0, 10) === tanggal.value;
+    return samePerson && String(a.tanggal ?? '').slice(0, 10) === date;
   }).sort((a, b) => String(a.jam ?? '').localeCompare(String(b.jam ?? '')));
   const masuk = rows.find((r) => String(r.tipe).toUpperCase() === 'IN');
   const pulang = [...rows].reverse().find((r) => String(r.tipe).toUpperCase() === 'OUT');
 
   // Shift & jam masuk diambil dari Jadwal Shift → roster → Setelan Jam.
-  const bulan = tanggal.value.slice(0, 7);
-  const hari = Number(tanggal.value.slice(8, 10));
+  const bulan = date.slice(0, 7);
+  const hari = Number(date.slice(8, 10));
   const rosterRow = roster.value.find((r) =>
     String(r.Bulan ?? '').startsWith(bulan) && norm(r.Nama) === norm(k.nama),
   );
@@ -137,6 +143,7 @@ const displayRows = computed(() => karyawan.value.map((k) => {
 
   return {
     id: String(k.id),
+    tanggal: date,
     nama: k.nama ?? '-',
     divisi: k.divisi ?? '-',
     jabatan: k.jabatan ?? '-',
@@ -150,7 +157,10 @@ const displayRows = computed(() => karyawan.value.map((k) => {
     sumber: masuk?.sumber ?? '',
     absenStatus,
   };
-}));
+}
+
+// Setiap karyawan selalu muncul, digabung dengan absen pada tanggal terpilih.
+const displayRows = computed(() => karyawan.value.map((k) => buildRow(k, tanggal.value)));
 
 const divisiOptions = computed(() =>
   [...new Set(karyawan.value.map((k) => String(k.divisi ?? '').trim()).filter(Boolean))]
@@ -216,18 +226,65 @@ async function syncNames() {
   }
 }
 
-function downloadCsv(filename: string, lines: string[][]) {
-  const csv = lines.map((cols) => cols.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }));
-  const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+const EXPORT_HEADERS = [
+  'Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Fingerprint ID', 'Shift',
+  'Jam Masuk', 'Jam Masuk Setelan', 'Jam Pulang', 'Jam Pulang Setelan', 'Status', 'Sumber',
+];
+
+function openExport() {
+  exportFrom.value = tanggal.value;
+  exportTo.value = tanggal.value;
+  exportOpen.value = true;
 }
-function exportCsv() {
-  const lines = [['Tanggal', 'Nama', 'Divisi', 'Jabatan', 'Fingerprint ID', 'Shift', 'Jam Masuk', 'Jam Masuk Setelan', 'Jam Pulang', 'Jam Pulang Setelan', 'Status']];
-  filtered.value.forEach((r) => lines.push([
-    tanggal.value, r.nama, r.divisi, r.jabatan, r.fingerprintId, r.shift,
-    r.jamMasuk, r.jamMasukSetelan, r.jamPulang, r.jamPulangSetelan, r.absenStatus,
-  ]));
-  downloadCsv(`absensi-${tanggal.value}.csv`, lines);
+
+function doExport() {
+  if (!exportFrom.value || !exportTo.value || exportFrom.value > exportTo.value) {
+    message.warning('Tanggal mulai tidak boleh setelah tanggal akhir');
+    return;
+  }
+  const dates: string[] = [];
+  let cur = dayjs(exportFrom.value);
+  const end = dayjs(exportTo.value);
+  while (cur.isBefore(end) || cur.isSame(end, 'day')) {
+    dates.push(cur.format('YYYY-MM-DD'));
+    cur = cur.add(1, 'day');
+    if (dates.length > 366) break;
+  }
+
+  const selected = karyawan.value.filter((k) => {
+    const divisi = norm(divisiFilter.value);
+    const q = norm(search.value);
+    if (divisi && norm(k.divisi) !== divisi) return false;
+    return !q || [k.nama, k.divisi, k.jabatan, k.fingerprintId].some((v) => norm(v).includes(q));
+  });
+
+  exporting.value = true;
+  try {
+    const lines: any[][] = [EXPORT_HEADERS];
+    for (const date of dates) {
+      for (const k of selected) {
+        const r = buildRow(k, date);
+        lines.push([
+          r.tanggal, r.nama, r.divisi, r.jabatan, r.fingerprintId, r.shift,
+          r.jamMasuk, r.jamMasukSetelan, r.jamPulang, r.jamPulangSetelan, r.absenStatus, r.sumber,
+        ]);
+      }
+    }
+    const ws = XLSX.utils.aoa_to_sheet(lines);
+    ws['!cols'] = [
+      { wch: 12 }, { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 10 },
+      { wch: 12 }, { wch: 18 }, { wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 14 },
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Absensi');
+    XLSX.writeFile(wb, `absensi-${exportFrom.value}-sd-${exportTo.value}.xlsx`);
+    exportOpen.value = false;
+    message.success(`Export ${selected.length} karyawan × ${dates.length} hari berhasil`);
+  } catch (err: any) {
+    notification.error({ message: 'Export', description: err?.message || 'Gagal membuat file Excel' });
+  } finally {
+    exporting.value = false;
+  }
 }
 
 watch([search, tanggal, divisiFilter], () => { page.value = 1; });
@@ -243,7 +300,7 @@ onMounted(() => load());
           <input v-model="tanggal" type="date" class="ab-date" />
           <button class="ab-btn ab-btn-ghost" @click="load()"><LucideRefreshCw :size="13" /> Refresh</button>
           <button class="ab-btn ab-btn-ghost" :loading="syncing" @click="syncNames"><LucideRefreshCw :size="13" /> Sinkron Nama</button>
-          <button class="ab-btn ab-btn-ghost" @click="exportCsv"><LucideDownload :size="13" /> Export CSV</button>
+          <button class="ab-btn ab-btn-ghost" @click="openExport"><LucideDownload :size="13" /> Export</button>
           <select v-model="divisiFilter" class="ab-select">
             <option value="">Semua Divisi</option>
             <option v-for="d in divisiOptions" :key="d" :value="d">{{ d }}</option>
@@ -289,6 +346,23 @@ onMounted(() => load());
       </div>
       <FclPagination v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" />
     </div>
+
+    <a-modal
+      v-model:open="exportOpen"
+      title="Export Absensi ke Excel"
+      ok-text="Export"
+      cancel-text="Batal"
+      :confirm-loading="exporting"
+      @ok="doExport"
+    >
+      <div class="ab-export">
+        <p class="ab-export-hint">
+          Pilih rentang tanggal yang akan diekspor. Filter Divisi dan Cari yang sedang aktif ikut diterapkan.
+        </p>
+        <div class="ab-export-row"><label>Dari tanggal</label><input v-model="exportFrom" type="date" class="ab-date" /></div>
+        <div class="ab-export-row"><label>Sampai tanggal</label><input v-model="exportTo" type="date" class="ab-date" /></div>
+      </div>
+    </a-modal>
   </Page>
 </template>
 
@@ -305,6 +379,11 @@ onMounted(() => load());
 .ab-date:focus, .ab-search:focus, .ab-select:focus { border-color: hsl(var(--primary)); }
 .ab-hint { font-size: 11px; color: hsl(var(--muted-foreground)); }
 .ab-hint b { color: hsl(var(--primary)); }
+.ab-export { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.ab-export-hint { font-size: 11px; color: hsl(var(--muted-foreground)); margin: 0; }
+.ab-export-row { display: flex; align-items: center; gap: 12px; }
+.ab-export-row label { font-size: 11px; font-weight: 800; min-width: 110px; color: hsl(var(--foreground)); }
+.ab-export-row .ab-date { flex: 1; }
 .ab-table-wrap { overflow-x: auto; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 8px; }
 .ab-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 11px; }
 .ab-table th { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 800; text-align: left; padding: 8px 10px; border-bottom: 1px solid hsl(var(--border)); }
