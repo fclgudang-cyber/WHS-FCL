@@ -199,8 +199,8 @@ const dashboard = computed(() => {
   const rows = filtered.value;
   const total = rows.length;
   const hadir = rows.filter((r) => r.absenStatus !== 'Belum Absen').length;
-  // Karyawan yang shift OFF/LIBUR (tidak dijadwalkan) tidak dihitung sebagai Alfa/Belum Absen.
-  const alfa = rows.filter((r) => r.absenStatus === 'Belum Absen' && !isOffShift(r.shift)).length;
+  // Karyawan shift OFF/LIBUR atau tidak punya shift (tidak dijadwalkan) tidak dihitung sebagai Alfa/Belum Absen.
+  const alfa = rows.filter((r) => r.absenStatus === 'Belum Absen' && !isOffShift(r.shift) && r.shift !== '').length;
   const terlambat = rows.filter((r) => r.absenStatus === 'Terlambat').length;
   const persen = total ? Math.round((hadir / total) * 100) : 0;
   return { total, hadir, alfa, terlambat, persen };
