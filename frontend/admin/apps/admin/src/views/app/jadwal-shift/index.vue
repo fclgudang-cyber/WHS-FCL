@@ -12,6 +12,7 @@ import { LucideDownload, LucidePlus, LucideRefreshCw } from '@vben/icons';
 
 import { Modal, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import FclCrud from '#/components/warehouse/warehouse-crud.vue';
@@ -280,7 +281,12 @@ function exportRoster() {
 }
 
 function downloadTemplate() {
-  downloadCsv('template-jadwal-shift.csv', [['Nama Karyawan', 'Jabatan', 'Divisi', ...DAYS.value.map((d) => `${dayLabel(d)} ${d}`)]]);
+  // Template Excel (.xlsx); impor juga tetap menerima CSV.
+  const header = ['Nama Karyawan', 'Jabatan', 'Divisi', ...DAYS.value.map((d) => `${dayLabel(d)} ${d}`)];
+  const ws = XLSX.utils.aoa_to_sheet([header]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Jadwal Shift');
+  XLSX.writeFile(wb, 'template-jadwal-shift.xlsx');
 }
 
 // CSV parser penuh: pisah tanda (koma/;), pertahankan field kosong, dukung quote + kutip ganda + multiline.
@@ -308,12 +314,23 @@ function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.length > 0 && r.some((c) => c.trim() !== '')).map((r) => r.map((c) => c.trim()));
 }
 
+// Baca file Excel (.xlsx/.xls) ATAU CSV → matrix string.
+async function readSheet(file: File): Promise<string[][]> {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.xlsm')) {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, defval: '', raw: false, blankrows: false });
+    return aoa.map((r) => (Array.isArray(r) ? r : []).map((c) => (c == null ? '' : String(c)).trim()));
+  }
+  return parseCsv(await file.text());
+}
+
 async function importRoster(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
   if (!file) return;
   try {
-    const text = await file.text();
-    const parsed = parseCsv(text);
+    const parsed = await readSheet(file);
     // Satu karyawan = satu baris per bulan. Baris terakhir dalam file yang menang
     // bila nama sama muncul lebih dari sekali.
     const incoming = new Map<string, Record<string, string>>();
@@ -349,7 +366,7 @@ async function importRoster(event: Event) {
     notification.success({ message: 'Import Roster', description: `${updated} baris diperbarui, ${added} baris ditambahkan` });
     await load(true);
   } catch (err: any) {
-    notification.error({ message: 'Import Roster', description: err?.message || 'Gagal membaca CSV' });
+    notification.error({ message: 'Import Roster', description: err?.message || 'Gagal membaca file (Excel/CSV)' });
   } finally {
     if (importInput.value) importInput.value.value = '';
   }
@@ -400,7 +417,7 @@ onMounted(() => load());
         <button class="js-btn js-btn-ghost" :disabled="syncing" @click="syncKaryawan"><LucideRefreshCw :size="13" /> {{ syncing ? 'Sinkron...' : 'Sync Karyawan' }}</button>
         <button class="js-btn js-btn-ghost" @click="settingsOpen = true">Setelan Jam</button>
         <div class="js-spacer"></div>
-        <input ref="importInput" type="file" accept=".csv,text/csv" class="js-hidden" @change="importRoster" />
+        <input ref="importInput" type="file" accept=".csv,text/csv,.xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="js-hidden" @change="importRoster" />
         <button class="js-btn js-btn-ghost" @click="downloadTemplate"><LucideDownload :size="13" /> Template Excel</button>
         <button class="js-btn js-btn-accent" @click="exportRoster"><LucideDownload :size="13" /> Ekspor Excel</button>
         <button class="js-btn js-btn-accent" @click="importInput?.click()"><LucidePlus :size="13" /> Import Excel</button>
