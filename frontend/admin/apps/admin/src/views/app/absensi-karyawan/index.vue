@@ -189,6 +189,17 @@ const filtered = computed(() => {
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
 const hadirCount = computed(() => filtered.value.filter((r) => r.absenStatus !== 'Belum Absen').length);
 
+// Dashboard ringkasan sesuai filter aktif.
+const dashboard = computed(() => {
+  const rows = filtered.value;
+  const total = rows.length;
+  const hadir = rows.filter((r) => r.absenStatus !== 'Belum Absen').length;
+  const alfa = rows.filter((r) => r.absenStatus === 'Belum Absen').length;
+  const terlambat = rows.filter((r) => r.absenStatus === 'Terlambat').length;
+  const persen = total ? Math.round((hadir / total) * 100) : 0;
+  return { total, hadir, alfa, terlambat, persen };
+});
+
 async function load(silent = false) {
   if (!silent) loading.value = true;
   try {
@@ -318,6 +329,26 @@ onMounted(() => load());
           <input v-model="search" class="ab-search" placeholder="Cari nama / divisi..." />
         </div>
       </div>
+      <div class="ab-dash">
+        <div class="ab-card ab-card-hadir">
+          <div class="ab-card-num">{{ dashboard.hadir }}</div>
+          <div class="ab-card-label">Total Hadir</div>
+        </div>
+        <div class="ab-card ab-card-alfa">
+          <div class="ab-card-num">{{ dashboard.alfa }}</div>
+          <div class="ab-card-label">Alfa / Belum Absen</div>
+        </div>
+        <div class="ab-card ab-card-late">
+          <div class="ab-card-num">{{ dashboard.terlambat }}</div>
+          <div class="ab-card-label">Terlambat</div>
+        </div>
+        <div class="ab-card ab-card-pct">
+          <div class="ab-card-num">{{ dashboard.persen }}<span class="ab-card-unit">%</span></div>
+          <div class="ab-card-label">Kehadiran</div>
+          <div class="ab-card-bar"><div class="ab-card-bar-fill" :style="{ width: dashboard.persen + '%' }"></div></div>
+        </div>
+      </div>
+
       <div class="ab-hint">
         Menampilkan <b>{{ filtered.length }} karyawan</b> dari data master ·
         {{ hadirCount }} sudah tercatat absennya pada {{ tanggal }}. Shift & jam masuk mengikuti Setelan Jam di Jadwal Shift.
@@ -387,6 +418,22 @@ onMounted(() => load());
 .ab-search { width: 220px; }
 .ab-select { min-width: 150px; cursor: pointer; }
 .ab-date:focus, .ab-search:focus, .ab-select:focus { border-color: hsl(var(--primary)); }
+.ab-dash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ab-card { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 12px 14px; }
+.ab-card-num { font-size: 24px; font-weight: 900; line-height: 1; }
+.ab-card-unit { font-size: 13px; font-weight: 800; margin-left: 2px; }
+.ab-card-label { font-size: 11px; color: hsl(var(--muted-foreground)); margin-top: 4px; font-weight: 700; }
+.ab-card-hadir { border-left: 3px solid hsl(var(--success)); }
+.ab-card-hadir .ab-card-num { color: hsl(var(--success)); }
+.ab-card-alfa { border-left: 3px solid hsl(var(--destructive)); }
+.ab-card-alfa .ab-card-num { color: hsl(var(--destructive)); }
+.ab-card-late { border-left: 3px solid hsl(var(--warning)); }
+.ab-card-late .ab-card-num { color: hsl(var(--warning)); }
+.ab-card-pct { border-left: 3px solid hsl(var(--primary)); }
+.ab-card-pct .ab-card-num { color: hsl(var(--primary)); }
+.ab-card-bar { margin-top: 8px; height: 5px; border-radius: 999px; background: hsl(var(--muted)); overflow: hidden; }
+.ab-card-bar-fill { height: 100%; background: hsl(var(--primary)); border-radius: 999px; transition: width .3s ease; }
+@media (max-width: 720px) { .ab-dash { grid-template-columns: repeat(2, 1fr); } }
 .ab-hint { font-size: 11px; color: hsl(var(--muted-foreground)); }
 .ab-hint b { color: hsl(var(--primary)); }
 .ab-export { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
