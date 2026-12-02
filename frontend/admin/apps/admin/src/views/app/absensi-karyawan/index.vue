@@ -174,11 +174,18 @@ function buildRow(k: Karyawan, date: string) {
   };
 }
 
-// Setiap karyawan selalu muncul, digabung dengan absen pada tanggal terpilih.
-const displayRows = computed(() => karyawan.value.map((k) => buildRow(k, tanggal.value)));
+function isResigned(k: Karyawan): boolean {
+  return /resign/i.test(String(k.status ?? ''));
+}
+
+// Karyawan Resign tidak tampil di Absensi Karyawan.
+const activeKaryawan = computed(() => karyawan.value.filter((k) => !isResigned(k)));
+
+// Setiap karyawan (non-resign) selalu muncul, digabung dengan absen pada tanggal terpilih.
+const displayRows = computed(() => activeKaryawan.value.map((k) => buildRow(k, tanggal.value)));
 
 const divisiOptions = computed(() =>
-  [...new Set(karyawan.value.map((k) => String(k.divisi ?? '').trim()).filter(Boolean))]
+  [...new Set(activeKaryawan.value.map((k) => String(k.divisi ?? '').trim()).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'id')),
 );
 
