@@ -150,13 +150,6 @@ func ingestFingerprintRecords(records []map[string]any) (int, int) {
 			tipe = "OUT"
 		}
 
-		key := tanggal + "|" + strings.ToLower(rawFp) + "|" + jam + "|" + tipe
-		if seen[key] {
-			skipped++
-			continue
-		}
-		seen[key] = true
-
 		var m master
 		if found, ok := masterByKey["id:"+strings.ToLower(karID)]; ok {
 			m = found
@@ -172,6 +165,21 @@ func ingestFingerprintRecords(records []map[string]any) (int, int) {
 		divisi := firstOf(m.divisi, first(rec, "divisi", "department"), "Tidak Diketahui")
 		jabatan := firstOf(m.jabatan, first(rec, "jabatan", "position"), "")
 		fpID := firstOf(rawFp, m.fp)
+
+		// Setiap log absensi tetap dicatat, termasuk bila absensikaryawan sudah ada
+		// (dedupe). Nama & divisi disimpan hasil pemetaan ke master Karyawan.
+		_, _ = db.Exec(`insert into absensi_log
+			(tanggal, jam, "fingerprintId", nama, divisi, device, verify, state, sumber, "createdAt")
+			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+			tanggal, jam, rawFp, nama, divisi, first(rec, "device"), first(rec, "verify"),
+			tipe, firstOf(first(rec, "sumber", "source"), "fingerprint"), now.Format(time.RFC3339))
+
+		key := tanggal + "|" + strings.ToLower(rawFp) + "|" + jam + "|" + tipe
+		if seen[key] {
+			skipped++
+			continue
+		}
+		seen[key] = true
 
 		status := "Hadir"
 		if tipe == "IN" && jam > "08:15:00" {

@@ -66,6 +66,9 @@ func handleADMS(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost || r.Method == http.MethodPut {
 		records := parseADMSAttlog(string(body))
 		if len(records) > 0 {
+			for _, rec := range records {
+				rec["device"] = sn
+			}
 			ingestFingerprintRecords(records)
 		}
 	}
@@ -110,6 +113,10 @@ func parseADMSAttlog(body string) []map[string]any {
 		if strings.TrimSpace(fields[2]) == "1" {
 			tipe = "OUT"
 		}
+		verify := ""
+		if len(fields) > 3 {
+			verify = strings.TrimSpace(fields[3])
+		}
 		out = append(out, map[string]any{
 			"fingerprintId": userID,
 			"karyawanId":    userID,
@@ -117,6 +124,8 @@ func parseADMSAttlog(body string) []map[string]any {
 			"tanggal":       tanggal,
 			"jam":           jam,
 			"tipe":          tipe,
+			"verify":        verify,
+			"sumber":        "fingerprint",
 		})
 	}
 	return out

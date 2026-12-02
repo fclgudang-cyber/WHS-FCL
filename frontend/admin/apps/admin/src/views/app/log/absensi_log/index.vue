@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 /**
- * Absensi Log — catatan mentah ATTLOG dari mesin fingerprint (ADMS).
- * Sumber: fcl_adms_log (request mentah /iclock/cdata), dipetakan ke master Karyawan.
+ * Absensi Log — catatan absensi mentah dari mesin fingerprint (ADMS/webhook).
+ * Sumber: absensi_log, ditulis backend untuk setiap log absensi yang masuk
+ * (nama & divisi sudah dipetakan ke master Karyawan saat pencatatan).
  */
 import { computed, onMounted, ref, watch } from 'vue';
 
@@ -15,12 +16,17 @@ import * as XLSX from 'xlsx';
 import { fclQuery } from '#/api/warehouse';
 import FclPagination from '#/components/warehouse/warehouse-pagination.vue';
 
-interface AdmsLog {
-  id: string;
-  method?: string;
-  query?: string;
-  body?: string;
-  ip?: string;
+interface LogRow {
+  id: string | number;
+  tanggal?: string;
+  jam?: string;
+  fingerprintId?: string;
+  nama?: string;
+  divisi?: string;
+  device?: string;
+  verify?: string;
+  state?: string;
+  sumber?: string;
   createdAt?: string;
 }
 interface Karyawan {
@@ -29,22 +35,9 @@ interface Karyawan {
   divisi?: string;
   fingerprintId?: string;
 }
-interface LogRow {
-  id: string;
-  tanggal: string;
-  jam: string;
-  fpId: string;
-  nama: string;
-  divisi: string;
-  device: string;
-  ip: string;
-  verifyRaw: string;
-  verify: string;
-  state: string;
-}
 
 const loading = ref(true);
-const rawLogs = ref<AdmsLog[]>([]);
+const raw = ref<LogRow[]>([]);
 const karyawan = ref<Karyawan[]>([]);
 const dari = ref(dayjs().format('YYYY-MM-DD'));
 const sampai = ref(dayjs().format('YYYY-MM-DD'));
@@ -59,78 +52,56 @@ function norm(v: unknown): string { return String(v ?? '').trim().toLowerCase();
 
 // VerifyMode memakai bitmask ZKTeco:
 // 1 = Sidik Jari, 2 = Kartu, 4 = Password, 8 = Wajah (Face).
-// Misalnya 15 = Sidik Jari + Kartu + Password + Wajah.
-function verifyBits(v: string): number {
+function verifyBits(v: unknown): number {
   const n = Number(String(v ?? '').trim());
   return Number.isFinite(n) ? n : 0;
 }
-function verifyLabel(v: string): string {
-  const n = verifyBits(v);
-  if (!n) return '0 (Password)';
+function verifyLabel(v: unknown): string {
+  const rawV = String(v ?? '').trim();
+  if (!rawV) return '-';
+  const n = verifyBits(rawV);
+  if (!n) return rawV;
   const parts: string[] = [];
   if (n & 1) parts.push('Sidik Jari');
   if (n & 2) parts.push('Kartu');
   if (n & 4) parts.push('Password');
   if (n & 8) parts.push('Wajah');
-  if (!parts.length) parts.push(String(n));
+  if (!parts.length) parts.push(rawV);
   return `${n} (${parts.join(' + ')})`;
 }
 
-const allRows = computed<LogRow[]>(() => {
+const allRows = computed(() => {
   const byFp = new Map<string, Karyawan>();
-  const byName = new Map<string, Karyawan>();
   karyawan.value.forEach((k) => {
     const fp = String(k.fingerprintId ?? '').trim();
     if (fp && fp !== '0') byFp.set(fp, k);
-    const nama = norm(k.nama);
-    if (nama) byName.set(nama, k);
   });
-
-  const out: LogRow[] = [];
-  rawLogs.value.forEach((log) => {
-    if (!String(log.query ?? '').includes('ATTLOG')) return;
-    let sn = '';
-    try { sn = new URLSearchParams(String(log.query ?? '')).get('SN') ?? ''; } catch { sn = ''; }
-    String(log.body ?? '').split('\n').forEach((line, i) => {
-      if (!line.trim()) return;
-      const f = line.split('\t');
-      if (f.length < 4) return;
-      const ts = String(f[1] ?? '').trim().replace('T', ' ');
-      if (ts.length < 16) return;
-      const id = String(f[0] ?? '').trim();
-      const stateRaw = String(f[2] ?? '').trim();
-      const m = byFp.get(id) ?? byName.get(norm(id));
-      out.push({
-        id: `${log.id}-${i}`,
-        tanggal: ts.slice(0, 10),
-        jam: ts.slice(11, 19),
-        fpId: id,
-        nama: m?.nama ?? '',
-        divisi: m?.divisi ?? '',
-        device: sn,
-        ip: String(log.ip ?? ''),
-        verifyRaw: String(f[3] ?? '').trim(),
-        verify: verifyLabel(String(f[3] ?? '').trim()),
-        state: stateRaw === '1' ? 'OUT' : 'IN',
-      });
-    });
-  });
-  return out.sort((a, b) => `${b.tanggal} ${b.jam}`.localeCompare(`${a.tanggal} ${a.jam}`));
+  return raw.value.map((r) => {
+    const fp = String(r.fingerprintId ?? '').trim();
+    const m = byFp.get(fp);
+    return {
+      ...r,
+      nama: String(r.nama ?? '').trim() || m?.nama || '',
+      divisi: String(r.divisi ?? '').trim() || m?.divisi || '',
+      verifyRaw: String(r.verify ?? ''),
+      verify: verifyLabel(r.verify),
+    };
+  }).sort((a, b) => `${b.tanggal ?? ''} ${b.jam ?? ''}`.localeCompare(`${a.tanggal ?? ''} ${a.jam ?? ''}`));
 });
 
 const deviceOptions = computed(() =>
-  [...new Set(allRows.value.map((r) => r.device).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+  [...new Set(allRows.value.map((r) => String(r.device ?? '')).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
 );
 
 const filtered = computed(() => {
   const q = norm(cari.value);
   return allRows.value.filter((r) => {
-    if (dari.value && r.tanggal < dari.value) return false;
-    if (sampai.value && r.tanggal > sampai.value) return false;
-    if (deviceFilter.value && r.device !== deviceFilter.value) return false;
-    if (stateFilter.value && r.state !== stateFilter.value) return false;
+    if (dari.value && String(r.tanggal ?? '') < dari.value) return false;
+    if (sampai.value && String(r.tanggal ?? '') > sampai.value) return false;
+    if (deviceFilter.value && String(r.device ?? '') !== deviceFilter.value) return false;
+    if (stateFilter.value && String(r.state ?? '') !== stateFilter.value) return false;
     if (verifyFilter.value && !(verifyBits(r.verifyRaw) & Number(verifyFilter.value))) return false;
-    return !q || [r.fpId, r.nama, r.divisi, r.device].some((v) => norm(v).includes(q));
+    return !q || [r.fingerprintId, r.nama, r.divisi, r.device].some((v) => norm(v).includes(q));
   });
 });
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
@@ -139,10 +110,10 @@ async function load(silent = false) {
   if (!silent) loading.value = true;
   try {
     const [logs, kars] = await Promise.all([
-      fclQuery<AdmsLog>('fcl_adms_log', { select: '*', order: 'createdAt.desc', limit: 50000 }),
+      fclQuery<LogRow>('absensi_log', { select: '*', order: 'createdAt.desc', limit: 50000 }),
       fclQuery<Karyawan>('karyawan', { select: '*', limit: 5000 }),
     ]);
-    rawLogs.value = logs || [];
+    raw.value = logs || [];
     karyawan.value = kars || [];
   } catch (err: any) {
     console.error('[warehouse/absensi-log]', err);
@@ -155,10 +126,13 @@ async function load(silent = false) {
 function exportExcel() {
   const lines: any[][] = [
     ['Tanggal', 'Jam', 'ID', 'Nama Karyawan', 'Divisi', 'Device', 'Verify', 'State'],
-    ...filtered.value.map((r) => [r.tanggal, r.jam, r.fpId, r.nama, r.divisi, r.device, r.verify, r.state]),
+    ...filtered.value.map((r) => [
+      r.tanggal ?? '', r.jam ?? '', r.fingerprintId ?? '', r.nama ?? '',
+      r.divisi ?? '', r.device ?? '', r.verify ?? '', r.state ?? '',
+    ]),
   ];
   const ws = XLSX.utils.aoa_to_sheet(lines);
-  ws['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 8 }, { wch: 28 }, { wch: 14 }, { wch: 20 }, { wch: 18 }, { wch: 10 }];
+  ws['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 8 }, { wch: 28 }, { wch: 14 }, { wch: 20 }, { wch: 24 }, { wch: 10 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Absensi Log');
   XLSX.writeFile(wb, `absensi-log-${dari.value}-sd-${sampai.value}.xlsx`);
@@ -199,7 +173,7 @@ onMounted(() => load());
         </div>
       </div>
       <div class="al-hint">
-        Menampilkan <b>{{ filtered.length }}</b> log dari mesin fingerprint · rentang {{ dari }} s/d {{ sampai }}
+        Menampilkan <b>{{ filtered.length }}</b> log absensi · rentang {{ dari }} s/d {{ sampai }}
       </div>
       <div class="al-table-wrap">
         <table class="al-table">
@@ -211,15 +185,15 @@ onMounted(() => load());
           </thead>
           <tbody>
             <tr v-for="r in (paged as any[])" :key="r.id">
-              <td>{{ r.tanggal }}</td>
-              <td>{{ r.jam }}</td>
-              <td><span class="al-badge al-fp">{{ r.fpId }}</span></td>
+              <td>{{ r.tanggal || '-' }}</td>
+              <td>{{ r.jam || '-' }}</td>
+              <td><span class="al-badge al-fp">{{ r.fingerprintId || '-' }}</span></td>
               <td class="al-name">{{ r.nama || '-' }}</td>
               <td><span class="al-badge">{{ r.divisi || '-' }}</span></td>
-              <td><span :title="r.ip">{{ r.device || r.ip || '-' }}</span></td>
+              <td>{{ r.device || '-' }}</td>
               <td>{{ r.verify || '-' }}</td>
               <td>
-                <span class="al-state" :class="r.state === 'IN' ? 'al-in' : 'al-out'">{{ r.state }}</span>
+                <span class="al-state" :class="r.state === 'IN' ? 'al-in' : 'al-out'">{{ r.state || '-' }}</span>
               </td>
             </tr>
             <tr v-if="!paged.length"><td colspan="8" class="al-empty">Tidak ada log pada rentang tanggal ini.</td></tr>

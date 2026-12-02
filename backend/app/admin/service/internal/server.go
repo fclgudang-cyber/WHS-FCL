@@ -118,6 +118,9 @@ func Init(dsn string) error {
 	if err := ensureFclTable("fcl_adms_log"); err != nil {
 		return err
 	}
+	if err := ensureFclTable("absensi_log"); err != nil {
+		return err
+	}
 	// Kolom tabel log webhook dibuat eksplisit karena penulisannya dilakukan
 	// langsung lewat db.Exec (bukan prepareRow yang menambah kolom otomatis).
 	for _, col := range []string{"event", "body", "quoted_body", "note", "from"} {
@@ -130,6 +133,15 @@ func Init(dsn string) error {
 	for _, col := range []string{"method", "query", "body", "ip"} {
 		if _, err := db.Exec(fmt.Sprintf(
 			`alter table fcl_adms_log add column if not exists %s text`, quoteIdent(col),
+		)); err != nil {
+			return err
+		}
+	}
+	// absensi_log menyimpan satu baris per log absensi (ADMS maupun webhook),
+	// lengkap dengan nama/divisi yang sudah dipetakan ke master Karyawan.
+	for _, col := range []string{"tanggal", "jam", "fingerprintId", "nama", "divisi", "device", "verify", "state", "sumber"} {
+		if _, err := db.Exec(fmt.Sprintf(
+			`alter table absensi_log add column if not exists %s text`, quoteIdent(col),
 		)); err != nil {
 			return err
 		}
