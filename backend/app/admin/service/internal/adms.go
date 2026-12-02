@@ -77,42 +77,43 @@ func handleADMS(w http.ResponseWriter, r *http.Request) {
 func parseADMSAttlog(body string) []map[string]any {
 	out := []map[string]any{}
 	for _, line := range strings.Split(body, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
+		line = strings.TrimRight(line, "\r")
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(strings.ToUpper(trimmed), "OPLOG") {
 			continue
 		}
-		parts := strings.Fields(line)
-		if len(parts) < 2 {
+		// Format ZKTeco ADMS (dipisah TAB):
+		//   PIN <TAB> YYYY-MM-DD HH:MM:SS <TAB> InOutMode <TAB> VerifyMode ...
+		// InOutMode: 0 = check-in (MASUK), 1 = check-out (PULANG).
+		// VerifyMode (1 = sidik jari, 15 = kombinasi) BUKAN penentu arah absen.
+		fields := strings.Split(line, "\t")
+		if len(fields) < 3 {
+			// Fallback untuk device yang memakai spasi: gabungkan tanggal + jam.
+			parts := strings.Fields(line)
+			if len(parts) >= 5 && len(parts[1]) == 10 {
+				fields = []string{parts[0], parts[1] + " " + parts[2], parts[3], parts[4]}
+			} else if len(parts) >= 4 {
+				fields = parts
+			}
+		}
+		if len(fields) < 3 {
 			continue
 		}
-		tanggal, jam, status := "", "", ""
-		if len(parts) >= 5 && len(parts[1]) == 10 {
-			// Format ZKTeco: "userID  YYYY-MM-DD  HH:MM:SS  verify  inOut ..."
-			tanggal = parts[1]
-			jam = parts[2]
-			status = parts[4]
-		} else {
-			ts := strings.ReplaceAll(parts[1], "T", " ")
-			if len(ts) < 16 {
-				continue
-			}
-			tanggal = ts[:10]
-			jam = ts[11:19]
-			if len(parts) >= 4 {
-				status = parts[3]
-			}
+		userID := strings.TrimSpace(fields[0])
+		ts := strings.TrimSpace(strings.ReplaceAll(fields[1], "T", " "))
+		if userID == "" || len(ts) < 16 {
+			continue
 		}
-		if len(jam) > 8 {
-			jam = jam[:8]
-		}
+		tanggal := strings.ReplaceAll(ts[:10], "/", "-")
+		jam := ts[11:19]
 		tipe := "IN"
-		if strings.TrimSpace(status) != "" && strings.TrimSpace(status) != "0" {
+		if strings.TrimSpace(fields[2]) == "1" {
 			tipe = "OUT"
 		}
 		out = append(out, map[string]any{
-			"fingerprintId": parts[0],
-			"karyawanId":    parts[0],
-			"nama":          parts[0],
+			"fingerprintId": userID,
+			"karyawanId":    userID,
+			"nama":          userID,
 			"tanggal":       tanggal,
 			"jam":           jam,
 			"tipe":          tipe,
