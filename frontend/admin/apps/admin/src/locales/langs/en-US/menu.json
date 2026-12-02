@@ -45,7 +45,8 @@
     "apiAuditLog": "API Logs",
     "dataAccessAuditLog": "Data Access Logs",
     "operationAuditLog": "Operation Logs",
-    "permissionAuditLog": "Permission Logs"
+    "permissionAuditLog": "Permission Logs",
+    "absensiLog": "Attendance Logs"
   },
   "internalMessage": {
     "moduleName": "Internal Messages",

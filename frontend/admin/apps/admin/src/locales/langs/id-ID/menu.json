@@ -46,7 +46,8 @@
     "apiAuditLog": "Log API",
     "dataAccessAuditLog": "Log Data",
     "operationAuditLog": "Log Operasi",
-    "permissionAuditLog": "Log Hak Akses"
+    "permissionAuditLog": "Log Hak Akses",
+    "absensiLog": "Log Absensi"
   },
   "internalMessage": {
     "moduleName": "Pesan Internal",

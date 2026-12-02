@@ -74,6 +74,16 @@ const log: RouteRecordRaw[] = [
         component: () =>
           import('#/views/app/log/permission_audit_log/index.vue'),
       },
+
+      {
+        path: 'absensi-logs',
+        name: 'AbsensiLog',
+        meta: {
+          icon: 'lucide:fingerprint',
+          title: $t('menu.log.absensiLog'),
+        },
+        component: () => import('#/views/app/log/absensi_log/index.vue'),
+      },
     ],
   },
 ];
