@@ -67,9 +67,12 @@ function toMinutes(v?: string): number {
 }
 function normShift(v: unknown): string {
   const s = String(v ?? '').toUpperCase().trim();
+  if (!s) return '';
   if (s.includes('MALAM')) return 'MALAM';
   if (s.includes('PAGI')) return 'PAGI';
-  return '';
+  // OFF/LIBUR ditampilkan sesuai Jadwal Shift.
+  if (s.includes('OFF') || s.includes('LIBUR')) return 'OFF';
+  return s;
 }
 function settingFor(shift: string, divisi: string): ShiftSetting | undefined {
   const list = shiftSettings.value.length ? shiftSettings.value : DEFAULT_SETTINGS;
@@ -94,6 +97,13 @@ const page = ref(1);
 const pageSize = ref(20);
 
 function norm(s: unknown): string { return String(s ?? '').trim().toLowerCase(); }
+
+function shiftClass(shift: string): string {
+  if (shift === 'MALAM') return 'ab-shift-malam';
+  if (shift === 'PAGI') return 'ab-shift-pagi';
+  if (shift === 'OFF') return 'ab-shift-off';
+  return 'ab-shift-other';
+}
 
 function masterOf(a: Absen): Karyawan | null {
   if (a.karyawanId) {
@@ -323,7 +333,7 @@ onMounted(() => load());
               <td>{{ r.jabatan }}</td>
               <td><span class="ab-badge ab-fp">{{ r.fingerprintId }}</span></td>
               <td>
-                <span v-if="r.shift" class="ab-badge" :class="r.shift === 'MALAM' ? 'ab-shift-malam' : 'ab-shift-pagi'">{{ r.shift }}</span>
+                <span v-if="r.shift" class="ab-badge" :class="shiftClass(r.shift)">{{ r.shift }}</span>
                 <span v-else>-</span>
               </td>
               <td>
@@ -394,6 +404,8 @@ onMounted(() => load());
 .ab-fp { font-family: monospace; }
 .ab-shift-pagi { background: hsl(var(--success) / 0.16); color: hsl(var(--success)); }
 .ab-shift-malam { background: hsl(200 70% 50% / 0.16); color: hsl(200 90% 72%); }
+.ab-shift-off { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+.ab-shift-other { background: hsl(38 70% 50% / 0.16); color: hsl(38 90% 70%); }
 .ab-setelan { font-size: 9px; font-weight: 700; color: hsl(var(--muted-foreground)); line-height: 1.2; }
 .ab-status { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
 .ab-hadir { background: hsl(var(--success) / 0.14); color: hsl(var(--success)); }
