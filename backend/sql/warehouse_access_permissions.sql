@@ -109,6 +109,7 @@ begin
     ('Modul SDM', 'warehouse:sdm'),
     ('Modul Dokumentasi', 'warehouse:dokumentasi'),
     ('Stock Barang', 'warehouse:stock'),
+    ('Stock Barang - Tambah Barang', 'warehouse:stock:tambahBarang'),
     ('Stock Barang - Tambahkan ke Stok', 'warehouse:stock:tambahkanKeStok'),
     ('Stock Barang - Edit', 'warehouse:stock:edit'),
     ('Stock Barang - Hapus', 'warehouse:stock:hapus'),

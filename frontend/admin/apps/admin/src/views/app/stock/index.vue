@@ -338,7 +338,7 @@ onMounted(loadAll);
           <input ref="importInput" type="file" accept=".csv,text/csv" class="stk-hidden-file" @change="handleImport" />
           <button class="stk-btn stk-btn-ghost" @click="exportCsv"><LucideDownload :size="14" /> Export CSV</button>
           <button class="stk-btn stk-btn-move" @click="openMove"><LucideArrowLeftRight :size="14" /> Pindah Stok</button>
-          <button class="stk-btn stk-btn-primary" @click="openStockModal()"><LucidePlus :size="14" /> Tambah Barang</button>
+          <button v-access="'warehouse:stock:tambahBarang'" class="stk-btn stk-btn-primary" @click="openStockModal()"><LucidePlus :size="14" /> Tambah Barang</button>
         </div>
       </div>
 
