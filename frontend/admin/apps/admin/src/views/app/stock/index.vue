@@ -401,8 +401,8 @@ onMounted(loadAll);
                         </td>
                         <td>
                           <div class="stk-row-actions">
-                            <button class="stk-btn stk-btn-ghost stk-btn-xs" @click="openStockModal(r)"><LucidePencil :size="11" /> Edit</button>
-                            <button class="stk-btn stk-btn-danger stk-btn-xs" @click="deleteRow(r)"><LucideTrash2 :size="11" /> Hapus</button>
+                            <button v-access="'warehouse:stock:edit'" class="stk-btn stk-btn-ghost stk-btn-xs" @click="openStockModal(r)"><LucidePencil :size="11" /> Edit</button>
+                            <button v-access="'warehouse:stock:hapus'" class="stk-btn stk-btn-danger stk-btn-xs" @click="deleteRow(r)"><LucideTrash2 :size="11" /> Hapus</button>
                           </div>
                         </td>
                       </tr>

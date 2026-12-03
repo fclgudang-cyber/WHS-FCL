@@ -16,6 +16,7 @@ import {
   logoutMutation,
   refreshTokenMutation,
 } from '#/api/composables';
+import { apiClient } from '#/api/client';
 import { $t } from '#/locales';
 import { queryClient } from '#/plugins/vue-query';
 import { router } from '#/router';
@@ -125,7 +126,6 @@ export const useAuthStore = defineStore('auth', () => {
           startRefreshTimer();
         }
 
-        // RBAC is disabled; only the user profile is needed after login.
         userInfo = await fetchUserInfo();
 
         if (!userInfo) {
@@ -133,7 +133,7 @@ export const useAuthStore = defineStore('auth', () => {
         }
 
         userStore.setUserInfo(userInfo);
-        accessStore.setAccessCodes([]);
+        await loadMyPermissions();
 
         if (accessStore.loginExpired) {
           accessStore.setLoginExpired(false);
@@ -430,6 +430,27 @@ export const useAuthStore = defineStore('auth', () => {
    * Prepare the session after a page reload. RBAC is disabled, so no role or
    * permission codes are fetched or evaluated here.
    */
+  // Kumpulkan kode permission efektif user: dari role + permissions Position.
+  async function loadMyPermissions() {
+    const codes = new Set<string>();
+    try {
+      const { fetchMyPermissionCode } = await import('#/api/composables');
+      const list = await fetchMyPermissionCode();
+      for (const c of (list as any)?.codes ?? []) if (c) codes.add(c);
+    } catch { /* noop */ }
+    try {
+      const u: any = userStore.userInfo;
+      const ids = new Set<number>((u?.positionIds ?? []).filter((n: any) => Number.isFinite(n)));
+      if (u?.positionId != null) ids.add(u.positionId);
+      if (ids.size) {
+        const res = await apiClient.positionService.List({ page: 1, pageSize: 5000 } as any);
+        const items = ((res as any)?.items ?? []) as any[];
+        for (const p of items) if (ids.has(p.id)) for (const c of (p.permissions ?? [])) if (c) codes.add(c);
+      }
+    } catch { /* noop */ }
+    accessStore.setAccessCodes([...codes]);
+  }
+
   async function prepareAccess() {
     if (userStore.userInfo === null) {
       const userInfoResult = await fetchUserInfo();
@@ -440,7 +461,7 @@ export const useAuthStore = defineStore('auth', () => {
       userStore.setUserInfo(userInfoResult);
     }
 
-    accessStore.setAccessCodes([]);
+    await loadMyPermissions();
     startRefreshTimer();
     _connectSSEServer();
 
