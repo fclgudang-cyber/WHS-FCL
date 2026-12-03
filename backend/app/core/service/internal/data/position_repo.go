@@ -216,6 +216,7 @@ func (r *PositionRepo) Create(ctx context.Context, req *identityV1.CreatePositio
 		SetNillableJobGrade(req.Data.JobGrade).
 		SetNillableLevel(req.Data.Level).
 		SetNillableIsKeyPosition(req.Data.IsKeyPosition).
+		SetPermissions(req.Data.GetPermissions()).
 		SetHeadcount(0).
 		SetNillableDescription(req.Data.Description).
 		SetNillableRemark(req.Data.Remark).
@@ -276,6 +277,7 @@ func (r *PositionRepo) Update(ctx context.Context, req *identityV1.UpdatePositio
 				SetNillableJobGrade(req.Data.JobGrade).
 				SetNillableLevel(req.Data.Level).
 				SetNillableIsKeyPosition(req.Data.IsKeyPosition).
+				SetPermissions(req.Data.GetPermissions()).
 				SetNillableDescription(req.Data.Description).
 				SetNillableRemark(req.Data.Remark).
 				SetNillableStartAt(timeutil.TimestamppbToTime(req.Data.StartAt)).
