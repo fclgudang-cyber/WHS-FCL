@@ -1108,7 +1108,7 @@ onMounted(loadAll);
           <div class="wh-pc-stat-label">PEMASUKAN</div>
           <div class="wh-pc-stat-value wh-pc-tone-teal">{{ fmtRp(totalIn) }}</div>
         </div>
-        <div class="wh-pc-stat wh-pc-stat-amber">
+        <div v-access="'warehouse:pettyCash:sisaSaldo'" class="wh-pc-stat wh-pc-stat-amber">
           <div class="wh-pc-stat-label">SISA SALDO</div>
           <div class="wh-pc-stat-value wh-pc-tone-amber">{{ fmtRp(sisaSaldo) }}</div>
         </div>
@@ -1159,7 +1159,7 @@ onMounted(loadAll);
             <div class="wh-pc-period-date">
               {{ fmtTanggalPendek(p.tanggalMulai) }} — {{ fmtTanggalPendek(p.tanggalSelesai) }}
             </div>
-            <div class="wh-pc-period-saldo">Saldo Awal: <b>{{ fmtRp(toNum(p.saldoAwal)) }}</b></div>
+            <div v-access="'warehouse:pettyCash:lihatSaldoPeriode'" class="wh-pc-period-saldo">Saldo Awal: <b>{{ fmtRp(toNum(p.saldoAwal)) }}</b></div>
             <div class="wh-pc-period-actions">
               <button class="wh-pc-mini-btn" @click.stop="openPeriodModal(p)"><LucidePencil :size="11" /> Edit</button>
               <button v-if="isPeriodAktif(p)" class="wh-pc-mini-btn" @click.stop="closePeriod(p)">
