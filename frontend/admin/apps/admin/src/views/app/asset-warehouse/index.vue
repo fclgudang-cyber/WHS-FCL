@@ -23,6 +23,7 @@ import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import { sendWaMessages } from '#/utils/wa-gateway';
 
 interface AssetRow {
   id: string;
@@ -687,6 +688,24 @@ async function selesaikanSo() {
   });
   stopCamera();
   notification.success({ message: 'Selesai', description: 'Sesi SO ditutup — data langsung tampil di Hasil SO' });
+  try {
+    const totalAsset = num(session.totalAsset);
+    const terscan = num(session.terscan);
+    const pesan = [
+      '*LAPORAN STOCK OPNAME ASSET WAREHOUSE SELESAI*',
+      `Tanggal: ${session.tanggal || '-'}`,
+      `Divisi: ${session.divisi || 'Semua Divisi'}`,
+      `Total Asset: ${totalAsset}`,
+      `Terscan: ${terscan}`,
+      `*Selisih: ${totalAsset - terscan}*`,
+      `Status: Selesai`,
+      `Ditutup: ${dayjs().format('YYYY-MM-DD HH:mm:ss')}`,
+    ].join('\n');
+    const wa = await sendWaMessages(pesan, 'assetWarehouseGroup');
+    if (wa.failed.length) notification.warning({ message: 'Notifikasi WhatsApp', description: `${wa.failed.length} gateway gagal` });
+  } catch (err: any) {
+    notification.warning({ message: 'Notifikasi WhatsApp', description: err?.message || 'Gagal mengirim laporan' });
+  }
   await loadAll(true);
   hasilFilter.value = 'semua';
   highlightSessionId.value = String(session.id);

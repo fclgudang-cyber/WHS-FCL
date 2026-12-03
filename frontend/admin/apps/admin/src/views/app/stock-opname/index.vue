@@ -14,6 +14,7 @@ import { message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
 import { fclDelete, fclDeleteWhere, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import { sendWaMessages } from '#/utils/wa-gateway';
 
 interface StockRow {
   id: string;
@@ -242,6 +243,30 @@ async function selesaikanKerja() {
     ]);
     notification.success({ message: 'Stock opname selesai', description: 'Pilih Adjustment untuk terapkan atau Tolak untuk membatalkan' });
     workOpen.value = false;
+
+    // Kirim laporan lengkap + selisih ke group WhatsApp Stock Opname.
+    try {
+      const items = workItems.value;
+      const totalSelisih = items.reduce((a, i) => a + (num(i.fisik) - num(i.stok)), 0);
+      const lines = [
+        `*LAPORAN STOCK OPNAME SELESAI*`,
+        `Sesi: ${s.id}`,
+        `Tanggal: ${s.tanggal || '-'}`,
+        `Jenis: ${s.jenis || '-'}`,
+        `Lokasi: ${s.lokasi || '-'}`,
+        `Item: ${items.length}`,
+        '',
+        ...items.map((i) => `• ${i.sku || '-'} ${i.nama || ''} (${i.lokasi || '-'})
+  Sistem: ${num(i.stok)} | Fisik: ${num(i.fisik)} | *Selisih: ${num(i.fisik) - num(i.stok)}*`),
+        '',
+        `*TOTAL SELISIH: ${totalSelisih}*`,
+      ];
+      const wa = await sendWaMessages(lines.join('\n'), 'stockOpnameGroup');
+      if (wa.failed.length) notification.warning({ message: 'Notifikasi WhatsApp', description: `${wa.failed.length} gateway gagal` });
+    } catch (err: any) {
+      notification.warning({ message: 'Notifikasi WhatsApp', description: err?.message || 'Gagal mengirim laporan' });
+    }
+
     await loadAll();
   } catch (err: any) {
     notification.error({ message: 'Selesai Opname', description: err?.message || 'Gagal menyimpan hasil' });
