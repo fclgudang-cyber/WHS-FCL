@@ -126,6 +126,8 @@ const [BaseForm, baseFormApi] = useVbenForm({
         options: [
           { label: 'Stock barang - Edit', value: 'warehouse:stock:edit' },
           { label: 'Stock barang - Hapus', value: 'warehouse:stock:hapus' },
+          { label: 'Stock barang - Template Excel', value: 'warehouse:stock:templateExcel' },
+          { label: 'Stock barang - Import Excel', value: 'warehouse:stock:importExcel' },
           { label: 'Petty Cash - Lihat Saldo Periode', value: 'warehouse:pettyCash:lihatSaldoPeriode' },
           { label: 'Petty Cash - Sisa Saldo', value: 'warehouse:pettyCash:sisaSaldo' },
         ],

@@ -111,6 +111,8 @@ begin
     ('Stock Barang', 'warehouse:stock'),
     ('Stock Barang - Edit', 'warehouse:stock:edit'),
     ('Stock Barang - Hapus', 'warehouse:stock:hapus'),
+    ('Stock Barang - Template Excel', 'warehouse:stock:templateExcel'),
+    ('Stock Barang - Import Excel', 'warehouse:stock:importExcel'),
     ('Stock Opname', 'warehouse:stockOpname'),
     ('Inbound', 'warehouse:inbound'),
     ('Retur', 'warehouse:retur'),
