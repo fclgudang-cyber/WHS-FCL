@@ -26,6 +26,10 @@ export interface WaGatewayConfig {
   tokenPrefix: string;
   phoneField: string;
   messageField: string;
+  // Tujuan group per fitur (JID @g.us / nomor); kosong = pakai `phone`.
+  pettyCashGroup?: string;
+  stockOpnameGroup?: string;
+  assetWarehouseGroup?: string;
 }
 
 const STORAGE_KEY = 'warehouse_wa_gateways';
@@ -47,6 +51,9 @@ export function newWaGateway(index = 1): WaGatewayConfig {
     tokenPrefix: '',
     phoneField: 'phone',
     messageField: 'message',
+    pettyCashGroup: '',
+    stockOpnameGroup: '',
+    assetWarehouseGroup: '',
   };
 }
 
@@ -65,6 +72,9 @@ function rowToConfig(row: any): WaGatewayConfig {
     tokenPrefix: String(row.tokenPrefix ?? ''),
     phoneField: String(row.phoneField ?? 'phone'),
     messageField: String(row.messageField ?? 'message'),
+    pettyCashGroup: String(row.pettyCashGroup ?? ''),
+    stockOpnameGroup: String(row.stockOpnameGroup ?? ''),
+    assetWarehouseGroup: String(row.assetWarehouseGroup ?? ''),
   };
 }
 
@@ -82,6 +92,9 @@ function configToRow(config: WaGatewayConfig, includeId = false): Record<string,
     tokenPrefix: config.tokenPrefix,
     phoneField: config.phoneField,
     messageField: config.messageField,
+    pettyCashGroup: config.pettyCashGroup ?? '',
+    stockOpnameGroup: config.stockOpnameGroup ?? '',
+    assetWarehouseGroup: config.assetWarehouseGroup ?? '',
   };
   if (includeId) row.id = config.id;
   return row;
@@ -170,11 +183,12 @@ export async function fetchWaGroups(
     .filter((g: { id: string }) => g.id.endsWith('@g.us'));
 }
 
-async function sendToGateway(config: WaGatewayConfig, message: string): Promise<void> {
-  if (!config.enabled || !config.endpoint.trim() || !config.token.trim() || !config.phone.trim()) {
+async function sendToGateway(config: WaGatewayConfig, message: string, phoneOverride?: string): Promise<void> {
+  const phone = (phoneOverride ?? config.phone ?? '').trim();
+  if (!config.enabled || !config.endpoint.trim() || !config.token.trim() || !phone) {
     return;
   }
-  await waProxy('/api/wa/send', { ...config, message, action: 'send' });
+  await waProxy('/api/wa/send', { ...config, phone, message, action: 'send' });
 }
 
 /** Tes kirim ke satu gateway tertentu (abaikan status enabled). */
@@ -186,13 +200,14 @@ export async function sendWaGatewayTest(config: WaGatewayConfig, message: string
  * Kirim pesan ke semua gateway yang aktif. Gateway tidak aktif/belum lengkap
  * dilewati supaya transaksi tetap tersimpan walaupun notifikasi belum diset.
  */
-export async function sendWaMessages(message: string): Promise<{ success: number; failed: string[] }> {
+export async function sendWaMessages(message: string, groupField?: 'pettyCashGroup' | 'stockOpnameGroup' | 'assetWarehouseGroup'): Promise<{ success: number; failed: string[] }> {
   const failed: string[] = [];
   let success = 0;
   for (const config of await loadWaGateways()) {
     if (!config.enabled) continue;
     try {
-      await sendToGateway(config, message);
+      const override = groupField ? String((config as any)[groupField] ?? '') : '';
+      await sendToGateway(config, message, override || undefined);
       success++;
     } catch (err: any) {
       failed.push(`${config.nama || config.phone}: ${err?.message || 'gagal'}`);

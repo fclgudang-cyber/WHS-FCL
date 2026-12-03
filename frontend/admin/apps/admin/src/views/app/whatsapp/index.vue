@@ -232,6 +232,24 @@ Content-Type: application/json
             <a-button :loading="loadingGroups" @click="ambilGroup">Ambil Group</a-button>
           </div>
         </label>
+        <label class="wa-field wa-span-2">
+          <span>Petty Cash — di kirim ke group mana</span>
+          <a-select v-model:value="form.pettyCashGroup" class="wa-input" show-search allow-clear placeholder="— pilih group (bisa diketik cari) —" :filter-option="filterGroup">
+            <a-select-option v-for="g in groups" :key="g.id" :value="g.id" :label="`${g.name} (${g.id})`">{{ g.name }} ({{ g.id }})</a-select-option>
+          </a-select>
+        </label>
+        <label class="wa-field wa-span-2">
+          <span>Stock Opname — di kirim ke group mana</span>
+          <a-select v-model:value="form.stockOpnameGroup" class="wa-input" show-search allow-clear placeholder="— pilih group (bisa diketik cari) —" :filter-option="filterGroup">
+            <a-select-option v-for="g in groups" :key="g.id" :value="g.id" :label="`${g.name} (${g.id})`">{{ g.name }} ({{ g.id }})</a-select-option>
+          </a-select>
+        </label>
+        <label class="wa-field wa-span-2">
+          <span>Asset Warehouse — di kirim ke group mana</span>
+          <a-select v-model:value="form.assetWarehouseGroup" class="wa-input" show-search allow-clear placeholder="— pilih group (bisa diketik cari) —" :filter-option="filterGroup">
+            <a-select-option v-for="g in groups" :key="g.id" :value="g.id" :label="`${g.name} (${g.id})`">{{ g.name }} ({{ g.id }})</a-select-option>
+          </a-select>
+        </label>
         <label class="wa-field">
           <span>Nama header token</span>
           <input v-model="form.tokenHeader" class="wa-input" placeholder="Authorization" />

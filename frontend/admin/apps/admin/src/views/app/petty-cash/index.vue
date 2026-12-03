@@ -466,7 +466,7 @@ async function saveTrx() {
           `Status: ${payload.statusBayar}`,
           `Periode: ${periode?.nama || '-'}`,
         ].join('\n');
-        const waResult = await sendWaMessages(pesan);
+        const waResult = await sendWaMessages(pesan, 'pettyCashGroup');
         if (waResult.failed.length) {
           notification.warning({
             message: 'WhatsApp Gateway',
