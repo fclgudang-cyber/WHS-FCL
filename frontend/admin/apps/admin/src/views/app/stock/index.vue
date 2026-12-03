@@ -332,7 +332,7 @@ onMounted(loadAll);
         <div class="stk-panel-title">Daftar Stock Barang</div>
         <div class="stk-panel-actions">
           <input v-model="search" type="text" class="stk-search" placeholder="Cari SKU / Nama / Lokasi..." />
-          <button class="stk-btn stk-btn-ghost" @click="openAddStock"><LucidePlus :size="14" /> Tambahkan ke Stok</button>
+          <button v-access="'warehouse:stock:tambahkanKeStok'" class="stk-btn stk-btn-ghost" @click="openAddStock"><LucidePlus :size="14" /> Tambahkan ke Stok</button>
           <button v-access="'warehouse:stock:templateExcel'" class="stk-btn stk-btn-ghost" @click="downloadTemplate"><LucideFilePenLine :size="14" /> Template Excel</button>
           <button v-access="'warehouse:stock:importExcel'" class="stk-btn stk-btn-ghost" @click="importInput?.click()"><LucidePlus :size="14" /> Import Excel</button>
           <input ref="importInput" type="file" accept=".csv,text/csv" class="stk-hidden-file" @change="handleImport" />

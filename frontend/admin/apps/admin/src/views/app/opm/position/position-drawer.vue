@@ -124,6 +124,7 @@ const [BaseForm, baseFormApi] = useVbenForm({
       label: 'Hak Akses',
       componentProps: {
         options: [
+          { label: 'Stock barang - Tambahkan ke Stok', value: 'warehouse:stock:tambahkanKeStok' },
           { label: 'Stock barang - Edit', value: 'warehouse:stock:edit' },
           { label: 'Stock barang - Hapus', value: 'warehouse:stock:hapus' },
           { label: 'Stock barang - Template Excel', value: 'warehouse:stock:templateExcel' },
