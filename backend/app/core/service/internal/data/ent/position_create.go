@@ -278,6 +278,12 @@ func (_c *PositionCreate) SetNillableIsKeyPosition(v *bool) *PositionCreate {
 	return _c
 }
 
+// SetPermissions sets the "permissions" field.
+func (_c *PositionCreate) SetPermissions(v []string) *PositionCreate {
+	_c.mutation.SetPermissions(v)
+	return _c
+}
+
 // SetType sets the "type" field.
 func (_c *PositionCreate) SetType(v position.Type) *PositionCreate {
 	_c.mutation.SetType(v)
@@ -550,6 +556,10 @@ func (_c *PositionCreate) createSpec() (*Position, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.IsKeyPosition(); ok {
 		_spec.SetField(position.FieldIsKeyPosition, field.TypeBool, value)
 		_node.IsKeyPosition = &value
+	}
+	if value, ok := _c.mutation.Permissions(); ok {
+		_spec.SetField(position.FieldPermissions, field.TypeJSON, value)
+		_node.Permissions = value
 	}
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(position.FieldType, field.TypeEnum, value)
@@ -948,6 +958,24 @@ func (u *PositionUpsert) SetIsKeyPosition(v bool) *PositionUpsert {
 // UpdateIsKeyPosition sets the "is_key_position" field to the value that was provided on create.
 func (u *PositionUpsert) UpdateIsKeyPosition() *PositionUpsert {
 	u.SetExcluded(position.FieldIsKeyPosition)
+	return u
+}
+
+// SetPermissions sets the "permissions" field.
+func (u *PositionUpsert) SetPermissions(v []string) *PositionUpsert {
+	u.Set(position.FieldPermissions, v)
+	return u
+}
+
+// UpdatePermissions sets the "permissions" field to the value that was provided on create.
+func (u *PositionUpsert) UpdatePermissions() *PositionUpsert {
+	u.SetExcluded(position.FieldPermissions)
+	return u
+}
+
+// ClearPermissions clears the value of the "permissions" field.
+func (u *PositionUpsert) ClearPermissions() *PositionUpsert {
+	u.SetNull(position.FieldPermissions)
 	return u
 }
 
@@ -1442,6 +1470,27 @@ func (u *PositionUpsertOne) SetIsKeyPosition(v bool) *PositionUpsertOne {
 func (u *PositionUpsertOne) UpdateIsKeyPosition() *PositionUpsertOne {
 	return u.Update(func(s *PositionUpsert) {
 		s.UpdateIsKeyPosition()
+	})
+}
+
+// SetPermissions sets the "permissions" field.
+func (u *PositionUpsertOne) SetPermissions(v []string) *PositionUpsertOne {
+	return u.Update(func(s *PositionUpsert) {
+		s.SetPermissions(v)
+	})
+}
+
+// UpdatePermissions sets the "permissions" field to the value that was provided on create.
+func (u *PositionUpsertOne) UpdatePermissions() *PositionUpsertOne {
+	return u.Update(func(s *PositionUpsert) {
+		s.UpdatePermissions()
+	})
+}
+
+// ClearPermissions clears the value of the "permissions" field.
+func (u *PositionUpsertOne) ClearPermissions() *PositionUpsertOne {
+	return u.Update(func(s *PositionUpsert) {
+		s.ClearPermissions()
 	})
 }
 
@@ -2110,6 +2159,27 @@ func (u *PositionUpsertBulk) SetIsKeyPosition(v bool) *PositionUpsertBulk {
 func (u *PositionUpsertBulk) UpdateIsKeyPosition() *PositionUpsertBulk {
 	return u.Update(func(s *PositionUpsert) {
 		s.UpdateIsKeyPosition()
+	})
+}
+
+// SetPermissions sets the "permissions" field.
+func (u *PositionUpsertBulk) SetPermissions(v []string) *PositionUpsertBulk {
+	return u.Update(func(s *PositionUpsert) {
+		s.SetPermissions(v)
+	})
+}
+
+// UpdatePermissions sets the "permissions" field to the value that was provided on create.
+func (u *PositionUpsertBulk) UpdatePermissions() *PositionUpsertBulk {
+	return u.Update(func(s *PositionUpsert) {
+		s.UpdatePermissions()
+	})
+}
+
+// ClearPermissions clears the value of the "permissions" field.
+func (u *PositionUpsertBulk) ClearPermissions() *PositionUpsertBulk {
+	return u.Update(func(s *PositionUpsert) {
+		s.ClearPermissions()
 	})
 }
 

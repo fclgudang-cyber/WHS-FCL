@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -58,6 +59,8 @@ type Position struct {
 	Headcount *uint32 `json:"headcount,omitempty"`
 	// 是否关键岗位
 	IsKeyPosition *bool `json:"is_key_position,omitempty"`
+	// Permissions holds the value of the "permissions" field.
+	Permissions []string `json:"permissions,omitempty"`
 	// 岗位类型
 	Type position.Type `json:"type,omitempty"`
 	// 生效时间（UTC）
@@ -72,6 +75,8 @@ func (*Position) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case position.FieldPermissions:
+			values[i] = new([]byte)
 		case position.FieldIsKeyPosition:
 			values[i] = new(sql.NullBool)
 		case position.FieldID, position.FieldCreatedBy, position.FieldUpdatedBy, position.FieldDeletedBy, position.FieldSortOrder, position.FieldTenantID, position.FieldOrgUnitID, position.FieldReportsToPositionID, position.FieldLevel, position.FieldHeadcount:
@@ -241,6 +246,14 @@ func (_m *Position) assignValues(columns []string, values []any) error {
 				_m.IsKeyPosition = new(bool)
 				*_m.IsKeyPosition = value.Bool
 			}
+		case position.FieldPermissions:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field permissions", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Permissions); err != nil {
+					return fmt.Errorf("unmarshal field permissions: %w", err)
+				}
+			}
 		case position.FieldType:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field type", values[i])
@@ -396,6 +409,9 @@ func (_m *Position) String() string {
 		builder.WriteString("is_key_position=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("permissions=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Permissions))
 	builder.WriteString(", ")
 	builder.WriteString("type=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Type))

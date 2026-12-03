@@ -98,6 +98,10 @@ message Position {
     (gnostic.openapi.v3.property) = {description: "是否关键岗位"}
   ];  // 是否关键岗位
 
+
+  repeated string permissions = 14 [
+    json_name = "permissions", (gnostic.openapi.v3.property) = {description: "permission codes (hak akses)"}
+  ];  // permission codes
   optional uint32 tenant_id = 20 [
     json_name = "tenantId",
     (gnostic.openapi.v3.property) = {description: "租户ID"}

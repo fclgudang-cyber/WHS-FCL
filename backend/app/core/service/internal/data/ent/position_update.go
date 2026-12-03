@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/position"
 	"github.com/Mikdad-Force/Ghost/app/core/service/internal/data/ent/predicate"
@@ -409,6 +410,24 @@ func (_u *PositionUpdate) SetNillableIsKeyPosition(v *bool) *PositionUpdate {
 	return _u
 }
 
+// SetPermissions sets the "permissions" field.
+func (_u *PositionUpdate) SetPermissions(v []string) *PositionUpdate {
+	_u.mutation.SetPermissions(v)
+	return _u
+}
+
+// AppendPermissions appends value to the "permissions" field.
+func (_u *PositionUpdate) AppendPermissions(v []string) *PositionUpdate {
+	_u.mutation.AppendPermissions(v)
+	return _u
+}
+
+// ClearPermissions clears the value of the "permissions" field.
+func (_u *PositionUpdate) ClearPermissions() *PositionUpdate {
+	_u.mutation.ClearPermissions()
+	return _u
+}
+
 // SetType sets the "type" field.
 func (_u *PositionUpdate) SetType(v position.Type) *PositionUpdate {
 	_u.mutation.SetType(v)
@@ -657,6 +676,17 @@ func (_u *PositionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.IsKeyPosition(); ok {
 		_spec.SetField(position.FieldIsKeyPosition, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Permissions(); ok {
+		_spec.SetField(position.FieldPermissions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedPermissions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, position.FieldPermissions, value)
+		})
+	}
+	if _u.mutation.PermissionsCleared() {
+		_spec.ClearField(position.FieldPermissions, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(position.FieldType, field.TypeEnum, value)
@@ -1075,6 +1105,24 @@ func (_u *PositionUpdateOne) SetNillableIsKeyPosition(v *bool) *PositionUpdateOn
 	return _u
 }
 
+// SetPermissions sets the "permissions" field.
+func (_u *PositionUpdateOne) SetPermissions(v []string) *PositionUpdateOne {
+	_u.mutation.SetPermissions(v)
+	return _u
+}
+
+// AppendPermissions appends value to the "permissions" field.
+func (_u *PositionUpdateOne) AppendPermissions(v []string) *PositionUpdateOne {
+	_u.mutation.AppendPermissions(v)
+	return _u
+}
+
+// ClearPermissions clears the value of the "permissions" field.
+func (_u *PositionUpdateOne) ClearPermissions() *PositionUpdateOne {
+	_u.mutation.ClearPermissions()
+	return _u
+}
+
 // SetType sets the "type" field.
 func (_u *PositionUpdateOne) SetType(v position.Type) *PositionUpdateOne {
 	_u.mutation.SetType(v)
@@ -1353,6 +1401,17 @@ func (_u *PositionUpdateOne) sqlSave(ctx context.Context) (_node *Position, err 
 	}
 	if value, ok := _u.mutation.IsKeyPosition(); ok {
 		_spec.SetField(position.FieldIsKeyPosition, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Permissions(); ok {
+		_spec.SetField(position.FieldPermissions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedPermissions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, position.FieldPermissions, value)
+		})
+	}
+	if _u.mutation.PermissionsCleared() {
+		_spec.ClearField(position.FieldPermissions, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(position.FieldType, field.TypeEnum, value)

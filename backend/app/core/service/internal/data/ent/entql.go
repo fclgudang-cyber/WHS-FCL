@@ -1148,6 +1148,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			position.FieldLevel:               {Type: field.TypeInt32, Column: position.FieldLevel},
 			position.FieldHeadcount:           {Type: field.TypeUint32, Column: position.FieldHeadcount},
 			position.FieldIsKeyPosition:       {Type: field.TypeBool, Column: position.FieldIsKeyPosition},
+			position.FieldPermissions:         {Type: field.TypeJSON, Column: position.FieldPermissions},
 			position.FieldType:                {Type: field.TypeEnum, Column: position.FieldType},
 			position.FieldStartAt:             {Type: field.TypeTime, Column: position.FieldStartAt},
 			position.FieldEndAt:               {Type: field.TypeTime, Column: position.FieldEndAt},
@@ -6622,6 +6623,11 @@ func (f *PositionFilter) WhereHeadcount(p entql.Uint32P) {
 // WhereIsKeyPosition applies the entql bool predicate on the is_key_position field.
 func (f *PositionFilter) WhereIsKeyPosition(p entql.BoolP) {
 	f.Where(p.Field(position.FieldIsKeyPosition))
+}
+
+// WherePermissions applies the entql json.RawMessage predicate on the permissions field.
+func (f *PositionFilter) WherePermissions(p entql.BytesP) {
+	f.Where(p.Field(position.FieldPermissions))
 }
 
 // WhereType applies the entql string predicate on the type field.

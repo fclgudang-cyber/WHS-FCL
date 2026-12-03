@@ -80,6 +80,10 @@ func (Position) Fields() []ent.Field {
 			Default(false).
 			Nillable(),
 
+		// 该职位的权限码（hak akses）
+		field.Strings("permissions").
+			Optional(),
+
 		field.Enum("type").
 			NamedValues(
 				"Regular", "REGULAR",

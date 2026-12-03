@@ -2289,6 +2289,7 @@ var (
 		{Name: "level", Type: field.TypeInt32, Nullable: true, Comment: "数值化职级"},
 		{Name: "headcount", Type: field.TypeUint32, Comment: "编制人数", Default: 0},
 		{Name: "is_key_position", Type: field.TypeBool, Comment: "是否关键岗位", Default: false},
+		{Name: "permissions", Type: field.TypeJSON, Nullable: true},
 		{Name: "type", Type: field.TypeEnum, Comment: "岗位类型", Enums: []string{"REGULAR", "MANAGER", "LEAD", "INTERN", "CONTRACT", "OTHER"}, Default: "REGULAR"},
 		{Name: "start_at", Type: field.TypeTime, Nullable: true, Comment: "生效时间（UTC）"},
 		{Name: "end_at", Type: field.TypeTime, Nullable: true, Comment: "结束有效期（UTC）"},
@@ -2343,12 +2344,12 @@ var (
 			{
 				Name:    "idx_sys_positions_tenant_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[21]},
+				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[22]},
 			},
 			{
 				Name:    "idx_sys_positions_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[21]},
+				Columns: []*schema.Column{SysPositionsColumns[22]},
 			},
 			{
 				Name:    "idx_sys_positions_tenant_is_key",
@@ -2383,12 +2384,12 @@ var (
 			{
 				Name:    "idx_sys_positions_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[22]},
+				Columns: []*schema.Column{SysPositionsColumns[23]},
 			},
 			{
 				Name:    "idx_sys_positions_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[23]},
+				Columns: []*schema.Column{SysPositionsColumns[24]},
 			},
 			{
 				Name:    "idx_sys_positions_created_at",

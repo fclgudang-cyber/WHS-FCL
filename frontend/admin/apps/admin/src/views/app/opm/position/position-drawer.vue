@@ -156,10 +156,8 @@ const [Drawer, drawerApi] = useVbenDrawer({
     // Get form data
     const values = await baseFormApi.getValues();
 
-    // Hak Akses dipilih di UI, tapi tabel backend `sys_positions` belum punya
-    // field `permissions`. Jangan kirim field tak dikenal (menyebabkan update gagal).
-    // Persistensi `permissions` + enforcement masih perlu migrasi backend.
-    const { permissions, ...positionValues } = values as Record<string, any>;
+    // Backend `identityservicev1_Position` kini punya field `permissions`.
+    const positionValues = values as Record<string, any>;
 
     try {
       await (data.value?.create

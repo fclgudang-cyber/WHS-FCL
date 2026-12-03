@@ -54,6 +54,8 @@ const (
 	FieldHeadcount = "headcount"
 	// FieldIsKeyPosition holds the string denoting the is_key_position field in the database.
 	FieldIsKeyPosition = "is_key_position"
+	// FieldPermissions holds the string denoting the permissions field in the database.
+	FieldPermissions = "permissions"
 	// FieldType holds the string denoting the type field in the database.
 	FieldType = "type"
 	// FieldStartAt holds the string denoting the start_at field in the database.
@@ -87,6 +89,7 @@ var Columns = []string{
 	FieldLevel,
 	FieldHeadcount,
 	FieldIsKeyPosition,
+	FieldPermissions,
 	FieldType,
 	FieldStartAt,
 	FieldEndAt,

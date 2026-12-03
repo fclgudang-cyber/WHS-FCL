@@ -1199,6 +1199,16 @@ func IsKeyPositionNEQ(v bool) predicate.Position {
 	return predicate.Position(sql.FieldNEQ(FieldIsKeyPosition, v))
 }
 
+// PermissionsIsNil applies the IsNil predicate on the "permissions" field.
+func PermissionsIsNil() predicate.Position {
+	return predicate.Position(sql.FieldIsNull(FieldPermissions))
+}
+
+// PermissionsNotNil applies the NotNil predicate on the "permissions" field.
+func PermissionsNotNil() predicate.Position {
+	return predicate.Position(sql.FieldNotNull(FieldPermissions))
+}
+
 // TypeEQ applies the EQ predicate on the "type" field.
 func TypeEQ(v Type) predicate.Position {
 	return predicate.Position(sql.FieldEQ(FieldType, v))

@@ -58302,6 +58302,8 @@ type PositionMutation struct {
 	headcount                 *uint32
 	addheadcount              *int32
 	is_key_position           *bool
+	permissions               *[]string
+	appendpermissions         []string
 	_type                     *position.Type
 	start_at                  *time.Time
 	end_at                    *time.Time
@@ -59504,6 +59506,71 @@ func (m *PositionMutation) ResetIsKeyPosition() {
 	m.is_key_position = nil
 }
 
+// SetPermissions sets the "permissions" field.
+func (m *PositionMutation) SetPermissions(s []string) {
+	m.permissions = &s
+	m.appendpermissions = nil
+}
+
+// Permissions returns the value of the "permissions" field in the mutation.
+func (m *PositionMutation) Permissions() (r []string, exists bool) {
+	v := m.permissions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPermissions returns the old "permissions" field's value of the Position entity.
+// If the Position object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PositionMutation) OldPermissions(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPermissions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPermissions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPermissions: %w", err)
+	}
+	return oldValue.Permissions, nil
+}
+
+// AppendPermissions adds s to the "permissions" field.
+func (m *PositionMutation) AppendPermissions(s []string) {
+	m.appendpermissions = append(m.appendpermissions, s...)
+}
+
+// AppendedPermissions returns the list of values that were appended to the "permissions" field in this mutation.
+func (m *PositionMutation) AppendedPermissions() ([]string, bool) {
+	if len(m.appendpermissions) == 0 {
+		return nil, false
+	}
+	return m.appendpermissions, true
+}
+
+// ClearPermissions clears the value of the "permissions" field.
+func (m *PositionMutation) ClearPermissions() {
+	m.permissions = nil
+	m.appendpermissions = nil
+	m.clearedFields[position.FieldPermissions] = struct{}{}
+}
+
+// PermissionsCleared returns if the "permissions" field was cleared in this mutation.
+func (m *PositionMutation) PermissionsCleared() bool {
+	_, ok := m.clearedFields[position.FieldPermissions]
+	return ok
+}
+
+// ResetPermissions resets all changes to the "permissions" field.
+func (m *PositionMutation) ResetPermissions() {
+	m.permissions = nil
+	m.appendpermissions = nil
+	delete(m.clearedFields, position.FieldPermissions)
+}
+
 // SetType sets the "type" field.
 func (m *PositionMutation) SetType(po position.Type) {
 	m._type = &po
@@ -59672,7 +59739,7 @@ func (m *PositionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PositionMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.created_at != nil {
 		fields = append(fields, position.FieldCreatedAt)
 	}
@@ -59733,6 +59800,9 @@ func (m *PositionMutation) Fields() []string {
 	if m.is_key_position != nil {
 		fields = append(fields, position.FieldIsKeyPosition)
 	}
+	if m.permissions != nil {
+		fields = append(fields, position.FieldPermissions)
+	}
 	if m._type != nil {
 		fields = append(fields, position.FieldType)
 	}
@@ -59790,6 +59860,8 @@ func (m *PositionMutation) Field(name string) (ent.Value, bool) {
 		return m.Headcount()
 	case position.FieldIsKeyPosition:
 		return m.IsKeyPosition()
+	case position.FieldPermissions:
+		return m.Permissions()
 	case position.FieldType:
 		return m.GetType()
 	case position.FieldStartAt:
@@ -59845,6 +59917,8 @@ func (m *PositionMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldHeadcount(ctx)
 	case position.FieldIsKeyPosition:
 		return m.OldIsKeyPosition(ctx)
+	case position.FieldPermissions:
+		return m.OldPermissions(ctx)
 	case position.FieldType:
 		return m.OldType(ctx)
 	case position.FieldStartAt:
@@ -59999,6 +60073,13 @@ func (m *PositionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetIsKeyPosition(v)
+		return nil
+	case position.FieldPermissions:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPermissions(v)
 		return nil
 	case position.FieldType:
 		v, ok := value.(position.Type)
@@ -60204,6 +60285,9 @@ func (m *PositionMutation) ClearedFields() []string {
 	if m.FieldCleared(position.FieldLevel) {
 		fields = append(fields, position.FieldLevel)
 	}
+	if m.FieldCleared(position.FieldPermissions) {
+		fields = append(fields, position.FieldPermissions)
+	}
 	if m.FieldCleared(position.FieldStartAt) {
 		fields = append(fields, position.FieldStartAt)
 	}
@@ -60265,6 +60349,9 @@ func (m *PositionMutation) ClearField(name string) error {
 		return nil
 	case position.FieldLevel:
 		m.ClearLevel()
+		return nil
+	case position.FieldPermissions:
+		m.ClearPermissions()
 		return nil
 	case position.FieldStartAt:
 		m.ClearStartAt()
@@ -60339,6 +60426,9 @@ func (m *PositionMutation) ResetField(name string) error {
 		return nil
 	case position.FieldIsKeyPosition:
 		m.ResetIsKeyPosition()
+		return nil
+	case position.FieldPermissions:
+		m.ResetPermissions()
 		return nil
 	case position.FieldType:
 		m.ResetType()
