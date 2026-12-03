@@ -697,7 +697,10 @@ async function selesaikanSo() {
       `Divisi: ${session.divisi || 'Semua Divisi'}`,
       `Total Asset: ${totalAsset}`,
       `Terscan: ${terscan}`,
-      `*Selisih: ${totalAsset - terscan}*`,
+      `*Selisih Sesi: ${totalAsset - terscan}*`,
+      ...opnameLogs.value
+        .filter((l) => String(l.sessionId) === String(session.id) && selisihFisik(l) !== 0)
+        .map((l) => `• ${l.assetCode || l.assetId || '-'} ${l.assetNama || ''}\n  Sistem: ${num(l.qtySistem)} | Fisik: ${num(l.qtyFisik)} | Selisih: ${selisihFisik(l)}`),
       `Status: Selesai`,
       `Ditutup: ${dayjs().format('YYYY-MM-DD HH:mm:ss')}`,
     ].join('\n');
