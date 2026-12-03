@@ -60,6 +60,12 @@ async function ambilGroup() {
   }
 }
 
+function filterGroup(input: string, option: any): boolean {
+  const q = String(input ?? '').toLowerCase();
+  const text = `${option?.label ?? ''} ${option?.value ?? ''}`.toLowerCase();
+  return text.includes(q);
+}
+
 async function simpan() {
   if (!form.nama.trim()) { message.warning('Nama gateway wajib diisi'); return; }
   if (!form.endpoint.trim() || !form.token.trim() || !form.phone.trim()) {
@@ -211,10 +217,18 @@ Content-Type: application/json
         <label v-else class="wa-field wa-span-2">
           <span>Pilih group WhatsApp</span>
           <div class="wa-group-row">
-            <select v-model="form.phone" class="wa-input">
-              <option value="">— pilih group —</option>
-              <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }} ({{ g.id }})</option>
-            </select>
+            <a-select
+              v-model:value="form.phone"
+              class="wa-input"
+              show-search
+              allow-clear
+              placeholder="— pilih group (bisa diketik cari) —"
+              :filter-option="filterGroup"
+            >
+              <a-select-option v-for="g in groups" :key="g.id" :value="g.id" :label="`${g.name} (${g.id})`">
+                {{ g.name }} ({{ g.id }})
+              </a-select-option>
+            </a-select>
             <a-button :loading="loadingGroups" @click="ambilGroup">Ambil Group</a-button>
           </div>
         </label>
