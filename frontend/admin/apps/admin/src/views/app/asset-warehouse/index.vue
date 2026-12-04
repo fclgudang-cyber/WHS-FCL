@@ -1434,6 +1434,10 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .aw-form { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 .aw-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .aw-field label { display: block; font-size: 11px; font-weight: 700; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
+.aw-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.so-form { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.so-field { display: flex; flex-direction: column; gap: 5px; }
+.so-field > span { font-size: 11px; font-weight: 800; color: hsl(var(--muted-foreground)); }
 .aw-input { height: 32px; width: 100%; padding: 4px 9px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 12px; outline: none; }
 .aw-input:focus { border-color: hsl(var(--primary)); }
 
