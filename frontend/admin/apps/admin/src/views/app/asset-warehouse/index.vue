@@ -325,9 +325,6 @@ function printLabel(a: AssetRow) {
 .so-card-title { font-size: 12px; font-weight: 800; color: hsl(var(--foreground)); margin-bottom: 10px; }
 .so-video { width: 100%; height: 100%; object-fit: cover; }
 .so-link { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
-.so-upload { margin-top: 10px; padding: 8px; border: 1px dashed hsl(var(--warning)); border-radius: 6px; }
-.so-upload-label { font-size: 10px; font-weight: 800; color: hsl(var(--warning)); margin-bottom: 6px; }
-.so-file { font-size: 11px; width: 100%; color: hsl(var(--muted-foreground)); }
 .so-manual { margin-top: 10px; }
 .so-manual label { display: block; font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
 .so-manual-row { display: flex; gap: 6px; }
@@ -709,24 +706,6 @@ async function undoScan(logId: string) {
   await loadAll(true);
 }
 
-// Scan dari file gambar (BarcodeDetector bila didukung browser)
-async function handleImageScan(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  const Detector = (window as any).BarcodeDetector;
-  if (!Detector) { message.warning('Browser tidak mendukung deteksi barcode dari gambar — gunakan Input Manual'); return; }
-  try {
-    const detector = new Detector({ formats: ['code_128', 'code_39', 'ean_13', 'qr_code'] });
-    const bitmap = await createImageBitmap(file);
-    const found = await detector.detect(bitmap);
-    if (!found.length) { message.warning('Barcode tidak terdeteksi pada gambar'); return; }
-    for (const f of found) await recordScan(String(f.rawValue ?? ''));
-  } catch (err: any) {
-    notification.error({ message: 'Scan Gambar', description: err?.message || 'Gagal memproses gambar' });
-  }
-}
-
-// Scan dari kamera
 async function resetSo() {
   const session = activeSoSession.value;
   if (!session) {
@@ -1078,10 +1057,6 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
           <!-- QR Scanner -->
           <div class="so-scanner">
             <div class="so-card-title">Scan Aset</div>
-            <div class="so-upload">
-              <div class="so-upload-label">Upload foto barcode / QR:</div>
-              <input type="file" accept="image/*" class="so-file" @change="handleImageScan" />
-            </div>
             <div class="so-manual">
               <label>Input Manual</label>
               <div class="so-manual-row">
@@ -1498,9 +1473,6 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .so-card-title { font-size: 12px; font-weight: 800; color: hsl(var(--foreground)); margin-bottom: 10px; }
 .so-video { width: 100%; height: 100%; object-fit: cover; }
 .so-link { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
-.so-upload { margin-top: 10px; padding: 8px; border: 1px dashed hsl(var(--warning)); border-radius: 6px; }
-.so-upload-label { font-size: 10px; font-weight: 800; color: hsl(var(--warning)); margin-bottom: 6px; }
-.so-file { font-size: 11px; width: 100%; color: hsl(var(--muted-foreground)); }
 .so-manual { margin-top: 10px; }
 .so-manual label { display: block; font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
 .so-manual-row { display: flex; gap: 6px; }
