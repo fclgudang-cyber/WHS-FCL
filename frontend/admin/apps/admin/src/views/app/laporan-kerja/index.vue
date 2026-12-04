@@ -431,10 +431,17 @@ const targetColumns: any[] = [
   { key: 'divisi', title: 'Divisi', ellipsis: true },
   { key: 'target', title: 'Target KPI', width: 120 },
 ];
-const targetFields: any[] = [
-  { name: 'divisi', label: 'Divisi', type: 'input', required: true, placeholder: 'MARKETPLACE' },
+const targetFields = computed<any[]>(() => [
+  {
+    name: 'divisi',
+    label: 'Divisi',
+    type: 'select',
+    required: true,
+    options: divisiOptions.value,
+    placeholder: 'Pilih divisi',
+  },
   { name: 'target', label: 'Target KPI', type: 'number', required: true },
-];
+]);
 
 // ── export Excel ───────────────────────────────────────────────────────────────
 function exportExcel() {
