@@ -667,8 +667,14 @@ async function recordScan(code: string, kondisi = 'Baik', qtyFisik?: number) {
   if (!key) return false;
   if (soScannedCodes.value.has(key)) { message.info(`Aset ${code} sudah terscan`); return false; }
   const a = assets.value.find((x) => String(x.code ?? '').trim().toLowerCase() === key);
-  // Aset yang tidak ada di master tetap dilampirkan dengan nama "Tidak ada" (qty sistem 0)
-  if (!a) message.info(`Kode "${code}" tidak ada di master — tetap dicatat sebagai “Tidak ada”`);
+  // Kode yang tidak ada di master DITOLAK — tidak masuk ke Stock Opname.
+  if (!a) {
+    notification.warning({
+      message: 'Kode Asset Ditolak',
+      description: `Kode "${String(code).trim()}" tidak ditemukan di master Asset. Pastikan kode sudah terdaftar sebelum di-scan.`,
+    });
+    return false;
+  }
   // Pilih session aktif ( Berjalan / tanggal hari ini ), jika tidak ada yang terbaru
   const today = dayjs().format('YYYY-MM-DD');
   const active = sessions.value.find((x) => norm(x.status) === 'berjalan' && String(x.tanggal) === today)
@@ -685,9 +691,9 @@ async function recordScan(code: string, kondisi = 'Baik', qtyFisik?: number) {
     });
   }
   await fclInsert('assetopnamelog', [{
-    sessionId, assetId: a?.id ?? '', assetCode: a?.code ?? String(code).trim(), assetNama: a?.nama ?? 'Tidak ada',
-    divisi: a?.divisi ?? soDivisi.value ?? '-', qtyFisik: String(qtyFisik ?? num(a?.qty ?? 1)), qtySistem: String(num(a?.qty)),
-    kondisi, catatan: a ? '' : 'Aset tidak ditemukan di master', scannedBy: 'admin', scannedAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+    sessionId, assetId: String(a.id), assetCode: String(a.code ?? '').trim(), assetNama: String(a.nama ?? ''),
+    divisi: a.divisi ?? soDivisi.value ?? '-', qtyFisik: String(qtyFisik ?? num(a.qty ?? 1)), qtySistem: String(num(a.qty)),
+    kondisi, catatan: '', scannedBy: 'admin', scannedAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   }]);
   if (active) {
     await fclPatch('assetopnamesession', active.id, { terscan: String(num(active.terscan) + 1) });
