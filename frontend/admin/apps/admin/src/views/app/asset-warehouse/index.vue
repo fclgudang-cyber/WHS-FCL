@@ -939,8 +939,6 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
       <!-- ── Tabs ── -->
       <div class="aw-tabs">
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'list' }" @click="activeTab = 'list'">Daftar Asset</button>
-        <button class="aw-tab aw-tab-rusak" :class="{ 'aw-tab-active': activeTab === 'rusak' }" @click="activeTab = 'rusak'">Rusak</button>
-        <button class="aw-tab aw-tab-perbaikan" :class="{ 'aw-tab-active': activeTab === 'perbaikan' }" @click="activeTab = 'perbaikan'">Perbaikan</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'opname' }" @click="activeTab = 'opname'">Stock Opname</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'hasil' }" @click="activeTab = 'hasil'">Hasil Stock Opname</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'tugas' }" @click="activeTab = 'tugas'">Daftar Tugas</button>
