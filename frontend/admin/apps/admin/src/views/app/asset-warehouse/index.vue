@@ -5,7 +5,7 @@
  * Hasil Stock Opname, 6 kartu statistik, filter (search + divisi/kategori/status + chip status),
  * tabel group per kategori dengan baris detail aset. Tema memakai token vben hsl(var(--...)).
  */
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { useUserStore } from '@vben/stores';
@@ -323,9 +323,7 @@ function printLabel(a: AssetRow) {
 .so-grid { display: grid; grid-template-columns: 340px 1fr; gap: 12px; padding: 0 16px 16px; }
 .so-scanner { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 12px; }
 .so-card-title { font-size: 12px; font-weight: 800; color: hsl(var(--foreground)); margin-bottom: 10px; }
-.so-camera { position: relative; background: #000; border: 1px solid hsl(var(--border)); border-radius: 6px; overflow: hidden; aspect-ratio: 4/3; }
 .so-video { width: 100%; height: 100%; object-fit: cover; }
-.so-camera-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgb(0 0 0 / 0.6); }
 .so-link { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
 .so-upload { margin-top: 10px; padding: 8px; border: 1px dashed hsl(var(--warning)); border-radius: 6px; }
 .so-upload-label { font-size: 10px; font-weight: 800; color: hsl(var(--warning)); margin-bottom: 6px; }
@@ -613,10 +611,6 @@ async function hapusTask(t: SoTask) {
 }
 
 const manualCode = ref('');
-const imageInput = ref<HTMLInputElement | null>(null);
-const videoRef = ref<HTMLVideoElement | null>(null);
-const cameraStream = ref<MediaStream | null>(null);
-let scanTimer: ReturnType<typeof setInterval> | undefined;
 
 const soDivisiOptions = computed(() =>
   [...new Set(assets.value.map((a) => String(a.divisi ?? '').trim()).filter(Boolean))].sort(),
@@ -729,42 +723,10 @@ async function handleImageScan(event: Event) {
     for (const f of found) await recordScan(String(f.rawValue ?? ''));
   } catch (err: any) {
     notification.error({ message: 'Scan Gambar', description: err?.message || 'Gagal memproses gambar' });
-  } finally {
-    if (imageInput.value) imageInput.value.value = '';
   }
 }
 
 // Scan dari kamera
-async function startCamera() {
-  try {
-    cameraStream.value = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    if (videoRef.value) {
-      videoRef.value.srcObject = cameraStream.value;
-      await videoRef.value.play();
-    }
-    message.success('Kamera aktif');
-    const Detector = (window as any).BarcodeDetector;
-    if (Detector && !scanTimer) {
-      const detector = new Detector({ formats: ['code_128', 'code_39', 'ean_13', 'qr_code'] });
-      scanTimer = setInterval(async () => {
-        if (!videoRef.value || videoRef.value.readyState < 2) return;
-        try {
-          const found = await detector.detect(videoRef.value);
-          if (found.length) await recordScan(String(found[0].rawValue ?? ''));
-        } catch { /* abaikan frame gagal */ }
-      }, 800);
-    }
-  } catch {
-    message.warning('Kamera terblokir. Gunakan upload foto atau Input Manual.');
-  }
-}
-
-function stopCamera() {
-  if (scanTimer) { clearInterval(scanTimer); scanTimer = undefined; }
-  cameraStream.value?.getTracks().forEach((t) => t.stop());
-  cameraStream.value = null;
-}
-
 async function resetSo() {
   const session = activeSoSession.value;
   if (!session) {
@@ -784,7 +746,6 @@ async function resetSo() {
         const logs = opnameLogs.value.filter((l) => String(l.sessionId) === String(session.id));
         for (const l of logs) await fclDelete('assetopnamelog', l.id);
         await fclDelete('assetopnamesession', session.id);
-        stopCamera();
         manualCode.value = '';
         soTanggal.value = dayjs().format('YYYY-MM-DD');
         soDivisi.value = '';
@@ -811,7 +772,6 @@ async function selesaikanSo(sesiOverride?: OpnameSession) {
     terscan: String(scanned || soSudah.value.length),
     approvedAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   });
-  stopCamera();
   notification.success({ message: 'Selesai', description: 'Sesi SO ditutup — data langsung tampil di Hasil SO' });
   try {
     const totalAsset = num(session.totalAsset);
@@ -974,7 +934,6 @@ function deleteHasil(s: OpnameSession) {
   });
 }
 
-onUnmounted(stopCamera);
 onMounted(async () => { await loadAll(); await loadTasks(); });
 </script>
 
@@ -1118,17 +1077,9 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
         <div v-else class="so-grid">
           <!-- QR Scanner -->
           <div class="so-scanner">
-            <div class="so-card-title">QR Scanner</div>
-            <div class="so-camera">
-              <video ref="videoRef" class="so-video" playsinline muted></video>
-              <div v-if="!cameraStream" class="so-camera-overlay">
-                <button class="so-link" @click="startCamera">Request Camera Permissions</button>
-                <button class="so-link" @click="imageInput?.click()">Scan an Image File</button>
-              </div>
-              <input ref="imageInput" type="file" accept="image/*" class="aw-hidden-file" @change="handleImageScan" />
-            </div>
+            <div class="so-card-title">Scan Aset</div>
             <div class="so-upload">
-              <div class="so-upload-label">Kamera Terblokir? Upload foto:</div>
+              <div class="so-upload-label">Upload foto barcode / QR:</div>
               <input type="file" accept="image/*" class="so-file" @change="handleImageScan" />
             </div>
             <div class="so-manual">
@@ -1545,9 +1496,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .so-grid { display: grid; grid-template-columns: 340px 1fr; gap: 12px; padding: 0 16px 16px; }
 .so-scanner { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 12px; }
 .so-card-title { font-size: 12px; font-weight: 800; color: hsl(var(--foreground)); margin-bottom: 10px; }
-.so-camera { position: relative; background: #000; border: 1px solid hsl(var(--border)); border-radius: 6px; overflow: hidden; aspect-ratio: 4/3; }
 .so-video { width: 100%; height: 100%; object-fit: cover; }
-.so-camera-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgb(0 0 0 / 0.6); }
 .so-link { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
 .so-upload { margin-top: 10px; padding: 8px; border: 1px dashed hsl(var(--warning)); border-radius: 6px; }
 .so-upload-label { font-size: 10px; font-weight: 800; color: hsl(var(--warning)); margin-bottom: 6px; }
@@ -1624,7 +1573,6 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
   .so-progress-track { margin: 0 10px 12px; }
   .so-grid { grid-template-columns: 1fr !important; padding: 0 10px 12px; gap: 10px; }
   .so-scanner, .so-sudah, .so-belum { grid-column: auto !important; grid-row: auto !important; min-width: 0; }
-  .so-camera { aspect-ratio: 16 / 10; }
   .so-manual-row { flex-wrap: wrap; }
   .so-manual-row .aw-input { min-width: 0; flex: 1; }
   .so-manual-row .aw-btn { flex: 0 0 auto; min-height: 36px; }
