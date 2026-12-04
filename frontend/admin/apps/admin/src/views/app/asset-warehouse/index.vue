@@ -1488,8 +1488,10 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .aw-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .aw-field label { display: block; font-size: 11px; font-weight: 700; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
 .aw-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); white-space: nowrap; }
-.aw-progress-cell { display: flex; align-items: center; gap: 8px; min-width: 130px; }
-.aw-progress-cell b { font-size: 10px; }
+.aw-progress-cell { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.aw-progress-cell .so-progress-track { flex: 1; min-width: 70px; margin: 0; }
+.aw-progress-cell b { font-size: 10px; min-width: 30px; text-align: right; }
+.task-detail .so-progress-track { margin: 0; }
 .task-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
 .task-detail-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
 .task-detail-row > span { color: hsl(var(--muted-foreground)); }
