@@ -511,16 +511,38 @@ interface SoTask {
   divisi?: string;
   tanggal?: string;
   status?: string;
+  sessionId?: string;
   createdAt?: string;
 }
 const tasks = ref<SoTask[]>([]);
 const taskModalOpen = ref(false);
+const taskDetailOpen = ref(false);
+const detailTask = ref<SoTask | null>(null);
 const taskForm = reactive({ nama: '', divisi: '', tanggal: dayjs().format('YYYY-MM-DD') });
 
 async function loadTasks() {
   try {
     tasks.value = await fclQuery<SoTask>('assettask', { select: '*', order: 'createdAt.desc', limit: 1000 });
   } catch { tasks.value = []; }
+}
+
+function taskSession(t: SoTask): OpnameSession | null {
+  const byId = sessions.value.find((x) => String(x.id) === String(t.sessionId ?? ''));
+  if (byId) return byId;
+  return sessions.value.find((x) => String(x.tanggal) === String(t.tanggal ?? '')
+    && norm(x.divisi) === norm(t.divisi ?? '')) ?? null;
+}
+function taskProgress(t: SoTask): number {
+  const sess = taskSession(t);
+  const total = num(sess?.totalAsset);
+  if (!total) return 0;
+  const scanned = num(sess?.terscan) || opnameLogs.value.filter((l) => String(l.sessionId) === String(sess?.id)).length;
+  return Math.min(100, Math.round((scanned / total) * 100));
+}
+
+function openTaskDetail(t: SoTask) {
+  detailTask.value = t;
+  taskDetailOpen.value = true;
 }
 
 function openTaskModal() {
@@ -551,9 +573,10 @@ async function jalankanTask(t: SoTask) {
   activeTab.value = 'opname';
   taskModalOpen.value = false;
   await fclPatch('assettask', t.id, { status: 'Berjalan' });
-  await loadTasks();
   if (!activeSoSession.value) await mulaiSesi();
   else message.info('Sesi SO sudah berjalan — langsung scan asetnya');
+  await fclPatch('assettask', t.id, { sessionId: String(activeSoSession.value?.id ?? '') });
+  await loadTasks();
 }
 
 async function hapusTask(t: SoTask) {
@@ -1134,7 +1157,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
             <span class="aw-muted">Buat tugas → langsung muncul di daftar → klik <b>Jalankan Tugas</b></span>
           </div>
           <table class="aw-table">
-            <thead><tr><th>Nama Tugas</th><th>Divisi</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Nama Tugas</th><th>Divisi</th><th>Tanggal</th><th>Status</th><th>Progres</th><th>Aksi</th></tr></thead>
             <tbody>
               <tr v-for="t in tasks" :key="t.id">
                 <td>{{ t.nama || '-' }}</td>
@@ -1142,11 +1165,18 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
                 <td>{{ t.tanggal || '-' }}</td>
                 <td><span class="aw-badge">{{ t.status || 'Menunggu' }}</span></td>
                 <td>
+                  <div class="aw-progress-cell">
+                    <div class="so-progress-track"><div class="so-progress-fill" :style="{ width: taskProgress(t) + '%' }"></div></div>
+                    <b>{{ taskProgress(t) }}%</b>
+                  </div>
+                </td>
+                <td>
+                  <button class="aw-btn aw-btn-ghost aw-btn-xs" @click="openTaskDetail(t)">Detail</button>
                   <button class="aw-btn aw-btn-primary aw-btn-xs" @click="jalankanTask(t)">Jalankan Tugas</button>
                   <button class="aw-btn aw-btn-danger aw-btn-xs" @click="hapusTask(t)">Hapus</button>
                 </td>
               </tr>
-              <tr v-if="!tasks.length"><td colspan="5" class="aw-empty">Belum ada tugas. Klik Buat Tugas.</td></tr>
+              <tr v-if="!tasks.length"><td colspan="6" class="aw-empty">Belum ada tugas. Klik Buat Tugas.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1334,6 +1364,19 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
       </template>
     </a-modal>
 
+    <a-modal v-model:open="taskDetailOpen" title="Detail Tugas Stock Opname" ok-text="Tutup" :footer="null">
+      <div v-if="detailTask" class="task-detail">
+        <div class="task-detail-row"><span>Nama Tugas</span><b>{{ detailTask.nama || '-' }}</b></div>
+        <div class="task-detail-row"><span>Divisi</span><b>{{ detailTask.divisi || '-' }}</b></div>
+        <div class="task-detail-row"><span>Tanggal</span><b>{{ detailTask.tanggal || '-' }}</b></div>
+        <div class="task-detail-row"><span>Status</span><b>{{ detailTask.status || 'Menunggu' }}</b></div>
+        <div class="task-detail-row"><span>Progres</span><b>{{ taskProgress(detailTask) }}%</b></div>
+        <div class="so-progress-track"><div class="so-progress-fill" :style="{ width: taskProgress(detailTask) + '%' }"></div></div>
+        <div class="task-detail-row"><span>Total Aset</span><b>{{ num(taskSession(detailTask)?.totalAsset) }}</b></div>
+        <div class="task-detail-row"><span>Ter-scan</span><b>{{ num(taskSession(detailTask)?.terscan) || opnameLogs.filter((l) => String(l.sessionId) === String(taskSession(detailTask)?.id)).length }}</b></div>
+      </div>
+    </a-modal>
+
     <a-modal v-model:open="taskModalOpen" title="Buat Tugas Stock Opname Asset" ok-text="Buat Tugas" cancel-text="Batal" @ok="simpanTask">
       <div class="so-form">
         <label class="so-field"><span>Nama Tugas</span><input v-model="taskForm.nama" class="aw-input" placeholder="Mis. Opname Divisi Marketplace" /></label>
@@ -1435,6 +1478,11 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .aw-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .aw-field label { display: block; font-size: 11px; font-weight: 700; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
 .aw-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.aw-progress-cell { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+.aw-progress-cell b { font-size: 10px; }
+.task-detail { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.task-detail-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.task-detail-row > span { color: hsl(var(--muted-foreground)); }
 .so-form { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 .so-field { display: flex; flex-direction: column; gap: 5px; }
 .so-field > span { font-size: 11px; font-weight: 800; color: hsl(var(--muted-foreground)); }
