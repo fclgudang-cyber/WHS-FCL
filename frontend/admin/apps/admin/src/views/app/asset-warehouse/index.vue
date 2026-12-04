@@ -5,7 +5,7 @@
  * Hasil Stock Opname, 6 kartu statistik, filter (search + divisi/kategori/status + chip status),
  * tabel group per kategori dengan baris detail aset. Tema memakai token vben hsl(var(--...)).
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import {
@@ -62,7 +62,7 @@ interface OpnameLog {
 }
 
 const loading = ref(true);
-const activeTab = ref<'list' | 'rusak' | 'perbaikan' | 'opname' | 'hasil'>('list');
+const activeTab = ref<'list' | 'rusak' | 'perbaikan' | 'opname' | 'hasil' | 'tugas'>('list');
 const assets = ref<AssetRow[]>([]);
 const sessions = ref<OpnameSession[]>([]);
 const opnameLogs = ref<OpnameLog[]>([]);
@@ -503,6 +503,63 @@ async function handleImport(event: Event) {
 // ── Stock Opname (QR scanner + manual) ─────────────────────────────────────
 const soTanggal = ref(dayjs().format('YYYY-MM-DD'));
 const soDivisi = ref('');
+// ── Daftar Tugas Stock Opname Asset ─────────────────────────────────────────
+interface SoTask {
+  id: string;
+  nama?: string;
+  divisi?: string;
+  tanggal?: string;
+  status?: string;
+  createdAt?: string;
+}
+const tasks = ref<SoTask[]>([]);
+const taskModalOpen = ref(false);
+const taskForm = reactive({ nama: '', divisi: '', tanggal: dayjs().format('YYYY-MM-DD') });
+
+async function loadTasks() {
+  try {
+    tasks.value = await fclQuery<SoTask>('assettask', { select: '*', order: 'createdAt.desc', limit: 1000 });
+  } catch { tasks.value = []; }
+}
+
+function openTaskModal() {
+  taskForm.nama = '';
+  taskForm.divisi = soDivisi.value || '';
+  taskForm.tanggal = soTanggal.value || dayjs().format('YYYY-MM-DD');
+  taskModalOpen.value = true;
+}
+
+async function simpanTask() {
+  if (!taskForm.nama.trim()) { message.warning('Nama tugas wajib diisi'); return; }
+  await fclInsert('assettask', [{
+    nama: taskForm.nama.trim(),
+    divisi: taskForm.divisi || 'Semua Divisi',
+    tanggal: taskForm.tanggal,
+    status: 'Menunggu',
+    createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+  }]);
+  taskModalOpen.value = false;
+  await loadTasks();
+  activeTab.value = 'tugas';
+  notification.success({ message: 'Tugas dibuat', description: 'Tugas langsung muncul di Daftar Tugas' });
+}
+
+async function jalankanTask(t: SoTask) {
+  soTanggal.value = String(t.tanggal || dayjs().format('YYYY-MM-DD'));
+  soDivisi.value = String(t.divisi || '') === 'Semua Divisi' ? '' : String(t.divisi || '');
+  activeTab.value = 'opname';
+  taskModalOpen.value = false;
+  await fclPatch('assettask', t.id, { status: 'Berjalan' });
+  await loadTasks();
+  if (!activeSoSession.value) await mulaiSesi();
+  else message.info('Sesi SO sudah berjalan — langsung scan asetnya');
+}
+
+async function hapusTask(t: SoTask) {
+  await fclDelete('assettask', t.id);
+  await loadTasks();
+}
+
 const manualCode = ref('');
 const imageInput = ref<HTMLInputElement | null>(null);
 const videoRef = ref<HTMLVideoElement | null>(null);
@@ -566,6 +623,15 @@ async function recordScan(code: string, kondisi = 'Baik', qtyFisik?: number) {
     ?? sessions.value.find((x) => norm(x.status) === 'berjalan')
     ?? sessions.value.slice().sort((x, y) => String(y.tanggal ?? '').localeCompare(String(x.tanggal ?? '')))[0];
   const sessionId = active ? String(active.id) : '';
+  // Notifikasi bila aset yang di-scan bukan milik divisi tugas/sesi aktif.
+  const divisiSesi = String(active?.divisi ?? '').trim();
+  const divisiAset = String(a?.divisi ?? '').trim();
+  if (divisiSesi && norm(divisiSesi) !== 'semua divisi' && divisiAset && norm(divisiAset) !== norm(divisiSesi)) {
+    notification.warning({
+      message: 'Asset Divisi Lain',
+      description: `Aset ${a?.code || code} milik divisi ${divisiAset}, sedangkan tugas/sesi ini untuk divisi ${divisiSesi}.`,
+    });
+  }
   await fclInsert('assetopnamelog', [{
     sessionId, assetId: a?.id ?? '', assetCode: a?.code ?? String(code).trim(), assetNama: a?.nama ?? 'Tidak ada',
     divisi: a?.divisi ?? soDivisi.value ?? '-', qtyFisik: String(qtyFisik ?? num(a?.qty ?? 1)), qtySistem: String(num(a?.qty)),
@@ -850,7 +916,7 @@ function deleteHasil(s: OpnameSession) {
 }
 
 onUnmounted(stopCamera);
-onMounted(loadAll);
+onMounted(async () => { await loadAll(); await loadTasks(); });
 </script>
 
 <template>
@@ -877,6 +943,7 @@ onMounted(loadAll);
         <button class="aw-tab aw-tab-perbaikan" :class="{ 'aw-tab-active': activeTab === 'perbaikan' }" @click="activeTab = 'perbaikan'">Perbaikan</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'opname' }" @click="activeTab = 'opname'">Stock Opname</button>
         <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'hasil' }" @click="activeTab = 'hasil'">Hasil Stock Opname</button>
+        <button class="aw-tab" :class="{ 'aw-tab-active': activeTab === 'tugas' }" @click="activeTab = 'tugas'">Daftar Tugas</button>
       </div>
 
       <!-- ── Daftar Asset ── -->
@@ -1055,6 +1122,33 @@ onMounted(loadAll);
               </table>
             </div>
           </div>
+        </div>
+      </template>
+
+      <!-- ── Daftar Tugas Stock Opname Asset ── -->
+      <template v-else-if="activeTab === 'tugas'">
+        <div class="so-label">Daftar Tugas Stock Opname Asset</div>
+        <div class="hasil-panel">
+          <div class="hasil-head">
+            <button class="aw-btn aw-btn-accent" @click="openTaskModal"><LucidePlus :size="13" /> Buat Tugas</button>
+            <span class="aw-muted">Buat tugas → langsung muncul di daftar → klik <b>Jalankan Tugas</b></span>
+          </div>
+          <table class="aw-table">
+            <thead><tr><th>Nama Tugas</th><th>Divisi</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <tr v-for="t in tasks" :key="t.id">
+                <td>{{ t.nama || '-' }}</td>
+                <td>{{ t.divisi || '-' }}</td>
+                <td>{{ t.tanggal || '-' }}</td>
+                <td><span class="aw-badge">{{ t.status || 'Menunggu' }}</span></td>
+                <td>
+                  <button class="aw-btn aw-btn-primary aw-btn-xs" @click="jalankanTask(t)">Jalankan Tugas</button>
+                  <button class="aw-btn aw-btn-danger aw-btn-xs" @click="hapusTask(t)">Hapus</button>
+                </td>
+              </tr>
+              <tr v-if="!tasks.length"><td colspan="5" class="aw-empty">Belum ada tugas. Klik Buat Tugas.</td></tr>
+            </tbody>
+          </table>
         </div>
       </template>
 
@@ -1240,6 +1334,19 @@ onMounted(loadAll);
       </template>
     </a-modal>
 
+    <a-modal v-model:open="taskModalOpen" title="Buat Tugas Stock Opname Asset" ok-text="Buat Tugas" cancel-text="Batal" @ok="simpanTask">
+      <div class="so-form">
+        <label class="so-field"><span>Nama Tugas</span><input v-model="taskForm.nama" class="aw-input" placeholder="Mis. Opname Divisi Marketplace" /></label>
+        <label class="so-field">
+          <span>Divisi</span>
+          <select v-model="taskForm.divisi" class="aw-input">
+            <option value="">Semua Divisi</option>
+            <option v-for="d in soDivisiOptions" :key="d" :value="d">{{ d }}</option>
+          </select>
+        </label>
+        <label class="so-field"><span>Tanggal</span><input v-model="taskForm.tanggal" type="date" class="aw-input" /></label>
+      </div>
+    </a-modal>
   </Page>
 </template>
 
