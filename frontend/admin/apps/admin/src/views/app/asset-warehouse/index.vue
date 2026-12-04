@@ -8,6 +8,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 
 import { Page } from '@vben/common-ui';
+import { useUserStore } from '@vben/stores';
 import {
   LucideArrowLeftRight,
   LucideChevronDown,
@@ -62,6 +63,11 @@ interface OpnameLog {
 }
 
 const loading = ref(true);
+const userStore = useUserStore();
+const namaOperator = () => {
+  const u: any = userStore.userInfo ?? {};
+  return String(u.realname || u.nama || u.username || u.nickname || '').trim();
+};
 const activeTab = ref<'list' | 'rusak' | 'perbaikan' | 'opname' | 'hasil' | 'tugas'>('list');
 const assets = ref<AssetRow[]>([]);
 const sessions = ref<OpnameSession[]>([]);
@@ -511,6 +517,7 @@ interface SoTask {
   divisi?: string;
   tanggal?: string;
   status?: string;
+  operator?: string;
   sessionId?: string;
   createdAt?: string;
 }
@@ -559,6 +566,7 @@ async function simpanTask() {
     divisi: taskForm.divisi || 'Semua Divisi',
     tanggal: taskForm.tanggal,
     status: 'Menunggu',
+    operator: namaOperator() || '-',
     createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   }]);
   taskModalOpen.value = false;
@@ -572,7 +580,7 @@ async function jalankanTask(t: SoTask) {
   soDivisi.value = String(t.divisi || '') === 'Semua Divisi' ? '' : String(t.divisi || '');
   activeTab.value = 'opname';
   taskModalOpen.value = false;
-  await fclPatch('assettask', t.id, { status: 'Berjalan' });
+  await fclPatch('assettask', t.id, { status: 'Berjalan', operator: namaOperator() || '-' });
   if (!activeSoSession.value) await mulaiSesi();
   else message.info('Sesi SO sudah berjalan — langsung scan asetnya');
   await fclPatch('assettask', t.id, { sessionId: String(activeSoSession.value?.id ?? '') });
@@ -1157,12 +1165,13 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
             <span class="aw-muted">Buat tugas → langsung muncul di daftar → klik <b>Jalankan Tugas</b></span>
           </div>
           <table class="aw-table">
-            <thead><tr><th>Nama Tugas</th><th>Divisi</th><th>Tanggal</th><th>Status</th><th>Progres</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Nama Tugas</th><th>Divisi</th><th>Tanggal</th><th>Operator</th><th>Status</th><th>Progres</th><th>Aksi</th></tr></thead>
             <tbody>
               <tr v-for="t in tasks" :key="t.id">
                 <td>{{ t.nama || '-' }}</td>
                 <td>{{ t.divisi || '-' }}</td>
                 <td>{{ t.tanggal || '-' }}</td>
+                <td>{{ t.operator || '-' }}</td>
                 <td><span class="aw-badge">{{ t.status || 'Menunggu' }}</span></td>
                 <td>
                   <div class="aw-progress-cell">
@@ -1176,7 +1185,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
                   <button class="aw-btn aw-btn-danger aw-btn-xs" @click="hapusTask(t)">Hapus</button>
                 </td>
               </tr>
-              <tr v-if="!tasks.length"><td colspan="6" class="aw-empty">Belum ada tugas. Klik Buat Tugas.</td></tr>
+              <tr v-if="!tasks.length"><td colspan="7" class="aw-empty">Belum ada tugas. Klik Buat Tugas.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1369,6 +1378,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
         <div class="task-detail-row"><span>Nama Tugas</span><b>{{ detailTask.nama || '-' }}</b></div>
         <div class="task-detail-row"><span>Divisi</span><b>{{ detailTask.divisi || '-' }}</b></div>
         <div class="task-detail-row"><span>Tanggal</span><b>{{ detailTask.tanggal || '-' }}</b></div>
+        <div class="task-detail-row"><span>Operator</span><b>{{ detailTask.operator || '-' }}</b></div>
         <div class="task-detail-row"><span>Status</span><b>{{ detailTask.status || 'Menunggu' }}</b></div>
         <div class="task-detail-row"><span>Progres</span><b>{{ taskProgress(detailTask) }}%</b></div>
         <div class="so-progress-track"><div class="so-progress-fill" :style="{ width: taskProgress(detailTask) + '%' }"></div></div>
