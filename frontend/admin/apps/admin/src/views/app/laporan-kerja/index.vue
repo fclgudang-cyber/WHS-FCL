@@ -10,6 +10,7 @@ import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import FclCrud from '#/components/warehouse/warehouse-crud.vue';
 
 interface LaporanRow {
   id: string;
@@ -131,10 +132,16 @@ function alasanChips(r: LaporanRow): string[] {
 async function load() {
   loading.value = true;
   try {
-    const [data, karyawan] = await Promise.all([
+    const [data, karyawan, targets] = await Promise.all([
       fclQuery<LaporanRow>('laporankerja', { select: '*', order: 'tanggal.desc', limit: 2000 }),
       fclQuery<{ divisi?: string | null }>('karyawan', { select: 'divisi', order: 'divisi.asc', limit: 2000 }),
+      fclQuery<{ divisi?: string | null; target?: string | number | null }>('kpitarget', { select: '*', limit: 1000 }),
     ]);
+    kpiTargets.value = {};
+    for (const t of targets) {
+      const key = String(t.divisi ?? '').trim().toUpperCase();
+      if (key) kpiTargets.value[key] = Number(t.target ?? 0);
+    }
     rows.value = data;
     divisiKaryawan.value = [...new Set(karyawan
       .map((k) => String(k.divisi ?? '').trim())
@@ -384,6 +391,8 @@ function bukaDetail(r: LaporanRow) {
 // ── set KPI ────────────────────────────────────────────────────────────────────
 const kpiOpen = ref(false);
 const kpiValues = reactive<Record<string, number>>({});
+const targetOpen = ref(false);
+const kpiTargets = ref<Record<string, number>>({});
 function openKpi() {
   Object.keys(kpiValues).forEach((k) => delete kpiValues[k]);
   filtered.value.forEach((r) => { kpiValues[r.id] = num(r.sisaOrder); });
@@ -406,6 +415,26 @@ async function saveKpi() {
     saving.value = false;
   }
 }
+
+// ── target KPI per divisi ──────────────────────────────────────────────────────
+function targetFor(r: LaporanRow): number {
+  const divisir = String(r.divisi ?? '').split(/[,/]+/).map((d) => d.trim().toUpperCase()).filter(Boolean);
+  const vals = divisir.map((d) => kpiTargets.value[d]).filter((v) => Number.isFinite(v) && v! > 0) as number[];
+  return vals.length ? Math.max(...vals) : 0;
+}
+function kpiKurang(r: LaporanRow): boolean {
+  const t = targetFor(r);
+  return t > 0 && num(r.sisaOrder) < t;
+}
+
+const targetColumns: any[] = [
+  { key: 'divisi', title: 'Divisi', ellipsis: true },
+  { key: 'target', title: 'Target KPI', width: 120 },
+];
+const targetFields: any[] = [
+  { name: 'divisi', label: 'Divisi', type: 'input', required: true, placeholder: 'MARKETPLACE' },
+  { name: 'target', label: 'Target KPI', type: 'number', required: true },
+];
 
 // ── export Excel ───────────────────────────────────────────────────────────────
 function exportExcel() {
@@ -452,6 +481,7 @@ function exportExcel() {
           <input v-model="search" type="text" class="lk-search" placeholder="Cari..." />
           <button class="lk-btn lk-btn-orange" @click="exportExcel"><LucideDownload :size="13" /> Export</button>
           <button class="lk-btn lk-btn-orange" @click="openKpi">Set KPI</button>
+          <button class="lk-btn lk-btn-orange" @click="targetOpen = true">Set Target KPI</button>
           <button class="lk-btn lk-btn-orange" @click="openCreate"><LucidePlus :size="13" /> Buat</button>
         </div>
       </div>
@@ -492,7 +522,11 @@ function exportExcel() {
           <div class="lk-num lk-hijau"><b>{{ fmtNum(totalOrangBaris(r)) }}</b><span>Org</span></div>
           <div class="lk-num"><b>{{ fmtNum(r.totalOrder) }}</b><span>PO {{ fmtNum(r.totalPO) }}</span></div>
           <div class="lk-num"><b>{{ fmtNum(r.totalQty) }}</b></div>
-          <div><span class="lk-kpi">{{ fmtNum(r.sisaOrder) }}</span></div>
+          <div>
+            <span class="lk-kpi" :class="{ 'lk-kpi-kurang': kpiKurang(r) }">{{ fmtNum(r.sisaOrder) }}</span>
+            <div v-if="kpiKurang(r)" class="lk-kpi-warn">Target Tidak Tercapai</div>
+            <div v-else-if="targetFor(r)" class="lk-kpi-target">Target {{ fmtNum(targetFor(r)) }}</div>
+          </div>
           <div><button class="lk-detail" @click="bukaDetail(r)">Detail Harian</button></div>
         </div>
       </div>
@@ -652,6 +686,19 @@ function exportExcel() {
         <div v-if="!filtered.length" class="lk-empty">Tidak ada data.</div>
       </div>
     </a-modal>
+  <a-modal v-model:open="targetOpen" title="Set Target KPI per Divisi" ok-text="Tutup" :footer="null" width="720px">
+    <FclCrud
+      embedded
+      title="Target KPI"
+      table="kpitarget"
+      :columns="targetColumns"
+      :fields="targetFields"
+      :search-keys="['divisi']"
+      csv-name="target-kpi.csv"
+      form-title-create="Tambah Target"
+      form-title-edit="Edit Target"
+    />
+  </a-modal>
   </Page>
 </template>
 
@@ -689,6 +736,9 @@ function exportExcel() {
 .lk-lembur span { color: #f97316; }
 .lk-alasan { display: flex; flex-wrap: wrap; gap: 4px; }
 .lk-chip { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 700; background: hsl(var(--muted)); white-space: nowrap; }
+.lk-kpi-kurang { color: hsl(var(--destructive)) !important; font-weight: 900 !important; background: hsl(var(--destructive) / 0.12) !important; }
+.lk-kpi-warn { font-size: 9px; font-weight: 800; color: hsl(var(--destructive)); white-space: nowrap; }
+.lk-kpi-target { font-size: 9px; color: hsl(var(--muted-foreground)); white-space: nowrap; }
 .lk-kpi { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; }
 .lk-detail { border: 0; border-radius: 5px; padding: 6px 10px; background: hsl(var(--muted)); color: hsl(var(--foreground)); font-size: 11px; font-weight: 800; cursor: pointer; }
 .lk-empty { padding: 24px; text-align: center; color: hsl(var(--muted-foreground)); font-size: 12px; }
