@@ -1615,4 +1615,27 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .hasil-head-actions { display: flex; gap: 6px; }
 .hasil-check { accent-color: hsl(var(--primary)); width: 15px; height: 15px; cursor: pointer; }
 .hasil-row-picked { background: hsl(var(--primary) / 0.06) !important; }
+/* ── Mobile / layar sempit ─────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .aw-tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+  .aw-tab { flex: 0 0 auto; white-space: nowrap; }
+  .so-task-info { margin: 0 10px 10px; line-height: 1.7; }
+  .so-progress-head { margin: 0 10px 6px; }
+  .so-progress-track { margin: 0 10px 12px; }
+  .so-grid { grid-template-columns: 1fr !important; padding: 0 10px 12px; gap: 10px; }
+  .so-scanner, .so-sudah, .so-belum { grid-column: auto !important; grid-row: auto !important; min-width: 0; }
+  .so-camera { aspect-ratio: 16 / 10; }
+  .so-manual-row { flex-wrap: wrap; }
+  .so-manual-row .aw-input { min-width: 0; flex: 1; }
+  .so-manual-row .aw-btn { flex: 0 0 auto; min-height: 36px; }
+  .so-sudah, .so-belum { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 10px; }
+  .so-belum-wrap { max-height: none; overflow: auto; }
+  .so-table { min-width: 520px; }
+  .so-table th, .so-table td { padding: 6px; font-size: 10px; }
+  .so-start { margin: 0 10px 12px; padding: 16px 12px; }
+  .so-card-title { font-size: 12px; }
+  .aw-btn { min-height: 34px; }
+  .hasil-panel { margin: 0 10px 12px; padding: 10px; overflow-x: auto; }
+  .hasil-head { flex-wrap: wrap; }
+}
 </style>
