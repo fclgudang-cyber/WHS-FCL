@@ -552,6 +552,26 @@ function openTaskDetail(t: SoTask) {
   taskDetailOpen.value = true;
 }
 
+const activeTask = computed(() => tasks.value.find((t) =>
+  String(t.sessionId ?? '') === String(activeSoSession.value?.id ?? '')
+  || (String(t.status ?? '') === 'Berjalan' && String(t.tanggal) === String(soTanggal.value)))) ?? null;
+
+async function selesaikanTugas(t: SoTask) {
+  soTanggal.value = String(t.tanggal || dayjs().format('YYYY-MM-DD'));
+  soDivisi.value = String(t.divisi || '') === 'Semua Divisi' ? '' : String(t.divisi || '');
+  const sess = taskSession(t) ?? activeSoSession.value;
+  if (!sess) { message.warning('Tugas ini belum memiliki sesi SO — jalankan tugas dulu'); return; }
+  await selesaikanSo(sess as OpnameSession);
+  await fclPatch('assettask', t.id, { status: 'Selesai' });
+  await loadTasks();
+}
+
+function resetTugas(t: SoTask) {
+  soTanggal.value = String(t.tanggal || dayjs().format('YYYY-MM-DD'));
+  soDivisi.value = String(t.divisi || '') === 'Semua Divisi' ? '' : String(t.divisi || '');
+  resetSo();
+}
+
 function openTaskModal() {
   taskForm.nama = '';
   taskForm.divisi = soDivisi.value || '';
@@ -771,12 +791,13 @@ async function resetSo() {
   });
 }
 
-async function selesaikanSo() {
-  if (!activeSoSession.value) {
+async function selesaikanSo(sesiOverride?: OpnameSession) {
+  if (!activeSoSession.value && !sesiOverride) {
     message.warning('Mulai Sesi SO terlebih dahulu');
     return;
   }
-  const session = activeSoSession.value;
+  const session = sesiOverride ?? activeSoSession.value;
+  if (!session) return;
   const scanned = opnameLogs.value.filter((l) => String(l.sessionId) === String(session.id)).length;
   await fclPatch('assetopnamesession', session.id, {
     status: 'Selesai',
@@ -1056,25 +1077,20 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 
       <!-- ── Stock Opname ── -->
       <template v-else-if="activeTab === 'opname'">
-        <!-- Hasil Stock Opname label -->
-        <div class="so-label">Hasil Stock Opname</div>
+        <div class="so-label">Stock Opname</div>
 
-        <!-- Filter -->
-        <div class="so-filter">
-          <div class="so-filter-item">
-            <label>TANGGAL SO</label>
-            <input v-model="soTanggal" type="date" class="aw-input" :disabled="!!activeSoSession" />
-          </div>
-          <div class="so-filter-item">
-            <label>FILTER DIVISI</label>
-            <select v-model="soDivisi" class="aw-input" :disabled="!!activeSoSession">
-              <option value="">-- Semua Divisi --</option>
-              <option v-for="d in soDivisiOptions" :key="d" :value="d">{{ d }}</option>
-            </select>
-          </div>
-          <button class="aw-btn aw-btn-accent" @click="mulaiSesi"><LucidePlus :size="12" /> Mulai Sesi SO</button>
-          <button class="aw-btn aw-btn-danger" @click="resetSo">Reset</button>
-          <button class="aw-btn aw-btn-ghost so-laporan" @click="selesaikanSo">Selesai</button>
+        <!-- Tanggal & divisi mengikuti tugas yang dijalankan dari Daftar Tugas -->
+        <div class="so-task-info">
+          <template v-if="activeTask">
+            <b>Tugas:</b> {{ activeTask.nama || '-' }} &nbsp;·&nbsp;
+            <b>Divisi:</b> {{ activeTask.divisi || '-' }} &nbsp;·&nbsp;
+            <b>Tanggal:</b> {{ activeTask.tanggal || '-' }} &nbsp;·&nbsp;
+            <b>Operator:</b> {{ activeTask.operator || '-' }}
+          </template>
+          <template v-else>
+            Belum ada tugas yang dijalankan. Buka <b>Daftar Tugas</b> lalu klik <b>Jalankan Tugas</b>.
+            <button class="aw-btn aw-btn-ghost aw-btn-xs" @click="activeTab = 'tugas'">Ke Daftar Tugas</button>
+          </template>
         </div>
 
         <!-- Progress -->
@@ -1088,8 +1104,8 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
         <div v-if="!activeSoSession" class="so-start">
           <div class="so-start-icon">📋</div>
           <div class="so-start-title">Belum ada Sesi Stock Opname</div>
-          <div class="so-start-desc">Klik <b>Mulai Sesi SO</b> di atas untuk membuka daftar aset yang harus di-scan.</div>
-          <button class="aw-btn aw-btn-accent" @click="mulaiSesi"><LucidePlus :size="13" /> Mulai Sesi SO</button>
+          <div class="so-start-desc">Jalankan tuga dari <b>Daftar Tugas</b> untuk memulai sesi sesuai divisi & tanggal tugas.</div>
+          <button class="aw-btn aw-btn-accent" @click="activeTab = 'tugas'"><LucidePlus :size="13" /> Ke Daftar Tugas</button>
         </div>
 
         <!-- Scanner + hasil -->
@@ -1181,7 +1197,9 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
                 </td>
                 <td>
                   <button class="aw-btn aw-btn-ghost aw-btn-xs" @click="openTaskDetail(t)">Detail</button>
-                  <button class="aw-btn aw-btn-primary aw-btn-xs" @click="jalankanTask(t)">Jalankan Tugas</button>
+                  <button v-if="String(t.status ?? '') === 'Berjalan'" class="aw-btn aw-btn-ghost aw-btn-xs" @click="selesaikanTugas(t)">Selesai</button>
+                  <button v-if="String(t.status ?? '') === 'Berjalan'" class="aw-btn aw-btn-danger aw-btn-xs" @click="resetTugas(t)">Reset</button>
+                  <button v-else class="aw-btn aw-btn-primary aw-btn-xs" @click="jalankanTask(t)">Jalankan Tugas</button>
                   <button class="aw-btn aw-btn-danger aw-btn-xs" @click="hapusTask(t)">Hapus</button>
                 </td>
               </tr>
@@ -1488,6 +1506,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .aw-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .aw-field label { display: block; font-size: 11px; font-weight: 700; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
 .aw-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.so-task-info { margin: 0 16px 12px; padding: 10px 12px; font-size: 11px; background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); border-radius: 6px; color: hsl(var(--foreground)); }
 .aw-progress-cell { display: flex; align-items: center; gap: 8px; min-width: 160px; }
 .aw-progress-cell .so-progress-track { flex: 1; min-width: 70px; margin: 0; }
 .aw-progress-cell b { font-size: 10px; min-width: 30px; text-align: right; }
