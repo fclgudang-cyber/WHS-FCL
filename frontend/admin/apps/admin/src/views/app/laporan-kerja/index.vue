@@ -388,34 +388,6 @@ function bukaDetail(r: LaporanRow) {
   detailOpen.value = true;
 }
 
-// ── set KPI ────────────────────────────────────────────────────────────────────
-const kpiOpen = ref(false);
-const kpiValues = reactive<Record<string, number>>({});
-const targetOpen = ref(false);
-const kpiTargets = ref<Record<string, number>>({});
-function openKpi() {
-  Object.keys(kpiValues).forEach((k) => delete kpiValues[k]);
-  filtered.value.forEach((r) => { kpiValues[r.id] = num(r.sisaOrder); });
-  kpiOpen.value = true;
-}
-async function saveKpi() {
-  saving.value = true;
-  try {
-    for (const r of filtered.value) {
-      if (num(kpiValues[r.id]) !== num(r.sisaOrder)) {
-        await fclPatch('laporankerja', r.id, { sisaOrder: String(num(kpiValues[r.id])) });
-      }
-    }
-    notification.success({ message: 'KPI tersimpan' });
-    kpiOpen.value = false;
-    await load();
-  } catch (err: any) {
-    notification.error({ message: 'Set KPI', description: err?.message || 'Gagal menyimpan' });
-  } finally {
-    saving.value = false;
-  }
-}
-
 // ── target KPI per divisi ──────────────────────────────────────────────────────
 function targetFor(r: LaporanRow): number {
   const divisir = String(r.divisi ?? '').split(/[,/]+/).map((d) => d.trim().toUpperCase()).filter(Boolean);
@@ -487,7 +459,6 @@ function exportExcel() {
           <a-select v-model:value="divisiFilter" :options="daftarDivisi.map((d) => ({ label: d, value: d }))" class="lk-divisi" />
           <input v-model="search" type="text" class="lk-search" placeholder="Cari..." />
           <button class="lk-btn lk-btn-orange" @click="exportExcel"><LucideDownload :size="13" /> Export</button>
-          <button class="lk-btn lk-btn-orange" @click="openKpi">Set KPI</button>
           <button class="lk-btn lk-btn-orange" @click="targetOpen = true">Set Target KPI</button>
           <button class="lk-btn lk-btn-orange" @click="openCreate"><LucidePlus :size="13" /> Buat</button>
         </div>
@@ -684,15 +655,6 @@ function exportExcel() {
     </a-modal>
 
     <!-- Modal: set KPI -->
-    <a-modal v-model:open="kpiOpen" title="Set KPI" :confirm-loading="saving" width="560px" ok-text="Simpan" cancel-text="Batal" @ok="saveKpi">
-      <div class="lk-kpi-list">
-        <div v-for="r in filtered" :key="r.id" class="lk-kpi-row">
-          <span>{{ String(r.tanggal || '').slice(0, 10) }} · {{ r.divisi || '-' }}</span>
-          <a-input-number v-model:value="kpiValues[r.id]" :min="0" style="width: 140px" />
-        </div>
-        <div v-if="!filtered.length" class="lk-empty">Tidak ada data.</div>
-      </div>
-    </a-modal>
   <a-modal v-model:open="targetOpen" title="Set Target KPI per Divisi" ok-text="Tutup" :footer="null" width="720px">
     <FclCrud
       embedded
