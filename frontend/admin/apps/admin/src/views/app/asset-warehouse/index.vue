@@ -612,15 +612,18 @@ const manualCode = ref('');
 const soDivisiOptions = computed(() =>
   [...new Set(assets.value.map((a) => String(a.divisi ?? '').trim()).filter(Boolean))].sort(),
 );
+// Progres hanya dihitung dari log milik sesi yang sedang berjalan.
+// Tanpa sesi aktif, daftar scan kosong — log dari sesi lama tidak boleh ikut terhitung.
 const soScannedCodes = computed(() =>
-  new Set(opnameLogs.value.map((l) => String(l.assetCode ?? '').trim().toLowerCase())),
+  new Set(logsOfSession(activeSoSession.value).map((l) => String(l.assetCode ?? '').trim().toLowerCase())),
 );
-const soAssets = computed(() =>
-  assets.value.filter((a) => !soDivisi.value || String(a.divisi ?? '') === soDivisi.value),
-);
-const soSudah = computed(() =>
-  opnameLogs.value.filter((l) => !soDivisi.value || String(l.divisi ?? '') === soDivisi.value),
-);
+const soAssets = computed(() => {
+  // Denominator mengikuti divisi sesi yang berjalan (fallback ke filter halaman).
+  const divSesi = String(activeSoSession.value?.divisi ?? '').trim();
+  const scope = divSesi && norm(divSesi) !== 'semua divisi' ? divSesi : soDivisi.value;
+  return assets.value.filter((a) => !scope || String(a.divisi ?? '') === scope);
+});
+const soSudah = computed(() => logsOfSession(activeSoSession.value));
 const soBelum = computed(() =>
   soAssets.value.filter((a) => !soScannedCodes.value.has(String(a.code ?? '').trim().toLowerCase())),
 );
@@ -744,11 +747,15 @@ async function selesaikanSo(sesiOverride?: OpnameSession) {
   }
   const session = sesiOverride ?? activeSoSession.value;
   if (!session) return;
+  const divSesi = String(session.divisi ?? '').trim();
+  const totalAsetSesi = divSesi && norm(divSesi) !== 'semua divisi'
+    ? assets.value.filter((a) => String(a.divisi ?? '') === divSesi).length
+    : assets.value.length;
   const scanned = opnameLogs.value.filter((l) => String(l.sessionId) === String(session.id)).length;
   await fclPatch('assetopnamesession', session.id, {
     status: 'Selesai',
-    totalAsset: String(soAssets.value.length),
-    terscan: String(scanned || soSudah.value.length),
+    totalAsset: String(totalAsetSesi),
+    terscan: String(scanned || logsOfSession(session).length),
     approvedAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   });
   notification.success({ message: 'Selesai', description: 'Sesi SO ditutup — data langsung tampil di Hasil SO' });
@@ -1037,12 +1044,14 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
           </template>
         </div>
 
-        <!-- Progress -->
-        <div class="so-progress-head">
-          <b>Progress Scan:</b>
-          <span>{{ soSudah.length }} / {{ soAssets.length }} Aset Ter-scan</span>
-        </div>
-        <div class="so-progress-track"><div class="so-progress-fill" :style="{ width: soProgress + '%' }"></div></div>
+        <!-- Progress (hanya saat ada sesi berjalan) -->
+        <template v-if="activeSoSession">
+          <div class="so-progress-head">
+            <b>Progress Scan:</b>
+            <span>{{ soSudah.length }} / {{ soAssets.length }} Aset Ter-scan</span>
+          </div>
+          <div class="so-progress-track"><div class="so-progress-fill" :style="{ width: soProgress + '%' }"></div></div>
+        </template>
 
         <!-- Sebelum sesi dimulai -->
         <div v-if="!activeSoSession" class="so-start">
