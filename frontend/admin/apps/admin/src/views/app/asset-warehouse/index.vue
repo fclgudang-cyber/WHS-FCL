@@ -71,7 +71,7 @@ const search = ref('');
 const divisiFilter = ref('');
 const kategoriFilter = ref('');
 const statusFilter = ref('');
-const statusChip = ref<'semua' | 'perbaikan' | 'rusak'>('semua');
+const statusChip = ref<'semua' | 'normal' | 'perbaikan' | 'rusak'>('semua');
 // Tab Rusak/Perbaikan memakai filter status yang sama dengan chip.
 const effectiveStatusChip = computed(() =>
   activeTab.value === 'rusak' || activeTab.value === 'perbaikan' ? activeTab.value : statusChip.value,
@@ -119,6 +119,7 @@ const filteredAssets = computed(() => {
       const s = norm(a.status);
       if (effectiveStatusChip.value === 'rusak' && !s.includes('rusak')) return false;
       if (effectiveStatusChip.value === 'perbaikan' && !s.includes('perbaikan')) return false;
+      if (effectiveStatusChip.value === 'normal' && (s.includes('rusak') || s.includes('perbaikan'))) return false;
     }
     return true;
   });
@@ -967,6 +968,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
         </div>
 
         <div class="aw-chips">
+          <button class="aw-chip" :class="{ 'aw-chip-active': effectiveStatusChip === 'normal' }" @click="activeTab = 'list'; statusChip = statusChip === 'normal' ? 'semua' : 'normal'">Normal</button>
           <button class="aw-chip" :class="{ 'aw-chip-active': effectiveStatusChip === 'perbaikan' }" @click="activeTab = 'list'; statusChip = statusChip === 'perbaikan' ? 'semua' : 'perbaikan'">Perbaikan</button>
           <button class="aw-chip" :class="{ 'aw-chip-active': effectiveStatusChip === 'rusak' }" @click="activeTab = 'list'; statusChip = statusChip === 'rusak' ? 'semua' : 'rusak'">Rusak</button>
           <button class="aw-chip" :class="{ 'aw-chip-dark': effectiveStatusChip === 'semua' }" @click="activeTab = 'list'; statusChip = 'semua'">Semua</button>
