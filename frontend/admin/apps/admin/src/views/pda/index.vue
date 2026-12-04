@@ -925,6 +925,161 @@ button.pda-card:active {
   font-size: 13px;
 }
 
+/* ── Profil user ───────────────────────────────────────────────────── */
+.pda-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #c7d2fe;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff, #eff6ff);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+}
+
+.pda-profile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pda-profile-avatar {
+  display: grid;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #60a5fa);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.pda-profile-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pda-profile-label {
+  color: #2563eb;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.pda-profile-name {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pda-profile-meta {
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--pda-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pda-profile-shift {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pda-profile-hours {
+  color: #334155;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.pda-profile-times {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pda-profile-time {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid #dbeafe;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.pda-profile-time span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pda-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.pda-profile-time span .iconify {
+  font-size: 12px;
+}
+
+.pda-profile-time strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.pda-profile-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.pda-profile-note .iconify {
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 14px;
+}
+
+.pda-shift-pagi {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.pda-shift-malam {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.pda-shift-off {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.pda-shift-other {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.pda-shift .iconify {
+  font-size: 11px;
+}
+
 /* ── Asset SO ──────────────────────────────────────────────────────── */
 .pda-task {
   display: flex;

@@ -89,11 +89,12 @@ export interface AbsenRow {
 
 export interface ShiftSetting {
   id: string;
+  namaJadwal?: string;
   shiftType?: string;
   divisi?: string;
   jamMasuk?: string;
   jamPulang?: string;
-  toleransiMenit?: number;
+  toleransiMenit?: number | string;
 }
 
 export interface RosterRow {
@@ -149,6 +150,69 @@ export function nowStamp(): string {
 export function timeOnly(v?: null | string): string {
   const m = String(v ?? '').match(/(\d{2}):(\d{2})/);
   return m ? `${m[1]}:${m[2]}` : '';
+}
+
+// ── Shift & jadwal ───────────────────────────────────────────────────────────
+/** Fallback bila Setelan Jam belum diisi di menu Jadwal Shift. */
+export const DEFAULT_SHIFT_SETTINGS: ShiftSetting[] = [
+  {
+    id: 'default-pagi',
+    namaJadwal: 'Shift Pagi',
+    divisi: '',
+    shiftType: 'Pagi',
+    jamMasuk: '08:00',
+    jamPulang: '17:00',
+    toleransiMenit: 15,
+  },
+  {
+    id: 'default-malam',
+    namaJadwal: 'Shift Malam',
+    divisi: '',
+    shiftType: 'Malam',
+    jamMasuk: '16:00',
+    jamPulang: '00:00',
+    toleransiMenit: 15,
+  },
+];
+
+export function normShift(v: unknown): string {
+  const s = String(v ?? '').toUpperCase().trim();
+  if (!s) return '';
+  if (s.includes('MALAM')) return 'MALAM';
+  if (s.includes('PAGI')) return 'PAGI';
+  // OFF/LIBUR ditampilkan sesuai Jadwal Shift.
+  if (s.includes('OFF') || s.includes('LIBUR')) return 'OFF';
+  return s;
+}
+
+export function shiftSettingFor(
+  list: ShiftSetting[],
+  shift: string,
+  divisi: string,
+): ShiftSetting | undefined {
+  const source = list.length ? list : DEFAULT_SHIFT_SETTINGS;
+  const byDivisi = source.find(
+    (s) =>
+      normShift(s.shiftType) === shift &&
+      String(s.divisi ?? '').trim() === divisi,
+  );
+  return (
+    byDivisi ??
+    source.find(
+      (s) =>
+        normShift(s.shiftType) === shift && !String(s.divisi ?? '').trim(),
+    )
+  );
+}
+
+export function isOffShift(shift: string): boolean {
+  const s = String(shift ?? '').toUpperCase().trim();
+  return s === 'OFF' || s === 'LIBUR' || s.includes('OFF');
+}
+
+export function toMinutes(v?: null | string): number {
+  const m = String(v ?? '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : Number.NaN;
 }
 
 export function operatorName(): string {
