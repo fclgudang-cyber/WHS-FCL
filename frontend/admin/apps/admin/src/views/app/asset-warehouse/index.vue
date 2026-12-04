@@ -532,7 +532,7 @@ function taskSession(t: SoTask): OpnameSession | null {
   const byId = sessions.value.find((x) => String(x.id) === String(t.sessionId ?? ''));
   if (byId) return byId;
   return sessions.value.find((x) => String(x.tanggal) === String(t.tanggal ?? '')
-    && norm(x.divisi) === norm(t.divisi ?? '')) ?? null;
+    && normDivisi(x.divisi) === normDivisi(t.divisi ?? '')) ?? null;
 }
 function taskProgress(t: SoTask): number {
   const sess = taskSession(t);
@@ -547,9 +547,17 @@ function openTaskDetail(t: SoTask) {
   taskDetailOpen.value = true;
 }
 
-const activeTask = computed(() => tasks.value.find((t) =>
-  String(t.sessionId ?? '') === String(activeSoSession.value?.id ?? '')
-  || (String(t.status ?? '') === 'Berjalan' && String(t.tanggal) === String(soTanggal.value)))) ?? null;
+const activeTask = computed(() => {
+  const sess = activeSoSession.value;
+  if (!sess) return null;
+  const bySession = tasks.value.find((t) => String(t.sessionId ?? '') === String(sess.id));
+  if (bySession) return bySession;
+  return tasks.value.find((t) =>
+    String(t.status ?? '') === 'Berjalan'
+    && String(t.tanggal ?? '') === String(sess.tanggal ?? '')
+    && normDivisi(t.divisi) === normDivisi(sess.divisi),
+  ) ?? null;
+});
 
 async function selesaikanTugas(t: SoTask) {
   soTanggal.value = String(t.tanggal || dayjs().format('YYYY-MM-DD'));
@@ -561,9 +569,16 @@ async function selesaikanTugas(t: SoTask) {
   await loadTasks();
 }
 
-function resetTugas(t: SoTask) {
+async function resetTugas(t: SoTask) {
   soTanggal.value = String(t.tanggal || dayjs().format('YYYY-MM-DD'));
   soDivisi.value = String(t.divisi || '') === 'Semua Divisi' ? '' : String(t.divisi || '');
+  if (!taskSession(t)) {
+    // Tugas "Berjalan" tanpa sesi (data lama) → kembalikan agar bisa dijalankan ulang.
+    await fclPatch('assettask', t.id, { status: 'Menunggu', sessionId: '' });
+    await loadTasks();
+    message.info('Tugas belum memiliki sesi — status dikembalikan ke Menunggu');
+    return;
+  }
   resetSo();
 }
 
@@ -596,10 +611,16 @@ async function jalankanTask(t: SoTask) {
   activeTab.value = 'opname';
   taskModalOpen.value = false;
   await fclPatch('assettask', t.id, { status: 'Berjalan', operator: namaOperator() || '-' });
-  if (!activeSoSession.value) await mulaiSesi();
-  else message.info('Sesi SO sudah berjalan — langsung scan asetnya');
-  await fclPatch('assettask', t.id, { sessionId: String(activeSoSession.value?.id ?? '') });
+  const sess = await mulaiSesi();
+  if (sess) await fclPatch('assettask', t.id, { sessionId: String(sess.id) });
   await loadTasks();
+}
+
+// Buka kembali tugas yang sudah berjalan tanpa membuat sesi baru.
+function lanjutkanTask(t: SoTask) {
+  soTanggal.value = String(t.tanggal || dayjs().format('YYYY-MM-DD'));
+  soDivisi.value = String(t.divisi || '') === 'Semua Divisi' ? '' : String(t.divisi || '');
+  activeTab.value = 'opname';
 }
 
 async function hapusTask(t: SoTask) {
@@ -631,29 +652,46 @@ const soProgress = computed(() =>
   soAssets.value.length ? Math.min(100, Math.round((soSudah.value.length / soAssets.value.length) * 100)) : 0,
 );
 
-// Sesi SO yang sedang berjalan (hari ini). Menentukan apakah daftar scan ditampilkan.
-const activeSoSession = computed(() =>
-  sessions.value.find((x) => norm(x.status) === 'berjalan' && String(x.tanggal) === soTanggal.value)
-  ?? sessions.value.find((x) => norm(x.status) === 'berjalan')
-  ?? null,
-);
+// Sesi SO aktif = sesi berjalan untuk tanggal & divisi tugas yang sedang dibuka.
+// Sesi "Berjalan" dari tanggal/divisi lain tidak lagi dianggap aktif, sehingga tidak
+// memblokir tugas baru dan tidak menampilkan progres yang salah.
+function normDivisi(s: unknown): string {
+  const v = norm(s);
+  return v === 'semua divisi' ? '' : v;
+}
 
-async function mulaiSesi() {
-  if (activeSoSession.value) {
-    message.info('Sesi SO sudah berjalan — langsung scan asetnya');
-    return;
+function sesiBerjalan(tanggal: string, divisi: string): OpnameSession | null {
+  const tgl = String(tanggal ?? '');
+  const div = normDivisi(divisi);
+  return sessions.value.find((x) =>
+    norm(x.status) === 'berjalan'
+    && String(x.tanggal ?? '') === tgl
+    && normDivisi(x.divisi) === div,
+  ) ?? null;
+}
+
+const activeSoSession = computed(() => sesiBerjalan(soTanggal.value, soDivisi.value));
+
+async function mulaiSesi(): Promise<OpnameSession | null> {
+  const existing = sesiBerjalan(soTanggal.value, soDivisi.value);
+  if (existing) {
+    message.info('Sesi SO untuk tugas ini sudah berjalan — langsung scan asetnya');
+    return existing;
   }
+  const div = normDivisi(soDivisi.value);
+  const total = assets.value.filter((a) => !div || norm(a.divisi) === div).length;
   await fclInsert('assetopnamesession', [{
     tanggal: soTanggal.value,
     divisi: soDivisi.value || 'Semua Divisi',
     status: 'Berjalan',
-    totalAsset: String(soAssets.value.length),
+    totalAsset: String(total),
     terscan: '0',
     createdBy: 'admin',
     createdAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   }]);
   notification.success({ message: 'Mulai Sesi SO', description: 'Sesi dimulai. Daftar aset siap di-scan.' });
   await loadAll(true);
+  return sesiBerjalan(soTanggal.value, soDivisi.value);
 }
 
 async function recordScan(code: string, kondisi = 'Baik', qtyFisik?: number) {
@@ -669,14 +707,18 @@ async function recordScan(code: string, kondisi = 'Baik', qtyFisik?: number) {
     });
     return false;
   }
-  // Pilih session aktif ( Berjalan / tanggal hari ini ), jika tidak ada yang terbaru
-  const today = dayjs().format('YYYY-MM-DD');
-  const active = sessions.value.find((x) => norm(x.status) === 'berjalan' && String(x.tanggal) === today)
-    ?? sessions.value.find((x) => norm(x.status) === 'berjalan')
-    ?? sessions.value.slice().sort((x, y) => String(y.tanggal ?? '').localeCompare(String(x.tanggal ?? '')))[0];
-  const sessionId = active ? String(active.id) : '';
+  // Scan hanya boleh masuk ke sesi yang sedang aktif untuk tugas ini.
+  const active = activeSoSession.value;
+  if (!active) {
+    notification.warning({
+      message: 'Belum ada Sesi SO',
+      description: 'Buka Daftar Tugas lalu klik Jalankan Tugas untuk memulai sesi sebelum scan.',
+    });
+    return false;
+  }
+  const sessionId = String(active.id);
   // Notifikasi bila aset yang di-scan bukan milik divisi tugas/sesi aktif.
-  const divisiSesi = String(active?.divisi ?? '').trim();
+  const divisiSesi = String(active.divisi ?? '').trim();
   const divisiAset = String(a?.divisi ?? '').trim();
   if (divisiSesi && norm(divisiSesi) !== 'semua divisi' && divisiAset && norm(divisiAset) !== norm(divisiSesi)) {
     notification.warning({
@@ -689,9 +731,9 @@ async function recordScan(code: string, kondisi = 'Baik', qtyFisik?: number) {
     divisi: a.divisi ?? soDivisi.value ?? '-', qtyFisik: String(qtyFisik ?? num(a.qty ?? 1)), qtySistem: String(num(a.qty)),
     kondisi, catatan: '', scannedBy: 'admin', scannedAt: dayjs().format('YYYY-MM-DD HH:mm:ss'),
   }]);
-  if (active) {
-    await fclPatch('assetopnamesession', active.id, { terscan: String(num(active.terscan) + 1) });
-  }
+  // Hitung ulang dari log (bukan increment) agar angka terscan selalu akurat.
+  const totalScan = opnameLogs.value.filter((l) => String(l.sessionId) === sessionId).length + 1;
+  await fclPatch('assetopnamesession', active.id, { terscan: String(totalScan) });
   await loadAll(true);
   return true;
 }
@@ -728,11 +770,17 @@ async function resetSo() {
         const logs = opnameLogs.value.filter((l) => String(l.sessionId) === String(session.id));
         for (const l of logs) await fclDelete('assetopnamelog', l.id);
         await fclDelete('assetopnamesession', session.id);
+        // Tugas yang menempel ke sesi ini dikembalikan ke Menunggu agar bisa dijalankan ulang.
+        const related = tasks.value.filter((t) => String(t.sessionId ?? '') === String(session.id)
+          || (String(t.tanggal ?? '') === String(session.tanggal ?? '')
+            && normDivisi(t.divisi) === normDivisi(session.divisi)));
+        for (const t of related) await fclPatch('assettask', t.id, { status: 'Menunggu', sessionId: '' });
         manualCode.value = '';
         soTanggal.value = dayjs().format('YYYY-MM-DD');
         soDivisi.value = '';
         notification.success({ message: 'Reset', description: 'Sesi SO direset — siap memulai sesi baru' });
         await loadAll(true);
+        await loadTasks();
       } catch (err: any) {
         notification.error({ message: 'Reset', description: err?.message || 'Gagal mereset sesi' });
       }
@@ -1138,6 +1186,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
                 </td>
                 <td>
                   <button class="aw-btn aw-btn-ghost aw-btn-xs" @click="openTaskDetail(t)">Detail</button>
+                  <button v-if="String(t.status ?? '') === 'Berjalan'" class="aw-btn aw-btn-primary aw-btn-xs" @click="lanjutkanTask(t)">Lanjutkan</button>
                   <button v-if="String(t.status ?? '') === 'Berjalan'" class="aw-btn aw-btn-ghost aw-btn-xs" @click="selesaikanTugas(t)">Selesai</button>
                   <button v-if="String(t.status ?? '') === 'Berjalan'" class="aw-btn aw-btn-danger aw-btn-xs" @click="resetTugas(t)">Reset</button>
                   <button v-else class="aw-btn aw-btn-primary aw-btn-xs" @click="jalankanTask(t)">Jalankan Tugas</button>
