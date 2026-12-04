@@ -96,6 +96,8 @@ const tanggalDuaBaris = (v?: string | null): [string, string] => {
 
 // Daftar divisi diambil dari data Karyawan (master), dengan fallback dari laporan lama.
 const divisiKaryawan = ref<string[]>([]);
+// Target KPI per divisi (tabel kpitarget), dipakai untuk penanda "Target Tidak Tercapai".
+const kpiTargets = ref<Record<string, number>>({});
 const daftarDivisi = computed(() => {
   const set = new Set<string>(divisiKaryawan.value);
   rows.value.forEach((r) => {
@@ -389,6 +391,7 @@ function bukaDetail(r: LaporanRow) {
 }
 
 // ── target KPI per divisi ──────────────────────────────────────────────────────
+const targetOpen = ref(false);
 function targetFor(r: LaporanRow): number {
   const divisir = String(r.divisi ?? '').split(/[,/]+/).map((d) => d.trim().toUpperCase()).filter(Boolean);
   const vals = divisir.map((d) => kpiTargets.value[d]).filter((v) => Number.isFinite(v) && v! > 0) as number[];
