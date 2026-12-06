@@ -1,12 +1,15 @@
 <script lang="ts" setup>
 /**
  * Mode PDA / Native handheld — shell utama.
- * Empat tab operasional dengan navigasi bawah, tanpa sidebar admin.
+ * Dashboard bergaya mobile banking: tanpa sidebar admin dan tanpa bottom
+ * navigation. Navigasi modul lewat kartu menu di beranda dan tombol kembali
+ * pada header.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
+import { ConfigProvider, theme } from 'ant-design-vue';
 import { useRouter } from 'vue-router';
 
 import dayjs from 'dayjs';
@@ -17,40 +20,67 @@ import PdaStockCheck from './components/pda-stock-check.vue';
 import PdaStockOpname from './components/pda-stock-opname.vue';
 import { operatorName } from './use-pda';
 
-const tabs = [
-  { key: 'home', label: 'Beranda', icon: 'lucide:home', comp: PdaHome },
-  {
-    key: 'asset',
-    label: 'Asset SO',
-    icon: 'lucide:clipboard-check',
-    comp: PdaAssetSo,
+// Mode PDA selalu memakai tema terang, terlepas dari tema gelap admin.
+const pdaTheme = {
+  algorithm: theme.defaultAlgorithm,
+  token: {
+    colorPrimary: '#1d4ed8',
+    colorBgContainer: '#ffffff',
+    colorBorder: '#cbd5e1',
+    colorText: '#0f172a',
+    borderRadius: 12,
   },
-  {
-    key: 'stock',
-    label: 'Cek Stock',
-    icon: 'lucide:package-search',
-    comp: PdaStockCheck,
-  },
-  {
-    key: 'opname',
-    label: 'SO Barang',
-    icon: 'lucide:list-checks',
-    comp: PdaStockOpname,
-  },
+};
+
+const views = [
+  { key: 'home', label: 'Beranda', comp: PdaHome },
+  { key: 'asset', label: 'Asset Stock Opname', comp: PdaAssetSo },
+  { key: 'stock', label: 'Cek Stock Barang', comp: PdaStockCheck },
+  { key: 'opname', label: 'Stock Opname Barang', comp: PdaStockOpname },
 ] as const;
 
-type TabKey = (typeof tabs)[number]['key'];
+type ViewKey = (typeof views)[number]['key'];
 
 const router = useRouter();
-const active = ref<TabKey>('home');
+const active = ref<ViewKey>('home');
 const now = ref(dayjs());
 const operator = operatorName();
 
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 
 const current = computed(
-  () => tabs.find((t) => t.key === active.value)!.comp,
+  () => views.find((v) => v.key === active.value)!.comp,
 );
+
+const isHome = computed(() => active.value === 'home');
+
+const activeLabel = computed(
+  () => views.find((v) => v.key === active.value)!.label,
+);
+
+// Hanya beranda yang menerima event navigasi dari kartu menu.
+const viewBindings = computed(() =>
+  isHome.value ? { onNavigate: navigate } : {},
+);
+
+function scrollTop() {
+  try {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch {
+    // Abaikan bila tidak didukung.
+  }
+}
+
+function navigate(key: string) {
+  if (!views.some((v) => v.key === key)) return;
+  active.value = key as ViewKey;
+  scrollTop();
+}
+
+function goHome() {
+  active.value = 'home';
+  scrollTop();
+}
 
 function goAdmin() {
   void router.push('/warehouse/dashboard');
@@ -68,45 +98,53 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="pda-app">
-    <header class="pda-topbar">
-      <div class="pda-brand">
-        <div class="pda-brand-logo">
-          <IconifyIcon icon="lucide:scan-barcode" />
-        </div>
-        <div class="pda-brand-text">
-          <div class="pda-brand-name">GhostWMS <span>PDA</span></div>
-          <div class="pda-brand-sub">
-            {{ operator }} · {{ now.format('DD MMM HH:mm') }}
+  <ConfigProvider :theme="pdaTheme">
+    <div class="pda-app">
+      <header class="pda-topbar">
+        <div class="pda-topbar-row">
+          <button
+            v-if="!isHome"
+            class="pda-topbar-back"
+            type="button"
+            @click="goHome"
+          >
+            <IconifyIcon icon="lucide:arrow-left" />
+          </button>
+          <div class="pda-brand">
+            <div class="pda-brand-logo">
+              <IconifyIcon icon="lucide:landmark" />
+            </div>
+            <div class="pda-brand-text">
+              <div class="pda-brand-name">
+                GhostWMS <span>PDA</span>
+              </div>
+              <div class="pda-brand-sub">
+                <template v-if="isHome">
+                  {{ operator }} · {{ now.format('DD MMM YYYY') }}
+                </template>
+                <template v-else>{{ activeLabel }}</template>
+              </div>
+            </div>
+          </div>
+          <div class="pda-topbar-right">
+            <span v-if="isHome" class="pda-topbar-time">
+              {{ now.format('HH:mm') }}
+            </span>
+            <button class="pda-topbar-btn" type="button" @click="goAdmin">
+              <IconifyIcon icon="lucide:monitor" />
+              <span>Admin</span>
+            </button>
           </div>
         </div>
-      </div>
-      <button class="pda-topbar-btn" type="button" @click="goAdmin">
-        <IconifyIcon icon="lucide:monitor" />
-        <span>Admin</span>
-      </button>
-    </header>
+      </header>
 
-    <main class="pda-main">
-      <KeepAlive>
-        <component :is="current" />
-      </KeepAlive>
-    </main>
-
-    <nav class="pda-nav">
-      <button
-        v-for="tab in tabs"
-        :key="tab.key"
-        class="pda-nav-item"
-        :class="{ 'pda-nav-active': active === tab.key }"
-        type="button"
-        @click="active = tab.key"
-      >
-        <IconifyIcon class="pda-nav-icon" :icon="tab.icon" />
-        <span class="pda-nav-label">{{ tab.label }}</span>
-      </button>
-    </nav>
-  </div>
+      <main class="pda-main">
+        <KeepAlive>
+          <component :is="current" v-bind="viewBindings" />
+        </KeepAlive>
+      </main>
+    </div>
+  </ConfigProvider>
 </template>
 
 <style>
@@ -118,11 +156,14 @@ onUnmounted(() => {
 }
 
 .pda-app {
-  --pda-bg: #eef2f7;
+  --pda-bg: #f4f7fc;
   --pda-card: #ffffff;
-  --pda-border: #e2e8f0;
-  --pda-primary: #2563eb;
-  --pda-primary-soft: #dbeafe;
+  --pda-border: #e3eaf3;
+  --pda-navy: #0b1f3a;
+  --pda-navy-2: #12365f;
+  --pda-primary: #1d4ed8;
+  --pda-primary-soft: #e0ecff;
+  --pda-accent: #7dd3fc;
   --pda-ok: #15803d;
   --pda-warn: #b45309;
   --pda-danger: #b91c1c;
@@ -136,6 +177,7 @@ onUnmounted(() => {
   margin: 0 auto;
   background: var(--pda-bg);
   color: var(--pda-text);
+  color-scheme: light;
   font-family:
     'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -145,14 +187,41 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 30;
+  padding: 14px 16px 18px;
+  border-radius: 0 0 22px 22px;
+  background:
+    radial-gradient(
+      circle at 88% -10%,
+      rgba(125, 211, 252, 0.35),
+      transparent 55%
+    ),
+    linear-gradient(135deg, #0b1f3a, #12365f);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(11, 31, 58, 0.22);
+}
+
+.pda-topbar-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 12px 14px;
-  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+}
+
+.pda-topbar-back {
+  display: grid;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.pda-topbar-back:active {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .pda-brand {
@@ -169,7 +238,7 @@ onUnmounted(() => {
   place-items: center;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.14);
-  color: #93c5fd;
+  color: #bfdbfe;
   font-size: 21px;
 }
 
@@ -178,8 +247,8 @@ onUnmounted(() => {
 }
 
 .pda-brand-name {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 15.5px;
+  font-weight: 750;
   letter-spacing: 0.2px;
 }
 
@@ -191,9 +260,24 @@ onUnmounted(() => {
   overflow: hidden;
   max-width: 220px;
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.68);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pda-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.pda-topbar-time {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.4px;
 }
 
 .pda-topbar-btn {
@@ -217,55 +301,7 @@ onUnmounted(() => {
 
 .pda-main {
   flex: 1;
-  padding: 12px 12px 96px;
-}
-
-.pda-nav {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  z-index: 40;
-  display: grid;
-  width: 100%;
-  max-width: 720px;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--pda-border);
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
-  grid-template-columns: repeat(4, 1fr);
-  transform: translateX(-50%);
-  backdrop-filter: blur(10px);
-}
-
-.pda-nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 7px 2px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--pda-muted);
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
-}
-
-.pda-nav-icon {
-  font-size: 22px;
-}
-
-.pda-nav-label {
-  line-height: 1;
-}
-
-.pda-nav-active {
-  background: var(--pda-primary-soft);
-  color: var(--pda-primary);
+  padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
 }
 
 /* ── Kerangka view ─────────────────────────────────────────────────── */
@@ -432,6 +468,64 @@ onUnmounted(() => {
 
 .pda-app .ant-input {
   font-size: 14px;
+}
+
+/* ── Kolom pencarian / input selalu terang ───────────────────────────── */
+/* Mode gelap admin tidak boleh membuat kolom pencarian PDA menjadi hitam. */
+.pda-app .ant-input,
+.pda-app .ant-input-affix-wrapper,
+.pda-app .ant-input-outlined,
+.pda-app .ant-select .ant-select-selector,
+.pda-app .ant-select .ant-select-selection-search-input,
+.pda-app .ant-select .ant-select-selection-item,
+.pda-app .ant-select .ant-select-selection-placeholder {
+  border-color: #cbd5e1 !important;
+  background: #fff !important;
+  color: var(--pda-text) !important;
+}
+
+.pda-app .ant-input-affix-wrapper > input.ant-input {
+  background: transparent !important;
+  color: var(--pda-text) !important;
+}
+
+.pda-app .ant-input::placeholder,
+.pda-app .ant-select .ant-select-selection-placeholder {
+  color: #94a3b8 !important;
+}
+
+.pda-app .ant-input-affix-wrapper .anticon,
+.pda-app .ant-input-affix-wrapper .ant-input-prefix,
+.pda-app .ant-input-prefix {
+  color: var(--pda-muted) !important;
+}
+
+.pda-app .ant-input-clear-icon,
+.pda-app .ant-input-affix-wrapper .ant-input-clear-icon {
+  color: #94a3b8 !important;
+}
+
+.pda-app .ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):hover,
+.pda-app .ant-input:not(.ant-input-disabled):hover {
+  border-color: #bfdbfe !important;
+}
+
+.pda-app .ant-input-affix-wrapper-focused,
+.pda-app .ant-input-affix-wrapper:focus-within,
+.pda-app .ant-input:focus {
+  border-color: var(--pda-primary) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+}
+
+/* Kotak scan tetap biru, bukan abu-abu. */
+.pda-app .pda-scan .ant-input-affix-wrapper {
+  border-color: #bfdbfe !important;
+}
+
+.pda-app .pda-scan .ant-input-affix-wrapper-focused,
+.pda-app .pda-scan .ant-input-affix-wrapper:focus-within {
+  border-color: var(--pda-primary) !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14) !important;
 }
 
 /* ── Kartu & daftar ────────────────────────────────────────────────── */
@@ -925,159 +1019,407 @@ button.pda-card:active {
   font-size: 13px;
 }
 
-/* ── Profil user ───────────────────────────────────────────────────── */
-.pda-profile {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid #c7d2fe;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #fff, #eff6ff);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+/* ── Dashboard beranda (gaya mobile banking) ───────────────────────── */
+.pda-dashboard {
+  gap: 14px;
 }
 
-.pda-profile-head {
+.pda-greeting {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  padding: 2px 4px 0;
 }
 
-.pda-profile-avatar {
-  display: grid;
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #60a5fa);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.pda-profile-main {
+.pda-greeting-main {
   flex: 1;
   min-width: 0;
 }
 
-.pda-profile-label {
-  color: #2563eb;
+.pda-greeting-hi {
+  color: var(--pda-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pda-greeting-name {
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pda-greeting-date {
+  margin-top: 2px;
+  color: var(--pda-muted);
+  font-size: 11px;
+}
+
+.pda-greeting .pda-ghost-btn {
+  margin-top: 2px;
+}
+
+/* Kartu utama bergaya kartu debit premium. */
+.pda-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      circle at 92% -20%,
+      rgba(125, 211, 252, 0.42),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at -10% 110%,
+      rgba(37, 99, 235, 0.38),
+      transparent 50%
+    ),
+    linear-gradient(135deg, #0b1f3a, #12365f 58%, #1e3a8a);
+  color: #fff;
+  box-shadow: 0 16px 32px rgba(11, 31, 58, 0.28);
+}
+
+.pda-hero::after {
+  position: absolute;
+  top: -46px;
+  right: -34px;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.pda-hero-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pda-hero-avatar {
+  display: grid;
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.pda-hero-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pda-hero-label {
+  color: rgba(191, 219, 254, 0.9);
   font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 
-.pda-profile-name {
+.pda-hero-name {
   overflow: hidden;
-  font-size: 17px;
+  margin-top: 2px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pda-profile-meta {
+.pda-hero-meta {
   overflow: hidden;
-  margin-top: 1px;
-  color: var(--pda-muted);
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.72);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pda-profile-shift {
+.pda-hero-status {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pda-hero-status.pda-badge-ok {
+  background: rgba(74, 222, 128, 0.22);
+  color: #bbf7d0;
+}
+
+.pda-hero-status.pda-badge-warn {
+  background: rgba(251, 191, 36, 0.24);
+  color: #fde68a;
+}
+
+.pda-hero-status.pda-badge-danger {
+  background: rgba(248, 113, 113, 0.24);
+  color: #fecaca;
+}
+
+.pda-hero-status.pda-badge-info {
+  background: rgba(147, 197, 253, 0.24);
+  color: #dbeafe;
+}
+
+.pda-hero-shift {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 14px;
 }
 
-.pda-profile-hours {
-  color: #334155;
+.pda-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pda-hero-chip .iconify {
+  font-size: 13px;
+}
+
+.pda-hero-hours {
+  color: rgba(255, 255, 255, 0.82);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
-.pda-profile-times {
+.pda-hero-times {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  margin-top: 14px;
+  padding: 12px 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  grid-template-columns: 1fr auto 1fr;
 }
 
-.pda-profile-time {
+.pda-hero-time {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid #dbeafe;
-  border-radius: 11px;
-  background: #fff;
+  gap: 3px;
 }
 
-.pda-profile-time span {
+.pda-hero-time:nth-child(3) {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.pda-hero-time span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--pda-muted);
+  color: rgba(191, 219, 254, 0.85);
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
-.pda-profile-time span .iconify {
+.pda-hero-time span .iconify {
   font-size: 12px;
 }
 
-.pda-profile-time strong {
-  font-size: 18px;
+.pda-hero-time strong {
+  font-size: 22px;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
+  line-height: 1;
 }
 
-.pda-profile-note {
+.pda-hero-divider {
+  width: 1px;
+  height: 34px;
+  margin: 0 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pda-hero-foot {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 10.5px;
+}
+
+.pda-hero-foot .iconify {
+  font-size: 13px;
+}
+
+.pda-hero-note {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-start;
   gap: 6px;
+  margin-top: 10px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #fff7ed;
-  color: #9a3412;
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
   font-size: 10.5px;
   line-height: 1.4;
 }
 
-.pda-profile-note .iconify {
+.pda-hero-note .iconify {
   flex-shrink: 0;
   margin-top: 1px;
   font-size: 14px;
 }
 
-.pda-shift-pagi {
-  background: #dcfce7;
-  color: #15803d;
+/* Judul bagian. */
+.pda-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 4px;
 }
 
-.pda-shift-malam {
-  background: #dbeafe;
-  color: #1d4ed8;
+.pda-section-head > span:first-child {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.1px;
 }
 
-.pda-shift-off {
-  background: #f1f5f9;
-  color: #64748b;
+/* Menu cepat berbentuk kartu. */
+.pda-menu-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.pda-shift-other {
-  background: #fef3c7;
-  color: #b45309;
+.pda-menu-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--pda-border);
+  border-radius: 16px;
+  background: var(--pda-card);
+  color: var(--pda-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.pda-shift .iconify {
-  font-size: 11px;
+.pda-menu-card:active {
+  border-color: #bfdbfe;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.12);
+  transform: translateY(1px);
+}
+
+.pda-menu-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 21px;
+}
+
+.pda-menu-icon-navy {
+  background: linear-gradient(135deg, #0b1f3a, #1e3a8a);
+  color: #bfdbfe;
+}
+
+.pda-menu-icon-blue {
+  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+  color: #fff;
+}
+
+.pda-menu-icon-soft {
+  background: var(--pda-primary-soft);
+  color: var(--pda-primary);
+}
+
+.pda-menu-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pda-menu-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.pda-menu-sub {
+  overflow: hidden;
+  color: var(--pda-muted);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pda-menu-arrow {
+  flex-shrink: 0;
+  color: #cbd5e1;
+  font-size: 18px;
+}
+
+/* Kartu filter. */
+.pda-filter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.pda-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pda-filter-row .pda-date-input {
+  flex-shrink: 0;
 }
 
 /* ── Asset SO ──────────────────────────────────────────────────────── */
@@ -1490,6 +1832,35 @@ button.pda-card:active {
 }
 
 @media (max-width: 380px) {
+  .pda-topbar-time {
+    display: none;
+  }
+
+  .pda-topbar-btn span {
+    display: none;
+  }
+
+  .pda-topbar-btn {
+    padding: 7px 8px;
+    font-size: 14px;
+  }
+
+  .pda-brand-sub {
+    max-width: 150px;
+  }
+
+  .pda-greeting-name {
+    font-size: 19px;
+  }
+
+  .pda-hero {
+    padding: 16px;
+  }
+
+  .pda-hero-time strong {
+    font-size: 19px;
+  }
+
   .pda-stat-grid {
     gap: 6px;
   }

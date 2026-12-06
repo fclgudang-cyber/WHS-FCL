@@ -38,6 +38,10 @@ const now = ref(dayjs());
 
 const userStore = useUserStore();
 
+const emit = defineEmits<{
+  navigate: [key: 'asset' | 'opname' | 'stock'];
+}>();
+
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 
 function isResigned(k: KaryawanRow): boolean {
@@ -278,13 +282,6 @@ function profileStatusClass(status: string): string {
   return 'pda-badge-danger';
 }
 
-function shiftClass(shift: string): string {
-  if (shift === 'PAGI') return 'pda-shift-pagi';
-  if (shift === 'MALAM') return 'pda-shift-malam';
-  if (!shift || shift === 'OFF') return 'pda-shift-off';
-  return 'pda-shift-other';
-}
-
 function initials(name: string): string {
   const parts = String(name ?? '')
     .trim()
@@ -339,58 +336,60 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="pda-view">
-    <div class="pda-view-head">
-      <div>
-        <div class="pda-view-title">Absensi Karyawan</div>
-        <div class="pda-view-sub">
-          {{ now.format('dddd, DD MMMM YYYY') }} ·
-          {{ now.format('HH:mm') }} WIB
+  <div class="pda-view pda-dashboard">
+    <!-- Sapaan -->
+    <div class="pda-greeting">
+      <div class="pda-greeting-main">
+        <div class="pda-greeting-hi">Selamat datang,</div>
+        <div class="pda-greeting-name">{{ myProfile.nama }}</div>
+        <div class="pda-greeting-date">
+          {{ now.format('dddd, DD MMMM YYYY') }}
         </div>
       </div>
-      <a-button class="pda-ghost-btn" size="small" @click="load(true)">
+      <button class="pda-ghost-btn" type="button" @click="load(true)">
         <IconifyIcon icon="lucide:refresh-cw" />
-      </a-button>
+      </button>
     </div>
 
-    <!-- ── Profil user yang login ──────────────────────────────────── -->
-    <div class="pda-profile">
-      <div class="pda-profile-head">
-        <div class="pda-profile-avatar">{{ initials(myProfile.nama) }}</div>
-        <div class="pda-profile-main">
-          <div class="pda-profile-label">Profil Saya · {{ tanggal }}</div>
-          <div class="pda-profile-name">{{ myProfile.nama }}</div>
-          <div class="pda-profile-meta">
+    <!-- Kartu profil / absensi pribadi -->
+    <div class="pda-hero">
+      <div class="pda-hero-top">
+        <div class="pda-hero-avatar">{{ initials(myProfile.nama) }}</div>
+        <div class="pda-hero-main">
+          <div class="pda-hero-label">Profil Saya</div>
+          <div class="pda-hero-name">{{ myProfile.nama }}</div>
+          <div class="pda-hero-meta">
             {{ myProfile.jabatan }} · {{ myProfile.divisi }}
           </div>
         </div>
         <span
-          class="pda-badge"
+          class="pda-hero-status"
           :class="profileStatusClass(myProfile.status)"
         >
           {{ myProfile.status }}
         </span>
       </div>
 
-      <div class="pda-profile-shift">
-        <span class="pda-badge pda-shift" :class="shiftClass(myProfile.shift)">
+      <div class="pda-hero-shift">
+        <span class="pda-hero-chip">
           <IconifyIcon icon="lucide:clock" />
           {{ myProfile.shiftLabel }}
         </span>
-        <span v-if="myProfile.jamShift" class="pda-profile-hours">
+        <span v-if="myProfile.jamShift" class="pda-hero-hours">
           {{ myProfile.jamShift }}
         </span>
       </div>
 
-      <div class="pda-profile-times">
-        <div class="pda-profile-time">
+      <div class="pda-hero-times">
+        <div class="pda-hero-time">
           <span>
             <IconifyIcon icon="lucide:log-in" />
             Jam Masuk
           </span>
           <strong>{{ myProfile.jamMasuk || '—' }}</strong>
         </div>
-        <div class="pda-profile-time">
+        <div class="pda-hero-divider"></div>
+        <div class="pda-hero-time">
           <span>
             <IconifyIcon icon="lucide:log-out" />
             Jam Pulang
@@ -399,47 +398,71 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div v-if="!me" class="pda-profile-note">
+      <div class="pda-hero-foot">
+        <IconifyIcon icon="lucide:calendar-days" />
+        Absensi {{ tanggal }}
+      </div>
+
+      <div v-if="!me" class="pda-hero-note">
         <IconifyIcon icon="lucide:info" />
-        Profil belum terhubung ke master Karyawan. Absensi & shift tampil
-        otomatis bila nama user sama dengan nama karyawan.
+        Profil belum terhubung ke master Karyawan.
       </div>
     </div>
 
-    <div class="pda-toolbar">
-      <input
-        v-model="tanggal"
-        class="pda-date-input"
-        type="date"
-      />
-      <a-input
-        v-model:value="search"
-        allow-clear
-        class="pda-search"
-        placeholder="Cari nama / divisi / jabatan"
+    <!-- Menu cepat -->
+    <div class="pda-section-head">
+      <span>Menu Cepat</span>
+    </div>
+    <div class="pda-menu-grid">
+      <button
+        class="pda-menu-card"
+        type="button"
+        @click="emit('navigate', 'asset')"
       >
-        <template #prefix>
-          <IconifyIcon icon="lucide:search" />
-        </template>
-      </a-input>
+        <span class="pda-menu-icon pda-menu-icon-navy">
+          <IconifyIcon icon="lucide:clipboard-check" />
+        </span>
+        <span class="pda-menu-body">
+          <span class="pda-menu-title">Asset SO</span>
+          <span class="pda-menu-sub">Scan aset per divisi</span>
+        </span>
+        <IconifyIcon class="pda-menu-arrow" icon="lucide:chevron-right" />
+      </button>
+      <button
+        class="pda-menu-card"
+        type="button"
+        @click="emit('navigate', 'stock')"
+      >
+        <span class="pda-menu-icon pda-menu-icon-blue">
+          <IconifyIcon icon="lucide:package-search" />
+        </span>
+        <span class="pda-menu-body">
+          <span class="pda-menu-title">Cek Stock</span>
+          <span class="pda-menu-sub">Lokasi / SKU / barcode</span>
+        </span>
+        <IconifyIcon class="pda-menu-arrow" icon="lucide:chevron-right" />
+      </button>
+      <button
+        class="pda-menu-card"
+        type="button"
+        @click="emit('navigate', 'opname')"
+      >
+        <span class="pda-menu-icon pda-menu-icon-soft">
+          <IconifyIcon icon="lucide:list-checks" />
+        </span>
+        <span class="pda-menu-body">
+          <span class="pda-menu-title">Stock Opname</span>
+          <span class="pda-menu-sub">Hitung fisik barang</span>
+        </span>
+        <IconifyIcon class="pda-menu-arrow" icon="lucide:chevron-right" />
+      </button>
     </div>
 
-    <a-select
-      v-model:value="divisiFilter"
-      allow-clear
-      class="pda-select"
-      placeholder="Semua divisi"
-      size="middle"
-    >
-      <a-select-option
-        v-for="d in divisiOptions"
-        :key="d"
-        :value="d"
-      >
-        {{ d }}
-      </a-select-option>
-    </a-select>
-
+    <!-- Ringkasan absensi -->
+    <div class="pda-section-head">
+      <span>Ringkasan Absensi</span>
+      <span class="pda-section-count">{{ filtered.length }}</span>
+    </div>
     <div class="pda-stat-grid">
       <div class="pda-stat">
         <div class="pda-stat-label">Total</div>
@@ -457,6 +480,38 @@ onUnmounted(() => {
         <div class="pda-stat-label">Belum Absen</div>
         <div class="pda-stat-value">{{ summary.belum }}</div>
       </div>
+    </div>
+
+    <!-- Filter absensi -->
+    <div class="pda-section-head">
+      <span>Absensi Karyawan</span>
+      <span class="pda-section-count">{{ filtered.length }}</span>
+    </div>
+    <div class="pda-card pda-filter-card">
+      <div class="pda-filter-row">
+        <input v-model="tanggal" class="pda-date-input" type="date" />
+        <a-input
+          v-model:value="search"
+          allow-clear
+          class="pda-search"
+          placeholder="Cari nama / divisi"
+        >
+          <template #prefix>
+            <IconifyIcon icon="lucide:search" />
+          </template>
+        </a-input>
+      </div>
+      <a-select
+        v-model:value="divisiFilter"
+        allow-clear
+        class="pda-select"
+        placeholder="Semua divisi"
+        size="middle"
+      >
+        <a-select-option v-for="d in divisiOptions" :key="d" :value="d">
+          {{ d }}
+        </a-select-option>
+      </a-select>
     </div>
 
     <div v-if="loading" class="pda-loading">
