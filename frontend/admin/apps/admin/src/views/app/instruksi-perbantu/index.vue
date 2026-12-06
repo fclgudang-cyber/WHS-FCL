@@ -116,6 +116,17 @@ const divisiOptions = computed(() =>
   ),
 );
 
+// Pilihan divisi tujuan untuk dropdown (tanpa opsi "Semua Divisi").
+const divisiTujuanOptions = computed(() =>
+  [
+    ...new Set(
+      karyawanList.value
+        .map((k) => String(k.divisi ?? '').trim())
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, 'id')),
+);
+
 const namaOptions = computed(() => {
   const d = form.divisiFilter;
   return [
@@ -696,10 +707,9 @@ async function sinkronSemuaDivisi() {
     >
       <div class="il-form">
         <div class="il-note">
-          Pilih <b>Perbantuan</b> untuk menambah orang/jam ke divisi tujuan,
-          atau <b>Pengurangan</b> untuk mengurangi orang/jam divisi. Shift &amp;
-          jam shift per baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat
-          disimpan, nilai perbantuan &amp; pengurangan otomatis disinkronkan ke
+          Tipe instruksi hanya <b>Perbantuan</b>, yaitu menambah orang/jam ke
+          divisi tujuan. Shift &amp; jam shift per baris <b>TERKUNCI</b> 🔒 dari
+          Jadwal Shift. Saat disimpan, nilai perbantuan otomatis disinkronkan ke
           Laporan Kerja untuk <b>semua divisi</b> pada tanggal ini.
         </div>
 
@@ -782,11 +792,12 @@ async function sinkronSemuaDivisi() {
               </option>
             </select>
             <span class="il-readonly">{{ row.divisi || '-' }}</span>
-            <input
-              v-model="row.divisiTujuan"
-              class="il-input"
-              placeholder="Divisi tujuan (opsional)"
-            />
+            <select v-model="row.divisiTujuan" class="il-input">
+              <option value="">Pilih divisi tujuan...</option>
+              <option v-for="d in divisiTujuanOptions" :key="d" :value="d">
+                {{ d }}
+              </option>
+            </select>
             <span class="il-readonly">
               {{ row.shift || '— belum simpan' }}
             </span>
@@ -795,7 +806,6 @@ async function sinkronSemuaDivisi() {
             </span>
             <select v-model="row.tipe" class="il-input">
               <option value="Perbantuan">Perbantuan</option>
-              <option value="Pengurangan">Pengurangan</option>
             </select>
             <input
               v-model.number="row.jam"
