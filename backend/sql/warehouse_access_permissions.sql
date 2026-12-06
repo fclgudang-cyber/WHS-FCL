@@ -133,6 +133,7 @@ begin
     ('Laporan Kerja', 'warehouse:laporanKerja'),
     ('Grafik Laporan', 'warehouse:grafikLaporan'),
     ('Instruksi Lembur', 'warehouse:instruksiLembur'),
+    ('Instruksi Perbantu & Pengurangan', 'warehouse:instruksiPerbantu'),
     ('Ijin & Cuti', 'warehouse:ijin'),
     ('Lembur', 'warehouse:lembur'),
     ('Karyawan', 'warehouse:karyawan'),
@@ -250,6 +251,7 @@ begin
     ('/opm/laporanKerja', 'app/laporan-kerja/index.vue'),
     ('/opm/grafikLaporan', 'app/grafik-laporan/index.vue'),
     ('/opm/instruksiLembur', 'app/instruksi-lembur/index.vue'),
+    ('/opm/instruksiPerbantu', 'app/instruksi-perbantu/index.vue'),
     ('/opm/ijin', 'app/ijin/index.vue'),
     ('/opm/lembur', 'app/lembur/index.vue'),
     ('/system/sop', 'app/sop/index.vue')
@@ -297,13 +299,20 @@ begin
     ('Laporan Kerja', '/opm/laporanKerja', g_opm, 'app/laporan-kerja/index.vue', '{"title":"Laporan Kerja","icon":"lucide:clipboard-pen","order":8}'),
     ('Grafik Laporan', '/opm/grafikLaporan', g_opm, 'app/grafik-laporan/index.vue', '{"title":"Grafik Laporan","icon":"lucide:chart-line","order":9}'),
     ('Instruksi Lembur', '/opm/instruksiLembur', g_opm, 'app/instruksi-lembur/index.vue', '{"title":"Instruksi Lembur","icon":"lucide:alarm-clock","order":10}'),
-    ('Ijin & Cuti', '/opm/ijin', g_opm, 'app/ijin/index.vue', '{"title":"Ijin & Cuti","icon":"lucide:calendar-x","order":11}'),
-    ('Lembur', '/opm/lembur', g_opm, 'app/lembur/index.vue', '{"title":"Lembur","icon":"lucide:clock","order":12}'),
+    ('Instruksi Perbantu & Pengurangan', '/opm/instruksiPerbantu', g_opm, 'app/instruksi-perbantu/index.vue', '{"title":"Instruksi Perbantu & Pengurangan","icon":"lucide:users-round","order":11}'),
+    ('Ijin & Cuti', '/opm/ijin', g_opm, 'app/ijin/index.vue', '{"title":"Ijin & Cuti","icon":"lucide:calendar-x","order":12}'),
+    ('Lembur', '/opm/lembur', g_opm, 'app/lembur/index.vue', '{"title":"Lembur","icon":"lucide:clock","order":13}'),
 
     ('SOP', '/system/sop', g_system, 'app/sop/index.vue', '{"title":"SOP","icon":"lucide:book-open","order":90}')
   ) as v(name, path, parent, component, meta)
   where v.parent is not null
     and not exists (select 1 from sys_menus m where m.parent_id = v.parent and m.path = v.path);
+
+  -- Jaga urutan menu OPM agar instruksi baru berada tepat setelah Instruksi Lembur.
+  update sys_menus set meta = jsonb_set(coalesce(meta, '{}'::jsonb), '{order}', '12'::jsonb, true)
+   where path = '/opm/ijin';
+  update sys_menus set meta = jsonb_set(coalesce(meta, '{}'::jsonb), '{order}', '13'::jsonb, true)
+   where path = '/opm/lembur';
 exception when others then null;
 end $$;
 

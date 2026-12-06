@@ -85,15 +85,21 @@ const opm: RouteRecordRaw[] = [
         component: () => import('#/views/app/instruksi-lembur/index.vue'),
       },
       {
+        path: 'instruksiPerbantu',
+        name: 'FCLInstruksiPerbantu',
+        meta: { order: 11, icon: 'lucide:users-round', title: 'Instruksi Perbantu & Pengurangan', authority: ['sys:platform_admin', 'sys:tenant_manager'] },
+        component: () => import('#/views/app/instruksi-perbantu/index.vue'),
+      },
+      {
         path: 'ijin',
         name: 'FCLIjin',
-        meta: { order: 11, icon: 'lucide:calendar-x', title: 'Ijin & Cuti', authority: ['sys:platform_admin', 'sys:tenant_manager'] },
+        meta: { order: 12, icon: 'lucide:calendar-x', title: 'Ijin & Cuti', authority: ['sys:platform_admin', 'sys:tenant_manager'] },
         component: () => import('#/views/app/ijin/index.vue'),
       },
       {
         path: 'lembur',
         name: 'FCLLembur',
-        meta: { order: 12, icon: 'lucide:clock', title: 'Lembur', authority: ['sys:platform_admin', 'sys:tenant_manager'] },
+        meta: { order: 13, icon: 'lucide:clock', title: 'Lembur', authority: ['sys:platform_admin', 'sys:tenant_manager'] },
         component: () => import('#/views/app/lembur/index.vue'),
       },
       {

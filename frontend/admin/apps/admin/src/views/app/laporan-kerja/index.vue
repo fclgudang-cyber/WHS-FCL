@@ -23,6 +23,7 @@ interface LaporanRow {
   perbantuanNames?: string | null;
   pengurangan?: number | string | null;
   jamLembur?: number | string | null;
+  jamPerbantuan?: number | string | null;
   totalJamKerja?: number | string | null;
   kendala?: string | null;
   totalStaff?: number | string | null;
@@ -75,8 +76,9 @@ const num = (v: unknown) => {
 const fmtNum = (v: unknown, digits = 0) =>
   num(v).toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const totalOrangBaris = (r: any) =>
-  Number(r.totalTeamLeader ?? 0) + Number(r.totalAdmin ?? 0) + Number(r.totalStaff ?? 0)
-  + Number(r.totalPHL ?? 0) + Number(r.perbantuan ?? 0);
+  Math.max(0,
+    Number(r.totalTeamLeader ?? 0) + Number(r.totalAdmin ?? 0) + Number(r.totalStaff ?? 0)
+    + Number(r.totalPHL ?? 0) + Number(r.perbantuan ?? 0) - Number(r.pengurangan ?? 0));
 const crewJamNormalBaris = (r: any) =>
   Number(r.totalTeamLeader ?? 0) + Number(r.totalAdmin ?? 0) + Number(r.totalStaff ?? 0);
 const jamNormalBaris = (r: any) => crewJamNormalBaris(r) * 8;
@@ -228,7 +230,7 @@ async function syncFromJadwalShift() {
     const lemburRows = aktif.filter((r) => /LEMBUR/i.test(shiftOf(r)));
     const jamPerOrang = (s: string) => {
       const m = s.match(/LEMBUR\s*(\d+(?:[.,]\d+)?)\s*J/i);
-      return m ? Number(m[1].replace(',', '.')) : 2;
+      return m && m[1] ? Number(m[1].replace(',', '.')) : 2;
     };
     const totalJamLembur = lemburRows.reduce((s, r) => s + jamPerOrang(shiftOf(r)), 0);
 
@@ -266,9 +268,58 @@ async function syncFromJadwalShift() {
 const autoHitung = ref(true);
 const soreReload = ref(false);
 
-// Total orang = Leader + Staff + Admin + PHL + Orang Perbantuan.
-const totalCrew = computed(() => ['totalTeamLeader', 'totalStaff', 'totalAdmin', 'totalPHL', 'perbantuan']
-  .reduce((s, k) => s + num(form[k]), 0));
+// ── Tarik perbantuan & pengurangan dari Instruksi Perbantu ─────────────────────
+const syncingPerbantuan = ref(false);
+async function syncPerbantuanDariInstruksi() {
+  if (!form.tanggal) { message.warning('Pilih tanggal laporan dulu'); return; }
+  const tgl = dayjs(form.tanggal);
+  if (!tgl.isValid()) return;
+  const rowDivs = String(form.divisi ?? '')
+    .split(/[,/]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+  if (!rowDivs.length) { message.warning('Pilih divisi laporan dulu'); return; }
+
+  const date = tgl.format('YYYY-MM-DD');
+  syncingPerbantuan.value = true;
+  try {
+    const masters = await fclQuery<any>('instruksiperbantu', {
+      select: '*',
+      filters: [{ col: 'tanggal', value: date }],
+      limit: 500,
+    });
+    const ids = new Set(masters.map((m) => String(m.id)));
+    const details = ids.size
+      ? await fclQuery<any>('instruksiperbantudetail', { select: '*', limit: 5000 })
+      : [];
+    const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
+    const targetOf = (d: any) => norm(d.divisiTujuan) || norm(d.divisi);
+    const relevant = details.filter((d) => ids.has(String(d.instruksiId)) && rowDivs.includes(targetOf(d)));
+
+    const perbantuan = relevant.filter((d) => !/pengurang/i.test(String(d.tipe)));
+    const pengurangan = relevant.filter((d) => /pengurang/i.test(String(d.tipe)));
+    const names = perbantuan.map((d) => String(d.nama ?? '').trim()).filter(Boolean);
+
+    form.perbantuan = perbantuan.length;
+    form.perbantuanNames = names.join(', ');
+    form.jamPerbantuan = perbantuan.reduce((s, d) => s + Number(d.jamPerbantuan ?? d.totalJam ?? 0), 0);
+    form.pengurangan = pengurangan.length;
+    form.jamPengurangan = pengurangan.reduce((s, d) => s + Number(d.jamPengurangan ?? d.totalJam ?? 0), 0);
+
+    notification.success({
+      message: 'Tarik Instruksi Perbantu',
+      description: `${perbantuan.length} orang perbantuan (${form.jamPerbantuan} jam) · ${pengurangan.length} orang pengurangan (${form.jamPengurangan} jam)`,
+    });
+  } catch (err: any) {
+    notification.error({ message: 'Instruksi Perbantu', description: err?.message || 'Gagal memuat instruksi' });
+  } finally {
+    syncingPerbantuan.value = false;
+  }
+}
+
+// Total orang = Leader + Staff + Admin + PHL + Orang Perbantuan - Pengurangan.
+const totalCrew = computed(() => Math.max(0, ['totalTeamLeader', 'totalStaff', 'totalAdmin', 'totalPHL', 'perbantuan']
+  .reduce((s, k) => s + num(form[k]), 0) - num(form.pengurangan)));
 // Jam normal = 8 jam × (Staff + TL + Admin). PHL & Perbantuan tidak dihitung di sini
 // (jamnya diinput terpisah lewat Jam PHL / Jam Perbantuan).
 const crewJamNormal = computed(() => num(form.totalTeamLeader) + num(form.totalStaff) + num(form.totalAdmin));
@@ -498,8 +549,8 @@ function exportExcel() {
           <div class="lk-num"><b>{{ fmtNum(r.totalAdmin) }}</b><span>Admin</span></div>
           <div class="lk-num"><b>{{ fmtNum(r.totalStaff) }}</b><span>Staff</span></div>
           <div class="lk-num"><b>{{ fmtNum(r.totalPHL) }}</b><span>PHL</span></div>
-          <div class="lk-num"><b>{{ fmtNum(r.jamPerbantuan, 1) }}</b><span>Jam</span></div>
-          <div class="lk-num"><b>{{ fmtNum(r.jamPengurangan, 1) }}</b><span>Jam</span></div>
+          <div class="lk-num" :title="r.perbantuanNames || ''"><b>{{ fmtNum(r.jamPerbantuan, 1) }}</b><span>{{ fmtNum(r.perbantuan) }} org</span></div>
+          <div class="lk-num"><b>{{ fmtNum(r.jamPengurangan, 1) }}</b><span>{{ fmtNum(r.pengurangan) }} org</span></div>
           <div class="lk-num lk-hijau"><b>{{ fmtNum(totalOrangBaris(r)) }}</b><span>Org</span></div>
           <div class="lk-num"><b>{{ fmtNum(r.totalOrder) }}</b><span>PO {{ fmtNum(r.totalPO) }}</span></div>
           <div class="lk-num"><b>{{ fmtNum(r.totalQty) }}</b></div>
@@ -528,7 +579,10 @@ function exportExcel() {
           <button type="button" class="lk-btn lk-btn-ghost" :disabled="syncingShift" @click="syncFromJadwalShift">
             <LucideRefreshCw :size="13" /> {{ syncingShift ? 'Sinkron...' : 'Sync dari Jadwal Shift' }}
           </button>
-          <span>PIC memakai nama akun login; shift, jumlah peran &amp; lembur diambil dari roster bulan ini.</span>
+          <button type="button" class="lk-btn lk-btn-ghost" :disabled="syncingPerbantuan" @click="syncPerbantuanDariInstruksi">
+            <LucideRefreshCw :size="13" /> {{ syncingPerbantuan ? 'Menarik...' : 'Tarik Perbantuan & Pengurangan' }}
+          </button>
+          <span>PIC memakai nama akun login; shift, jumlah peran &amp; lembur diambil dari roster. Perbantuan &amp; pengurangan ditarik dari Instruksi Perbantu sesuai tanggal &amp; divisi.</span>
         </div>
         <div class="lk-grid2">
           <label class="lk-f"><span>TANGGAL LAPORAN</span>
@@ -562,7 +616,8 @@ function exportExcel() {
         <div class="lk-info">
           Total orang = Leader {{ fmtNum(form.totalTeamLeader) }} + Staff {{ fmtNum(form.totalStaff) }}
           + Admin {{ fmtNum(form.totalAdmin) }} + PHL {{ fmtNum(form.totalPHL) }}
-          + Perbantuan {{ fmtNum(form.perbantuan) }} = <b>{{ fmtNum(totalCrew) }} orang</b>.<br/>
+          + Perbantuan {{ fmtNum(form.perbantuan) }} - Pengurangan {{ fmtNum(form.pengurangan) }}
+          = <b>{{ fmtNum(totalCrew) }} orang</b>.<br/>
           Jam Kerja Normal = 8 jam × {{ fmtNum(crewJamNormal) }} orang (staff+TL+admin) = {{ fmtNum(jamKerjaNormal) }} jam.
           + Lembur {{ fmtNum(form.jamLembur) }} + Perbantuan {{ fmtNum(form.jamPerbantuan) }}
           + Jam PHL {{ fmtNum(form.jamKerjaPHL) }} - Pengurangan {{ fmtNum(form.jamPengurangan) }}

@@ -474,6 +474,33 @@ create table if not exists "instruksilemburdetail" (
   "createdAt" text
 );
 
+-- instruksiperbantu
+create table if not exists "instruksiperbantu" (
+  id text primary key default gen_random_uuid()::text,
+  "tanggal" text,
+  "judul" text,
+  "keterangan" text,
+  "shiftLaporan" text,
+  "createdBy" text,
+  "createdAt" text
+);
+
+-- instruksiperbantudetail
+create table if not exists "instruksiperbantudetail" (
+  id text primary key default gen_random_uuid()::text,
+  "instruksiId" text,
+  "nama" text,
+  "divisi" text,
+  "divisiTujuan" text,
+  "tipe" text,
+  "shift" text,
+  "jamKerja" numeric(14,2),
+  "jamPerbantuan" numeric(14,2),
+  "jamPengurangan" numeric(14,2),
+  "totalJam" numeric(14,2),
+  "createdAt" text
+);
+
 -- jadwalroster
 create table if not exists "jadwalroster" (
   id text primary key default gen_random_uuid()::text,
@@ -899,6 +926,23 @@ select fcl_add_column('instruksilemburdetail', 'jamKerja', 'numeric(14,2)');
 select fcl_add_column('instruksilemburdetail', 'jamLembur', 'numeric(14,2)');
 select fcl_add_column('instruksilemburdetail', 'totalJam', 'numeric(14,2)');
 select fcl_add_column('instruksilemburdetail', 'createdAt', 'text');
+select fcl_add_column('instruksiperbantu', 'tanggal', 'text');
+select fcl_add_column('instruksiperbantu', 'judul', 'text');
+select fcl_add_column('instruksiperbantu', 'keterangan', 'text');
+select fcl_add_column('instruksiperbantu', 'shiftLaporan', 'text');
+select fcl_add_column('instruksiperbantu', 'createdBy', 'text');
+select fcl_add_column('instruksiperbantu', 'createdAt', 'text');
+select fcl_add_column('instruksiperbantudetail', 'instruksiId', 'text');
+select fcl_add_column('instruksiperbantudetail', 'nama', 'text');
+select fcl_add_column('instruksiperbantudetail', 'divisi', 'text');
+select fcl_add_column('instruksiperbantudetail', 'divisiTujuan', 'text');
+select fcl_add_column('instruksiperbantudetail', 'tipe', 'text');
+select fcl_add_column('instruksiperbantudetail', 'shift', 'text');
+select fcl_add_column('instruksiperbantudetail', 'jamKerja', 'numeric(14,2)');
+select fcl_add_column('instruksiperbantudetail', 'jamPerbantuan', 'numeric(14,2)');
+select fcl_add_column('instruksiperbantudetail', 'jamPengurangan', 'numeric(14,2)');
+select fcl_add_column('instruksiperbantudetail', 'totalJam', 'numeric(14,2)');
+select fcl_add_column('instruksiperbantudetail', 'createdAt', 'text');
 select fcl_add_column('jadwalroster', 'Bulan', 'text');
 select fcl_add_column('jadwalroster', 'Nama', 'text');
 select fcl_add_column('jadwalroster', 'Jabatan', 'text');
