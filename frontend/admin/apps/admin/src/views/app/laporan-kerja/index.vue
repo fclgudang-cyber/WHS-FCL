@@ -44,7 +44,6 @@ interface LaporanRow {
   jamKerjaPHL?: number | string | null;
   noKartuTanpaKartu?: string | null;
   namaTanpaKartu?: string | null;
-  namaTanpaSepatu?: string | null;
   kendalaPekerjaan?: string | null;
   autoHitung?: string | null;
   soreReload?: string | null;
@@ -187,7 +186,6 @@ const formFields: any[] = [
   { name: 'totalJamKerja', label: 'TOTAL JAM KERJA (MANUAL)', type: 'number' },
   { name: 'totalQty', label: 'QTY', type: 'number' },
   { name: 'sisaOrder', label: 'KPI', type: 'number' },
-  { name: 'namaTanpaSepatu', label: 'NAMA KARYAWAN YANG TIDAK MEMAKAI SEPATU', type: 'textarea' },
   { name: 'kendalaPekerjaan', label: 'KENDALA PEKERJAAN', type: 'textarea' },
 ];
 
@@ -688,12 +686,6 @@ function exportExcel() {
         </div>
 
         <div class="lk-bottom">
-          <label class="lk-f">
-            <span class="lk-bottom-label">NAMA KARYAWAN YANG TIDAK MEMAKAI SEPATU</span>
-            <a-textarea v-model:value="form.namaTanpaSepatu" :rows="3" placeholder="Pisahkan dengan koma..." />
-            <small>Wajib diisi jika tidak semua memakai Sepatu.</small>
-          </label>
-
           <label class="lk-f">
             <span class="lk-bottom-label">DAFTAR ORANG PERBANTUAN</span>
             <a-textarea v-model:value="form.perbantuanNames" :rows="3" placeholder="Pisahkan dengan koma..." />
