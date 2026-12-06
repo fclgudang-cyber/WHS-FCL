@@ -295,27 +295,25 @@ function masterDetails(id: unknown): any[] {
 function countTipe(id: unknown, tipe: Tipe): number {
   return masterDetails(id).filter((d) => String(d.tipe) === tipe).length;
 }
-// Jumlah pengurangan: tipe Pengurangan lama + divisi asal yang dipinjamkan ke divisi lain.
-function countPengurangan(id: unknown): number {
-  return masterDetails(id).filter((d) => {
-    if (/pengurang/i.test(String(d.tipe))) return true;
-    const origin = norm(d.divisi);
-    return !!origin && origin !== targetDivisi(d);
-  }).length;
-}
 // Jam pengurangan divisi asal selalu mengikuti (sinkron dengan) jam perbantuan.
 // Jadi bila perbantuan 4 jam, jam pengurangan divisi asal juga 4 jam.
 function jamPenguranganAsal(jam: number): number {
   return jam;
 }
+// Jumlah pengurangan: tipe Pengurangan lama + divisi asal yang dipinjamkan ke divisi lain.
+function countPengurangan(id: unknown): number {
+  return masterDetails(id).filter((d) => {
+    if (isPengurang(d)) return true;
+    return originOnlyTokens(d).length > 0;
+  }).length;
+}
 // Jam pengurangan per baris: divisi asal berkurang sesuai aturan jam di atas.
 function penguranganJam(d: any): number {
-  if (/pengurang/i.test(String(d.tipe))) {
+  if (isPengurang(d)) {
     return Number(d.jamPengurangan ?? d.totalJam ?? 0);
   }
-  const origin = norm(d.divisi);
-  if (origin && origin !== targetDivisi(d)) {
-    return jamPenguranganAsal(Number(d.jamPerbantuan ?? d.totalJam ?? 0));
+  if (originOnlyTokens(d).length) {
+    return jamPenguranganAsal(detailJam(d));
   }
   return 0;
 }
@@ -373,6 +371,20 @@ async function simpan() {
   const valid = items.value.filter((i) => i.nama.trim());
   if (!valid.length) {
     message.warning('Pilih minimal satu nama karyawan');
+    return;
+  }
+  // Divisi asal & tujuan wajib diketahui agar perbantuan dan pengurangan
+  // benar-benar tersinkron ke Laporan Kerja (divisi asal = pengurangan).
+  if (valid.some((i) => !String(i.divisi ?? '').trim())) {
+    message.warning(
+      'Divisi asal karyawan belum terisi. Pastikan karyawan ada di master Karyawan lalu klik Sinkronkan Jadwal Shift.',
+    );
+    return;
+  }
+  if (valid.some((i) => !String(i.divisiTujuan ?? '').trim())) {
+    message.warning(
+      'Pilih DIVISI TUJUAN untuk setiap karyawan agar perbantuan & pengurangan tersinkron ke Laporan Kerja',
+    );
     return;
   }
   saving.value = true;
@@ -442,30 +454,48 @@ async function simpan() {
 
 // ── Sinkronisasi ke Laporan Kerja ────────────────────────────────────────────
 function norm(v: unknown): string {
-  return String(v ?? '').trim().toUpperCase();
+  return String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
 }
-function divisionsOf(divisi: unknown): string[] {
-  return String(divisi ?? '')
-    .split(/[,/]+/)
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean);
+// Kunci pembanding divisi: abaikan spasi & tanda baca sehingga
+// "MARKET PLACE", "MARKET-PLACE", dan "MARKETPLACE" dianggap sama.
+function divKey(v: unknown): string {
+  return norm(v).replace(/[^A-Z0-9]/g, '');
 }
-function targetDivisi(d: any): string {
-  return norm(d.divisiTujuan) || norm(d.divisi);
+// Pecah nilai divisi gabungan ("A / B, C") menjadi token unik.
+function divisionTokens(v: unknown): string[] {
+  return [
+    ...new Set(
+      String(v ?? '')
+        .split(/[,/;|]+/)
+        .map(norm)
+        .filter(Boolean),
+    ),
+  ];
 }
-// Divisi asal karyawan (yang dipinjamkan) — akan dikurangi jam kerjanya.
-function originDivisi(d: any): string {
-  return norm(d.divisi);
+// Divisi tujuan = divisiTujuan, fallback ke divisi karyawan bila kosong.
+function targetTokens(d: any): string[] {
+  const t = divisionTokens(d.divisiTujuan);
+  return t.length ? t : divisionTokens(d.divisi);
+}
+// Divisi asal karyawan (yang dipinjamkan).
+function originTokens(d: any): string[] {
+  return divisionTokens(d.divisi);
+}
+// Token divisi asal yang bukan bagian dari divisi tujuan.
+// Hanya token ini yang dikurangi (pengurangan) di Laporan Kerja.
+function originOnlyTokens(d: any): string[] {
+  const targets = new Set(targetTokens(d).map(divKey));
+  return originTokens(d).filter((t) => !targets.has(divKey(t)));
+}
+function isPengurang(d: any): boolean {
+  return /pengurang/i.test(String(d.tipe));
+}
+function detailJam(d: any): number {
+  return Number(d.jamPerbantuan ?? d.totalJam ?? 0);
 }
 // Divisi yang terdampak oleh satu detail instruksi: tujuan (ditambah) + asal (dikurangi).
 function affectedDivisi(d: any): string[] {
-  const origin = originDivisi(d);
-  const target = targetDivisi(d);
-  const out: string[] = [];
-  if (target) out.push(target);
-  // Divisi asal hanya dikurangi bila berbeda dari divisi tujuan.
-  if (origin && origin !== target) out.push(origin);
-  return out;
+  return [...new Set([...targetTokens(d), ...originOnlyTokens(d)])];
 }
 
 const emptyAgg = (): Agg => ({
@@ -476,66 +506,30 @@ const emptyAgg = (): Agg => ({
   jamPengurangan: 0,
 });
 
-function ensureAgg(map: Map<string, Agg>, div: string): Agg {
-  let agg = map.get(div);
-  if (!agg) {
-    agg = emptyAgg();
-    map.set(div, agg);
-  }
-  return agg;
-}
-
-function mergeAgg(list: Agg[]): Agg {
-  return list.reduce<Agg>(
-    (acc, a) => ({
-      perbantuan: acc.perbantuan + a.perbantuan,
-      names: [...acc.names, ...a.names],
-      jamPerbantuan: acc.jamPerbantuan + a.jamPerbantuan,
-      pengurangan: acc.pengurangan + a.pengurangan,
-      jamPengurangan: acc.jamPengurangan + a.jamPengurangan,
-    }),
-    emptyAgg(),
-  );
-}
-
 /**
- * Kelompokkan detail instruksi per divisi.
- * Aturan:
- *  - Perbantuan: divisi TUJUAN bertambah orang & jam perbantuan;
- *    divisi ASAL (divisi karyawan) berkurang orang & jam (pengurangan).
- *  - Pengurangan (data lama): divisi tujuan/asal berkurang sesuai tipe.
+ * Hitung perbantuan & pengurangan untuk satu baris Laporan Kerja.
+ * Divisi pada laporan bisa gabungan ("GUDANG, DRIVER"), sehingga pencocokan
+ * memakai token + kunci yang dinormalisasi (bukan perbandingan teks mentah).
+ * Setiap detail dihitung paling banyak satu kali per baris.
  */
-function buildAgg(list: any[]): Map<string, Agg> {
-  const map = new Map<string, Agg>();
-  for (const d of list) {
-    const origin = originDivisi(d);
-    const target = targetDivisi(d);
-    const jam = Number(d.jamPerbantuan ?? d.totalJam ?? 0);
-    if (/pengurang/i.test(String(d.tipe))) {
-      const key = target || origin;
-      if (!key) continue;
-      const agg = ensureAgg(map, key);
-      agg.pengurangan += 1;
-      agg.jamPengurangan += Number(d.jamPengurangan ?? d.totalJam ?? 0);
-      continue;
+function aggForRow(list: any[], rowKeys: Set<string>): Agg | null {
+  const perbantuan = list.filter(
+    (d) => !isPengurang(d) && targetTokens(d).some((t) => rowKeys.has(divKey(t))),
+  );
+  const pengurangan = list.filter((d) => {
+    if (isPengurang(d)) {
+      return targetTokens(d).some((t) => rowKeys.has(divKey(t)));
     }
-    // Perbantuan → tambah ke divisi tujuan.
-    if (target) {
-      const agg = ensureAgg(map, target);
-      agg.perbantuan += 1;
-      agg.jamPerbantuan += jam;
-      const nama = String(d.nama ?? '').trim();
-      if (nama) agg.names.push(nama);
-    }
-    // Perbantuan → kurangi divisi asal (bila berbeda dari tujuan).
-    // Orang asal selalu dikurangi 1; jam hanya dikurangi bila perbantuan >= 8 jam.
-    if (origin && origin !== target) {
-      const agg = ensureAgg(map, origin);
-      agg.pengurangan += 1;
-      agg.jamPengurangan += jamPenguranganAsal(jam);
-    }
-  }
-  return map;
+    return originOnlyTokens(d).some((t) => rowKeys.has(divKey(t)));
+  });
+  if (!perbantuan.length && !pengurangan.length) return null;
+  return {
+    perbantuan: perbantuan.length,
+    names: perbantuan.map((d) => String(d.nama ?? '').trim()).filter(Boolean),
+    jamPerbantuan: perbantuan.reduce((s, d) => s + detailJam(d), 0),
+    pengurangan: pengurangan.length,
+    jamPengurangan: pengurangan.reduce((s, d) => s + penguranganJam(d), 0),
+  };
 }
 
 function recalcLaporan(row: any, agg: Agg | null): Record<string, any> {
@@ -581,14 +575,15 @@ async function syncTanggal(
       .filter((m) => String(m.tanggal ?? '').slice(0, 10) === date)
       .map((m) => String(m.id)),
   );
-  const agg = buildAgg(
-    details.value.filter((d) => ids.has(String(d.instruksiId))),
+  const detailsForDate = details.value.filter((d) =>
+    ids.has(String(d.instruksiId)),
   );
-  const resetKeys = resetDivisions.map(norm).filter(Boolean);
+  const resetKeys = resetDivisions.map(divKey).filter(Boolean);
 
   const laporan = await fclQuery<any>('laporankerja', {
     select: '*',
-    filters: [{ col: 'tanggal', value: date }],
+    // ilike "YYYY-MM-DD%" agar baris dengan jam (ISO) juga ikut tertangkap.
+    filters: [{ col: 'tanggal', op: 'ilike', value: `${date}%` }],
     limit: 1000,
   });
 
@@ -596,37 +591,72 @@ async function syncTanggal(
   let changed = 0;
 
   for (const row of laporan) {
-    const divs = divisionsOf(row.divisi);
-    const matched = divs.filter((d) => agg.has(d));
-    const reset = divs.filter((d) => resetKeys.includes(d));
-    if (matched.length) {
-      const merged = mergeAgg(matched.map((d) => agg.get(d)!));
-      await fclPatch('laporankerja', row.id, recalcLaporan(row, merged));
-      matched.forEach((d) => handled.add(d));
+    const rowKeys = new Set(
+      divisionTokens(row.divisi).map(divKey).filter(Boolean),
+    );
+    const agg = aggForRow(detailsForDate, rowKeys);
+    const reset = [...resetKeys].some((k) => rowKeys.has(k));
+    if (agg) {
+      await fclPatch('laporankerja', row.id, recalcLaporan(row, agg));
+      rowKeys.forEach((k) => handled.add(k));
       changed += 1;
-    } else if (reset.length) {
+    } else if (reset) {
       await fclPatch('laporankerja', row.id, recalcLaporan(row, null));
       changed += 1;
     }
   }
 
   // Divisi yang punya instruksi tetapi belum punya laporan → buat baris baru.
-  for (const [div, a] of agg) {
-    if (handled.has(div)) continue;
-    const jamNormal = 0;
-    const totalJam = a.jamPerbantuan - a.jamPengurangan;
+  const missing = new Map<string, { label: string; agg: Agg }>();
+  const ensureMissing = (token: string): Agg => {
+    const key = divKey(token);
+    let entry = missing.get(key);
+    if (!entry) {
+      entry = { label: norm(token), agg: emptyAgg() };
+      missing.set(key, entry);
+    }
+    return entry.agg;
+  };
+  for (const d of detailsForDate) {
+    if (isPengurang(d)) {
+      for (const t of targetTokens(d)) {
+        if (handled.has(divKey(t))) continue;
+        const agg = ensureMissing(t);
+        agg.pengurangan += 1;
+        agg.jamPengurangan += Number(d.jamPengurangan ?? d.totalJam ?? 0);
+      }
+      continue;
+    }
+    for (const t of targetTokens(d)) {
+      if (handled.has(divKey(t))) continue;
+      const agg = ensureMissing(t);
+      agg.perbantuan += 1;
+      agg.jamPerbantuan += detailJam(d);
+      const nama = String(d.nama ?? '').trim();
+      if (nama) agg.names.push(nama);
+    }
+    for (const t of originOnlyTokens(d)) {
+      if (handled.has(divKey(t))) continue;
+      const agg = ensureMissing(t);
+      agg.pengurangan += 1;
+      agg.jamPengurangan += jamPenguranganAsal(detailJam(d));
+    }
+  }
+
+  for (const { label, agg } of missing.values()) {
+    const totalJam = agg.jamPerbantuan - agg.jamPengurangan;
     await fclInsert('laporankerja', [
       {
         tanggal: date,
-        divisi: div,
-        perbantuan: String(a.perbantuan),
-        perbantuanNames: a.names.join(', '),
-        jamPerbantuan: String(a.jamPerbantuan),
-        pengurangan: String(a.pengurangan),
-        jamPengurangan: String(a.jamPengurangan),
-        totalOrang: String(Math.max(0, a.perbantuan - a.pengurangan)),
-        totalJamKerja: String(Math.round(totalJam * 10) / 10),
-        totalKecukupanJamKerja: String(jamNormal),
+        divisi: label,
+        perbantuan: String(agg.perbantuan),
+        perbantuanNames: agg.names.join(', '),
+        jamPerbantuan: String(agg.jamPerbantuan),
+        pengurangan: String(agg.pengurangan),
+        jamPengurangan: String(agg.jamPengurangan),
+        totalOrang: String(Math.max(0, agg.perbantuan - agg.pengurangan)),
+        totalJamKerja: String(Math.round(Math.max(0, totalJam) * 10) / 10),
+        totalKecukupanJamKerja: '0',
         totalKesesuaian: String(Math.round(totalJam * 10) / 10),
         autoHitung: 'Ya',
         createdBy: namaAkun(),

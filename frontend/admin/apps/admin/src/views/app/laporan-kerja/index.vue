@@ -86,9 +86,9 @@ const totalJamBaris = (r: any) => {
   if (String(r.autoHitung ?? 'Ya') === 'Tidak' && r.totalJamKerja !== null && r.totalJamKerja !== undefined && r.totalJamKerja !== '') {
     return Number(r.totalJamKerja);
   }
-  return jamNormalBaris(r)
+  return Math.max(0, jamNormalBaris(r)
     + Number(r.jamLembur ?? 0) + Number(r.jamPerbantuan ?? 0)
-    + Number(r.jamKerjaPHL ?? 0) - Number(r.jamPengurangan ?? 0);
+    + Number(r.jamKerjaPHL ?? 0) - Number(r.jamPengurangan ?? 0));
 };
 const tanggalDuaBaris = (v?: string | null): [string, string] => {
   const d = dayjs(v);
@@ -293,7 +293,8 @@ async function syncPerbantuanDariInstruksi(silent = false) {
   try {
     const masters = await fclQuery<any>('instruksiperbantu', {
       select: '*',
-      filters: [{ col: 'tanggal', value: date }],
+      // ilike "YYYY-MM-DD%" agar instruksi dengan jam (ISO) tetap tertangkap.
+      filters: [{ col: 'tanggal', op: 'ilike', value: `${date}%` }],
       limit: 500,
     });
     const ids = new Set(masters.map((m) => String(m.id)));
@@ -302,31 +303,43 @@ async function syncPerbantuanDariInstruksi(silent = false) {
       : [];
     // Abaikan hasil tarikan lama bila sudah ada tarikan terbaru.
     if (reqId !== perbantuanReq) return;
-    const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
-    const targetOf = (d: any) => norm(d.divisiTujuan) || norm(d.divisi);
-    const originOf = (d: any) => norm(d.divisi);
+    const norm = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const divKey = (v: unknown) => norm(v).replace(/[^A-Z0-9]/g, '');
+    const tokensOf = (v: unknown) => [
+      ...new Set(String(v ?? '').split(/[,/;|]+/).map(norm).filter(Boolean)),
+    ];
+    const targetTokens = (d: any) => {
+      const t = tokensOf(d.divisiTujuan);
+      return t.length ? t : tokensOf(d.divisi);
+    };
+    const originOnlyTokens = (d: any) => {
+      const targets = new Set(targetTokens(d).map(divKey));
+      return tokensOf(d.divisi).filter((t) => !targets.has(divKey(t)));
+    };
+    const rowKeys = new Set(rowDivs.map(divKey).filter(Boolean));
+    const overlaps = (tokens: string[]) =>
+      tokens.some((t) => rowKeys.has(divKey(t)));
+    const isPengurang = (d: any) => /pengurang/i.test(String(d.tipe));
+    const detailJam = (d: any) => Number(d.jamPerbantuan ?? d.totalJam ?? 0);
     const detailsForDate = details.filter((d) => ids.has(String(d.instruksiId)));
     // Divisi tujuan menerima perbantuan (tambah orang/jam).
     const perbantuan = detailsForDate.filter(
-      (d) => !/pengurang/i.test(String(d.tipe)) && rowDivs.includes(targetOf(d)),
+      (d) => !isPengurang(d) && overlaps(targetTokens(d)),
     );
     // Divisi asal karyawan yang dipinjamkan dikurangi (pengurangan orang/jam).
-    const pengurangan = detailsForDate.filter((d) => {
-      const origin = originOf(d);
-      const target = targetOf(d);
-      if (/pengurang/i.test(String(d.tipe))) return rowDivs.includes(target);
-      return !!origin && origin !== target && rowDivs.includes(origin);
-    });
+    const pengurangan = detailsForDate.filter((d) =>
+      isPengurang(d) ? overlaps(targetTokens(d)) : overlaps(originOnlyTokens(d)),
+    );
     const names = perbantuan.map((d) => String(d.nama ?? '').trim()).filter(Boolean);
 
     form.perbantuan = perbantuan.length;
     form.perbantuanNames = names.join(', ');
-    form.jamPerbantuan = perbantuan.reduce((s, d) => s + Number(d.jamPerbantuan ?? d.totalJam ?? 0), 0);
+    form.jamPerbantuan = perbantuan.reduce((s, d) => s + detailJam(d), 0);
     form.pengurangan = pengurangan.length;
     // Pengurangan jam divisi asal mengikuti (sinkron dengan) jam perbantuan.
     form.jamPengurangan = pengurangan.reduce((s, d) => {
-      if (/pengurang/i.test(String(d.tipe))) return s + Number(d.jamPengurangan ?? d.totalJam ?? 0);
-      return s + Number(d.jamPerbantuan ?? d.totalJam ?? 0);
+      if (isPengurang(d)) return s + Number(d.jamPengurangan ?? d.totalJam ?? 0);
+      return s + detailJam(d);
     }, 0);
 
     if (!silent) {
@@ -352,11 +365,11 @@ const totalCrew = computed(() => Math.max(0, ['totalTeamLeader', 'totalStaff', '
 const crewJamNormal = computed(() => num(form.totalTeamLeader) + num(form.totalStaff) + num(form.totalAdmin));
 const jamKerjaNormal = computed(() => crewJamNormal.value * 8);
 // Total jam = normal + lembur + perbantuan + jam PHL - pengurangan.
-const jamKerjaAuto = computed(() => jamKerjaNormal.value
+const jamKerjaAuto = computed(() => Math.max(0, jamKerjaNormal.value
   + num(form.jamLembur)
   + num(form.jamPerbantuan)
   + num(form.jamKerjaPHL)
-  - num(form.jamPengurangan));
+  - num(form.jamPengurangan)));
 const jamKerjaFinal = computed(() => (autoHitung.value ? jamKerjaAuto.value : num(form.totalJamKerja)));
 const wpi = computed(() => (jamKerjaFinal.value > 0 ? num(form.totalOrder) / jamKerjaFinal.value : 0));
 const kpiOtomatis = computed(() => {
