@@ -294,10 +294,19 @@ async function syncPerbantuanDariInstruksi() {
       : [];
     const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
     const targetOf = (d: any) => norm(d.divisiTujuan) || norm(d.divisi);
-    const relevant = details.filter((d) => ids.has(String(d.instruksiId)) && rowDivs.includes(targetOf(d)));
-
-    const perbantuan = relevant.filter((d) => !/pengurang/i.test(String(d.tipe)));
-    const pengurangan = relevant.filter((d) => /pengurang/i.test(String(d.tipe)));
+    const originOf = (d: any) => norm(d.divisi);
+    const detailsForDate = details.filter((d) => ids.has(String(d.instruksiId)));
+    // Divisi tujuan menerima perbantuan (tambah orang/jam).
+    const perbantuan = detailsForDate.filter(
+      (d) => !/pengurang/i.test(String(d.tipe)) && rowDivs.includes(targetOf(d)),
+    );
+    // Divisi asal karyawan yang dipinjamkan dikurangi (pengurangan orang/jam).
+    const pengurangan = detailsForDate.filter((d) => {
+      const origin = originOf(d);
+      const target = targetOf(d);
+      if (/pengurang/i.test(String(d.tipe))) return rowDivs.includes(target);
+      return !!origin && origin !== target && rowDivs.includes(origin);
+    });
     const names = perbantuan.map((d) => String(d.nama ?? '').trim()).filter(Boolean);
 
     form.perbantuan = perbantuan.length;

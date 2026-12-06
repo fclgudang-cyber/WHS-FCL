@@ -295,6 +295,25 @@ function masterDetails(id: unknown): any[] {
 function countTipe(id: unknown, tipe: Tipe): number {
   return masterDetails(id).filter((d) => String(d.tipe) === tipe).length;
 }
+// Jumlah pengurangan: tipe Pengurangan lama + divisi asal yang dipinjamkan ke divisi lain.
+function countPengurangan(id: unknown): number {
+  return masterDetails(id).filter((d) => {
+    if (/pengurang/i.test(String(d.tipe))) return true;
+    const origin = norm(d.divisi);
+    return !!origin && origin !== targetDivisi(d);
+  }).length;
+}
+// Jam pengurangan per baris: divisi asal berkurang sebesar jam perbantuan.
+function penguranganJam(d: any): number {
+  if (/pengurang/i.test(String(d.tipe))) {
+    return Number(d.jamPengurangan ?? d.totalJam ?? 0);
+  }
+  const origin = norm(d.divisi);
+  if (origin && origin !== targetDivisi(d)) {
+    return Number(d.jamPerbantuan ?? d.totalJam ?? 0);
+  }
+  return 0;
+}
 
 function lihatDetail(m: any) {
   detailTitle.value = `${m.judul || 'Instruksi'} — ${String(m.tanggal || '').slice(0, 10)}`;
@@ -313,7 +332,7 @@ function hapusInstruksi(m: any) {
       const affected = [
         ...new Set(
           masterDetails(m.id)
-            .map((d) => targetDivisi(d))
+            .flatMap((d) => affectedDivisi(d))
             .filter(Boolean),
         ),
       ];
@@ -428,6 +447,37 @@ function divisionsOf(divisi: unknown): string[] {
 function targetDivisi(d: any): string {
   return norm(d.divisiTujuan) || norm(d.divisi);
 }
+// Divisi asal karyawan (yang dipinjamkan) — akan dikurangi jam kerjanya.
+function originDivisi(d: any): string {
+  return norm(d.divisi);
+}
+// Divisi yang terdampak oleh satu detail instruksi: tujuan (ditambah) + asal (dikurangi).
+function affectedDivisi(d: any): string[] {
+  const origin = originDivisi(d);
+  const target = targetDivisi(d);
+  const out: string[] = [];
+  if (target) out.push(target);
+  // Divisi asal hanya dikurangi bila berbeda dari divisi tujuan.
+  if (origin && origin !== target) out.push(origin);
+  return out;
+}
+
+const emptyAgg = (): Agg => ({
+  perbantuan: 0,
+  names: [],
+  jamPerbantuan: 0,
+  pengurangan: 0,
+  jamPengurangan: 0,
+});
+
+function ensureAgg(map: Map<string, Agg>, div: string): Agg {
+  let agg = map.get(div);
+  if (!agg) {
+    agg = emptyAgg();
+    map.set(div, agg);
+  }
+  return agg;
+}
 
 function mergeAgg(list: Agg[]): Agg {
   return list.reduce<Agg>(
@@ -438,39 +488,45 @@ function mergeAgg(list: Agg[]): Agg {
       pengurangan: acc.pengurangan + a.pengurangan,
       jamPengurangan: acc.jamPengurangan + a.jamPengurangan,
     }),
-    {
-      perbantuan: 0,
-      names: [],
-      jamPerbantuan: 0,
-      pengurangan: 0,
-      jamPengurangan: 0,
-    },
+    emptyAgg(),
   );
 }
 
+/**
+ * Kelompokkan detail instruksi per divisi.
+ * Aturan:
+ *  - Perbantuan: divisi TUJUAN bertambah orang & jam perbantuan;
+ *    divisi ASAL (divisi karyawan) berkurang orang & jam (pengurangan).
+ *  - Pengurangan (data lama): divisi tujuan/asal berkurang sesuai tipe.
+ */
 function buildAgg(list: any[]): Map<string, Agg> {
   const map = new Map<string, Agg>();
   for (const d of list) {
-    const t = targetDivisi(d);
-    if (!t) continue;
-    const agg =
-      map.get(t) ??
-      ({
-        perbantuan: 0,
-        names: [],
-        jamPerbantuan: 0,
-        pengurangan: 0,
-        jamPengurangan: 0,
-      } as Agg);
+    const origin = originDivisi(d);
+    const target = targetDivisi(d);
+    const jam = Number(d.jamPerbantuan ?? d.totalJam ?? 0);
     if (/pengurang/i.test(String(d.tipe))) {
+      const key = target || origin;
+      if (!key) continue;
+      const agg = ensureAgg(map, key);
       agg.pengurangan += 1;
       agg.jamPengurangan += Number(d.jamPengurangan ?? d.totalJam ?? 0);
-    } else {
-      agg.perbantuan += 1;
-      agg.jamPerbantuan += Number(d.jamPerbantuan ?? d.totalJam ?? 0);
-      if (String(d.nama ?? '').trim()) agg.names.push(String(d.nama).trim());
+      continue;
     }
-    map.set(t, agg);
+    // Perbantuan → tambah ke divisi tujuan.
+    if (target) {
+      const agg = ensureAgg(map, target);
+      agg.perbantuan += 1;
+      agg.jamPerbantuan += jam;
+      const nama = String(d.nama ?? '').trim();
+      if (nama) agg.names.push(nama);
+    }
+    // Perbantuan → kurangi divisi asal (bila berbeda dari tujuan).
+    if (origin && origin !== target) {
+      const agg = ensureAgg(map, origin);
+      agg.pengurangan += 1;
+      agg.jamPengurangan += jam;
+    }
   }
   return map;
 }
@@ -669,7 +725,7 @@ async function sinkronSemuaDivisi() {
               <td>{{ m.keterangan || '-' }}</td>
               <td>{{ m.createdBy || '-' }}</td>
               <td>{{ countTipe(m.id, 'Perbantuan') }} org</td>
-              <td>{{ countTipe(m.id, 'Pengurangan') }} org</td>
+              <td>{{ countPengurangan(m.id) }} org</td>
               <td>
                 <button class="il-btn il-btn-ghost" @click="lihatDetail(m)">
                   Detail
@@ -707,10 +763,13 @@ async function sinkronSemuaDivisi() {
     >
       <div class="il-form">
         <div class="il-note">
-          Tipe instruksi hanya <b>Perbantuan</b>, yaitu menambah orang/jam ke
-          divisi tujuan. Shift &amp; jam shift per baris <b>TERKUNCI</b> 🔒 dari
-          Jadwal Shift. Saat disimpan, nilai perbantuan otomatis disinkronkan ke
-          Laporan Kerja untuk <b>semua divisi</b> pada tanggal ini.
+          Tipe instruksi hanya <b>Perbantuan</b>: karyawan dari <b>divisi asal</b>
+          dipinjamkan ke <b>divisi tujuan</b>. Divisi tujuan bertambah orang &amp;
+          jam perbantuan, sedangkan divisi asal otomatis dikurangi
+          (<b>pengurangan</b>) jam kerjanya di Laporan Kerja. Shift &amp; jam shift
+          per baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat disimpan, perubahan
+          otomatis disinkronkan ke Laporan Kerja untuk <b>semua divisi</b> pada
+          tanggal ini.
         </div>
 
         <div class="il-grid4">
@@ -871,7 +930,7 @@ async function sinkronSemuaDivisi() {
             <td>{{ d.jamKerja }}</td>
             <td>{{ d.tipe || '-' }}</td>
             <td>{{ d.jamPerbantuan }}</td>
-            <td>{{ d.jamPengurangan }}</td>
+            <td>{{ penguranganJam(d) }}</td>
             <td>{{ d.totalJam }}</td>
           </tr>
           <tr v-if="!detailRows.length">
