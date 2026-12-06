@@ -303,11 +303,10 @@ function countPengurangan(id: unknown): number {
     return !!origin && origin !== targetDivisi(d);
   }).length;
 }
-// Aturan pengurangan jam divisi asal:
-// - Perbantuan >= 8 jam → kurangi 8 jam (satu shift penuh).
-// - Perbantuan < 8 jam  → orang tetap dikurangi 1, tetapi total jam tidak dikurangi (0).
+// Jam pengurangan divisi asal selalu mengikuti (sinkron dengan) jam perbantuan.
+// Jadi bila perbantuan 4 jam, jam pengurangan divisi asal juga 4 jam.
 function jamPenguranganAsal(jam: number): number {
-  return jam >= 8 ? 8 : 0;
+  return jam;
 }
 // Jam pengurangan per baris: divisi asal berkurang sesuai aturan jam di atas.
 function penguranganJam(d: any): number {
@@ -403,7 +402,8 @@ async function simpan() {
         shift: i.shift,
         jamKerja: String(i.jamKerja),
         jamPerbantuan: i.tipe === 'Perbantuan' ? String(i.jam) : '0',
-        jamPengurangan: i.tipe === 'Pengurangan' ? String(i.jam) : '0',
+        // Jam pengurangan disimpan sinkron dengan jam perbantuan (divisi asal).
+        jamPengurangan: String(i.jam),
         totalJam: String(i.jam),
         createdAt: dayjs().format('YYYY-MM-DDTHH:mm:ss'),
       })),
@@ -772,12 +772,11 @@ async function sinkronSemuaDivisi() {
         <div class="il-note">
           Tipe instruksi hanya <b>Perbantuan</b>: karyawan dari <b>divisi asal</b>
           dipinjamkan ke <b>divisi tujuan</b>. Divisi tujuan bertambah orang &amp;
-          jam perbantuan. Divisi asal otomatis dikurangi <b>1 orang</b>; jam
-          kerjanya dikurangi <b>8 jam</b> bila perbantuan ≥ 8 jam, dan
-          <b>tidak dikurangi</b> bila di bawah 8 jam. Shift &amp; jam shift per
-          baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat disimpan, perubahan
-          otomatis disinkronkan ke Laporan Kerja untuk <b>semua divisi</b> pada
-          tanggal ini.
+          jam perbantuan. Divisi asal otomatis dikurangi <b>1 orang</b>, dan
+          <b>jam pengurangan mengikuti jam perbantuan</b> (tersinkron). Shift
+          &amp; jam shift per baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat
+          disimpan, perubahan otomatis disinkronkan ke Laporan Kerja untuk
+          <b>semua divisi</b> pada tanggal ini.
         </div>
 
         <div class="il-grid4">

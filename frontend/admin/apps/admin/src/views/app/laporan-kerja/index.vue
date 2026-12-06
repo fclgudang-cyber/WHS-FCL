@@ -270,17 +270,27 @@ const soreReload = ref(false);
 
 // ── Tarik perbantuan & pengurangan dari Instruksi Perbantu ─────────────────────
 const syncingPerbantuan = ref(false);
-async function syncPerbantuanDariInstruksi() {
-  if (!form.tanggal) { message.warning('Pilih tanggal laporan dulu'); return; }
+// Token agar hasil tarikan lama tidak menimpa tarikan terbaru.
+let perbantuanReq = 0;
+// `silent` = tarik otomatis (tanpa notifikasi/peringatan) saat tanggal/divisi dipilih.
+async function syncPerbantuanDariInstruksi(silent = false) {
+  if (!form.tanggal) {
+    if (!silent) message.warning('Pilih tanggal laporan dulu');
+    return;
+  }
   const tgl = dayjs(form.tanggal);
   if (!tgl.isValid()) return;
   const rowDivs = String(form.divisi ?? '')
     .split(/[,/]+/)
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
-  if (!rowDivs.length) { message.warning('Pilih divisi laporan dulu'); return; }
+  if (!rowDivs.length) {
+    if (!silent) message.warning('Pilih divisi laporan dulu');
+    return;
+  }
 
   const date = tgl.format('YYYY-MM-DD');
+  const reqId = ++perbantuanReq;
   syncingPerbantuan.value = true;
   try {
     const masters = await fclQuery<any>('instruksiperbantu', {
@@ -292,6 +302,8 @@ async function syncPerbantuanDariInstruksi() {
     const details = ids.size
       ? await fclQuery<any>('instruksiperbantudetail', { select: '*', limit: 5000 })
       : [];
+    // Abaikan hasil tarikan lama bila sudah ada tarikan terbaru.
+    if (reqId !== perbantuanReq) return;
     const norm = (v: unknown) => String(v ?? '').trim().toUpperCase();
     const targetOf = (d: any) => norm(d.divisiTujuan) || norm(d.divisi);
     const originOf = (d: any) => norm(d.divisi);
@@ -313,21 +325,24 @@ async function syncPerbantuanDariInstruksi() {
     form.perbantuanNames = names.join(', ');
     form.jamPerbantuan = perbantuan.reduce((s, d) => s + Number(d.jamPerbantuan ?? d.totalJam ?? 0), 0);
     form.pengurangan = pengurangan.length;
-    // Pengurangan jam divisi asal: hanya bila perbantuan >= 8 jam (satu shift penuh).
+    // Pengurangan jam divisi asal mengikuti (sinkron dengan) jam perbantuan.
     form.jamPengurangan = pengurangan.reduce((s, d) => {
       if (/pengurang/i.test(String(d.tipe))) return s + Number(d.jamPengurangan ?? d.totalJam ?? 0);
-      const jam = Number(d.jamPerbantuan ?? d.totalJam ?? 0);
-      return s + (jam >= 8 ? 8 : 0);
+      return s + Number(d.jamPerbantuan ?? d.totalJam ?? 0);
     }, 0);
 
-    notification.success({
-      message: 'Tarik Instruksi Perbantu',
-      description: `${perbantuan.length} orang perbantuan (${form.jamPerbantuan} jam) · ${pengurangan.length} orang pengurangan (${form.jamPengurangan} jam)`,
-    });
+    if (!silent) {
+      notification.success({
+        message: 'Tarik Instruksi Perbantu',
+        description: `${perbantuan.length} orang perbantuan (${form.jamPerbantuan} jam) · ${pengurangan.length} orang pengurangan (${form.jamPengurangan} jam)`,
+      });
+    }
   } catch (err: any) {
-    notification.error({ message: 'Instruksi Perbantu', description: err?.message || 'Gagal memuat instruksi' });
+    if (!silent) {
+      notification.error({ message: 'Instruksi Perbantu', description: err?.message || 'Gagal memuat instruksi' });
+    }
   } finally {
-    syncingPerbantuan.value = false;
+    if (reqId === perbantuanReq) syncingPerbantuan.value = false;
   }
 }
 
@@ -370,14 +385,18 @@ function resetForm(row?: LaporanRow | null) {
   soreReload.value = row ? String((row as any).soreReload ?? 'Tidak') === 'Ya' : false;
 }
 
-// Tanggal atau Shift yang diganti → ambil data otomatis dari Jadwal Shift.
+// Tanggal, Shift, atau Divisi diganti → ambil otomatis dari Jadwal Shift
+// sekaligus tarik perbantuan & pengurangan dari Instruksi Perbantu.
 watch(
   () => [form.tanggal, form.shift, form.divisi],
   (baru, lama) => {
     if (syncingShift.value || !formOpen.value) return;
     if (!baru[0]) return;
     if (String(baru[0]) === String(lama?.[0]) && String(baru[1]) === String(lama?.[1]) && String(baru[2]) === String(lama?.[2])) return;
+    const tanggalBerubah = String(baru[0] ?? '') !== String(lama?.[0] ?? '');
+    const divisiBerubah = String(baru[2] ?? '') !== String(lama?.[2] ?? '');
     void syncFromJadwalShift();
+    if (tanggalBerubah || divisiBerubah) void syncPerbantuanDariInstruksi(true);
   },
 );
 
@@ -393,6 +412,8 @@ function openEdit(r: LaporanRow) {
   resetForm(r);
   detailOpen.value = false;
   formOpen.value = true;
+  // Otomatis tarik perbantuan & pengurangan sesuai tanggal + divisi laporan.
+  void syncPerbantuanDariInstruksi(true);
 }
 
 async function saveForm() {
@@ -593,10 +614,10 @@ function exportExcel() {
           <button type="button" class="lk-btn lk-btn-ghost" :disabled="syncingShift" @click="syncFromJadwalShift">
             <LucideRefreshCw :size="13" /> {{ syncingShift ? 'Sinkron...' : 'Sync dari Jadwal Shift' }}
           </button>
-          <button type="button" class="lk-btn lk-btn-ghost" :disabled="syncingPerbantuan" @click="syncPerbantuanDariInstruksi">
-            <LucideRefreshCw :size="13" /> {{ syncingPerbantuan ? 'Menarik...' : 'Tarik Perbantuan & Pengurangan' }}
+          <button type="button" class="lk-btn lk-btn-ghost" :disabled="syncingPerbantuan" @click="syncPerbantuanDariInstruksi()">
+            <LucideRefreshCw :size="13" /> {{ syncingPerbantuan ? 'Menarik...' : 'Tarik Ulang Perbantuan & Pengurangan' }}
           </button>
-          <span>PIC memakai nama akun login; shift, jumlah peran &amp; lembur diambil dari roster. Perbantuan &amp; pengurangan ditarik dari Instruksi Perbantu sesuai tanggal &amp; divisi.</span>
+          <span>PIC memakai nama akun login; shift, jumlah peran &amp; lembur diambil dari roster. Perbantuan &amp; pengurangan otomatis ditarik dari Instruksi Perbantu sesuai tanggal &amp; divisi.</span>
         </div>
         <div class="lk-grid2">
           <label class="lk-f"><span>TANGGAL LAPORAN</span>
