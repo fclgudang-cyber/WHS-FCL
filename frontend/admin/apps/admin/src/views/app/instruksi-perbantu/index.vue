@@ -303,14 +303,20 @@ function countPengurangan(id: unknown): number {
     return !!origin && origin !== targetDivisi(d);
   }).length;
 }
-// Jam pengurangan per baris: divisi asal berkurang sebesar jam perbantuan.
+// Aturan pengurangan jam divisi asal:
+// - Perbantuan >= 8 jam → kurangi 8 jam (satu shift penuh).
+// - Perbantuan < 8 jam  → orang tetap dikurangi 1, tetapi total jam tidak dikurangi (0).
+function jamPenguranganAsal(jam: number): number {
+  return jam >= 8 ? 8 : 0;
+}
+// Jam pengurangan per baris: divisi asal berkurang sesuai aturan jam di atas.
 function penguranganJam(d: any): number {
   if (/pengurang/i.test(String(d.tipe))) {
     return Number(d.jamPengurangan ?? d.totalJam ?? 0);
   }
   const origin = norm(d.divisi);
   if (origin && origin !== targetDivisi(d)) {
-    return Number(d.jamPerbantuan ?? d.totalJam ?? 0);
+    return jamPenguranganAsal(Number(d.jamPerbantuan ?? d.totalJam ?? 0));
   }
   return 0;
 }
@@ -522,10 +528,11 @@ function buildAgg(list: any[]): Map<string, Agg> {
       if (nama) agg.names.push(nama);
     }
     // Perbantuan → kurangi divisi asal (bila berbeda dari tujuan).
+    // Orang asal selalu dikurangi 1; jam hanya dikurangi bila perbantuan >= 8 jam.
     if (origin && origin !== target) {
       const agg = ensureAgg(map, origin);
       agg.pengurangan += 1;
-      agg.jamPengurangan += jam;
+      agg.jamPengurangan += jamPenguranganAsal(jam);
     }
   }
   return map;
@@ -765,9 +772,10 @@ async function sinkronSemuaDivisi() {
         <div class="il-note">
           Tipe instruksi hanya <b>Perbantuan</b>: karyawan dari <b>divisi asal</b>
           dipinjamkan ke <b>divisi tujuan</b>. Divisi tujuan bertambah orang &amp;
-          jam perbantuan, sedangkan divisi asal otomatis dikurangi
-          (<b>pengurangan</b>) jam kerjanya di Laporan Kerja. Shift &amp; jam shift
-          per baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat disimpan, perubahan
+          jam perbantuan. Divisi asal otomatis dikurangi <b>1 orang</b>; jam
+          kerjanya dikurangi <b>8 jam</b> bila perbantuan ≥ 8 jam, dan
+          <b>tidak dikurangi</b> bila di bawah 8 jam. Shift &amp; jam shift per
+          baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat disimpan, perubahan
           otomatis disinkronkan ke Laporan Kerja untuk <b>semua divisi</b> pada
           tanggal ini.
         </div>

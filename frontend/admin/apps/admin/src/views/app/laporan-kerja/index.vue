@@ -313,7 +313,12 @@ async function syncPerbantuanDariInstruksi() {
     form.perbantuanNames = names.join(', ');
     form.jamPerbantuan = perbantuan.reduce((s, d) => s + Number(d.jamPerbantuan ?? d.totalJam ?? 0), 0);
     form.pengurangan = pengurangan.length;
-    form.jamPengurangan = pengurangan.reduce((s, d) => s + Number(d.jamPengurangan ?? d.totalJam ?? 0), 0);
+    // Pengurangan jam divisi asal: hanya bila perbantuan >= 8 jam (satu shift penuh).
+    form.jamPengurangan = pengurangan.reduce((s, d) => {
+      if (/pengurang/i.test(String(d.tipe))) return s + Number(d.jamPengurangan ?? d.totalJam ?? 0);
+      const jam = Number(d.jamPerbantuan ?? d.totalJam ?? 0);
+      return s + (jam >= 8 ? 8 : 0);
+    }, 0);
 
     notification.success({
       message: 'Tarik Instruksi Perbantu',
