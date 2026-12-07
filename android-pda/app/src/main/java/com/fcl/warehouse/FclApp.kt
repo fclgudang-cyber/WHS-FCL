@@ -9,7 +9,7 @@ import com.fcl.warehouse.data.SessionStore
 class AppContainer(context: Context) {
     val context: Context = context.applicationContext
     val store = SessionStore(context)
-    val api = ApiClient(store)
+    val api = ApiClient(store, context)
     val repo = Repo(api)
 }
 

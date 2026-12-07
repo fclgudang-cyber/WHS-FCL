@@ -1,6 +1,8 @@
 package com.fcl.warehouse.data
 
+import android.content.Context
 import android.util.Base64
+import com.fcl.warehouse.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -13,10 +15,18 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.security.KeyStore
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 
 class ApiException(val code: Int, override val message: String) : Exception(message)
 
@@ -28,9 +38,18 @@ data class UserSession(val username: String, val realname: String)
  * Klien REST untuk backend FCL (admin-service).
  * Kontrak sama dengan web: /admin/v1/... untuk auth, /api/tables/{t} untuk data.
  */
-class ApiClient(private val store: SessionStore) {
+class ApiClient(private val store: SessionStore, context: Context) {
+
+    // Android 5/6 tidak punya root CA Let's Encrypt (ISRG X1/X2) di trust store
+    // bawaan, dan network_security_config hanya dipakai mulai API 24. Karena itu
+    // root CA disertakan manual ke TrustManager OkHttp (berlaku di API 21+).
+    private val trustManager = buildTrustManager(context)
+    private val sslContext = SSLContext.getInstance("TLS").apply {
+        init(null, arrayOf(trustManager), null)
+    }
 
     private val client = OkHttpClient.Builder()
+        .sslSocketFactory(sslContext.socketFactory, trustManager)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
@@ -273,4 +292,60 @@ class ApiClient(private val store: SessionStore) {
             return Base64.encodeToString(cipher.doFinal(plain.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
         }
     }
+}
+
+private fun buildTrustManager(context: Context): X509TrustManager {
+    // Trust anchor bawaan sistem (untuk CA lain).
+    val systemFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+    systemFactory.init(null as KeyStore?)
+    val system = systemFactory.trustManagers.filterIsInstance<X509TrustManager>()
+
+    // Trust anchor tambahan: root CA Let's Encrypt yang dibundel.
+    val keyStore = KeyStore.getInstance(KeyStore.getDefaultType())
+    keyStore.load(null, null)
+    val certFactory = CertificateFactory.getInstance("X.509")
+    for (resId in intArrayOf(R.raw.isrg_root_x1, R.raw.isrg_root_x2)) {
+        context.resources.openRawResource(resId).use { input ->
+            certFactory.generateCertificates(input).forEach { cert ->
+                keyStore.setCertificateEntry(UUID.randomUUID().toString(), cert)
+            }
+        }
+    }
+    val extraFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+    extraFactory.init(keyStore)
+    val extra = extraFactory.trustManagers.filterIsInstance<X509TrustManager>()
+    return CompositeTrustManager(system + extra)
+}
+
+private class CompositeTrustManager(private val delegates: List<X509TrustManager>) : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+        var lastError: CertificateException? = null
+        for (manager in delegates) {
+            try {
+                manager.checkClientTrusted(chain, authType)
+                return
+            } catch (e: CertificateException) {
+                lastError = e
+            }
+        }
+        throw lastError ?: CertificateException("Tidak ada trust anchor yang cocok")
+    }
+
+    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+        var lastError: CertificateException? = null
+        for (manager in delegates) {
+            try {
+                manager.checkServerTrusted(chain, authType)
+                return
+            } catch (e: CertificateException) {
+                lastError = e
+            }
+        }
+        throw lastError ?: CertificateException("Tidak ada trust anchor yang cocok")
+    }
+
+    override fun getAcceptedIssuers(): Array<X509Certificate> =
+        delegates.flatMap { it.acceptedIssuers.toList() }
+            .distinctBy { it.subjectX500Principal }
+            .toTypedArray()
 }
