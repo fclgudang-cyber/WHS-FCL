@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 5.x/6.x tidak memiliki root CA Let's Encrypt (ISRG Root X1/X2) di
+  trust store bawaan. Sertifikat root disertakan sebagai trust anchor tambahan
+  supaya HTTPS ke it.fcl-whs.web.id tervalidasi tanpa "Trust anchor not found".
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
