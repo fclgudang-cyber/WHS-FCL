@@ -364,6 +364,7 @@ fun ScanField(
     buttonText: String = "Scan",
     enabled: Boolean = true,
     autoFocus: Boolean = true,
+    refocusKey: Any? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -374,6 +375,15 @@ fun ScanField(
             runCatching { focusRequester.requestFocus() }
             keyboard?.hide()
         }
+    }
+
+    // Setelah satu scan selesai, kembalikan fokus ke kolom agar kode berikutnya
+    // bisa langsung di-scan tanpa mengetuk kolom lagi.
+    LaunchedEffect(refocusKey) {
+        if (refocusKey == null) return@LaunchedEffect
+        delay(80)
+        runCatching { focusRequester.requestFocus() }
+        keyboard?.hide()
     }
 
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

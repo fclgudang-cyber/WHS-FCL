@@ -246,6 +246,7 @@ private fun ScanView(vm: AssetSoViewModel, onConfirm: (ConfirmRequest) -> Unit) 
                     onSubmit = { vm.recordScan(it) },
                     placeholder = "Scan kode asset (langsung terscan)",
                     enabled = !vm.busy,
+                    refocusKey = vm.recentScans.size,
                 )
             }
         } else {
