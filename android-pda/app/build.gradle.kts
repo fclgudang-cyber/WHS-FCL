@@ -22,7 +22,8 @@ android {
 
     defaultConfig {
         applicationId = "com.fcl.warehouse"
-        minSdk = 24
+        // Android 5.0 (LOLLIPOP, API 21) ke atas — Jetpack Compose mendukung minSdk 21.
+        minSdk = 21
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
