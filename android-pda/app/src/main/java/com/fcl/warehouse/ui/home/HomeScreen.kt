@@ -90,7 +90,7 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
                     Text("Selamat datang,", color = PdaColors.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         vm.myProfile.nama,
-                        fontSize = 20.sp,
+                        fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = PdaColors.text,
                         maxLines = 1,
@@ -109,39 +109,53 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
             item { LinkProfileCard(onClick = { showPicker = true }) }
         }
 
-        item { SectionHead("Menu Cepat") }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MenuCard(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Menu Cepat", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = PdaColors.text)
+                Spacer(Modifier.weight(1f))
+                Text("4 menu", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PdaColors.muted)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MenuTile(
                     title = "Asset SO",
                     subtitle = "Scan aset per divisi",
                     icon = Icons.Filled.QrCodeScanner,
-                    iconBg = Brush.linearGradient(listOf(Color(0xFF0B1F3A), Color(0xFF1E3A8A))),
+                    iconBg = Color(0xFF0B1F3A),
                     iconTint = Color(0xFFBFDBFE),
+                    modifier = Modifier.weight(1f),
                     onClick = { onNavigate(PdaScreen.Asset) },
                 )
-                MenuCard(
+                MenuTile(
                     title = "Cek Stock",
                     subtitle = "Lokasi / SKU / barcode",
                     icon = Icons.Filled.Inventory2,
-                    iconBg = Brush.linearGradient(listOf(Color(0xFF1D4ED8), Color(0xFF3B82F6))),
+                    iconBg = Color(0xFF2563EB),
                     iconTint = Color.White,
+                    modifier = Modifier.weight(1f),
                     onClick = { onNavigate(PdaScreen.Stock) },
                 )
-                MenuCard(
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MenuTile(
                     title = "Stock Opname",
                     subtitle = "Hitung fisik barang",
                     icon = Icons.Filled.ListAlt,
-                    iconBg = Brush.linearGradient(listOf(PdaColors.primarySoft, PdaColors.primarySoft)),
+                    iconBg = PdaColors.primarySoft,
                     iconTint = PdaColors.primary,
+                    modifier = Modifier.weight(1f),
                     onClick = { onNavigate(PdaScreen.Opname) },
                 )
-                MenuCard(
+                MenuTile(
                     title = "Petty Cash",
                     subtitle = "Periode, transaksi & bukti transfer",
                     icon = Icons.Filled.AccountBalanceWallet,
-                    iconBg = Brush.linearGradient(listOf(Color(0xFF065F46), Color(0xFF10B981))),
+                    iconBg = Color(0xFF059669),
                     iconTint = Color.White,
+                    modifier = Modifier.weight(1f),
                     onClick = { onNavigate(PdaScreen.Petty) },
                 )
             }
@@ -157,29 +171,32 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
 
 @Composable
 private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
+    val statusWarn = profile.status in listOf(
+        "Tidak Dijadwalkan", "Terlambat", "Cuti", "Sakit", "Izin", "Libur",
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(
                 Brush.linearGradient(
                     listOf(Color(0xFF0B1F3A), Color(0xFF12365F), Color(0xFF1E3A8A)),
                 ),
             )
-            .padding(16.dp),
+            .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(Color(0x29FFFFFF))
-                    .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(14.dp)),
+                    .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(15.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(initials(profile.nama), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                Text(initials(profile.nama), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     "PROFIL SAYA",
@@ -191,94 +208,76 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
                 Text(
                     profile.nama,
                     color = Color.White,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "${profile.jabatan} · ${profile.divisi}",
-                    color = Color(0xB8FFFFFF),
-                    fontSize = 10.sp,
+                    color = Color(0xC4FFFFFF),
+                    fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(6.dp))
-            Badge(
-                profile.status,
-                when (profile.status) {
-                    "Hadir" -> BadgeTone.Ok
-                    "Terlambat" -> BadgeTone.Warn
-                    "Belum Pulang", "Libur", "Tidak Dijadwalkan", "Cuti", "Sakit", "Izin" -> BadgeTone.Info
-                    else -> BadgeTone.Danger
-                },
-                onDark = true,
-            )
         }
 
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0x1FFFFFFF))
+                    .background(Color(0x24FFFFFF))
                     .border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                    .padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Schedule, null, tint = Color.White, modifier = Modifier.size(12.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(profile.shiftLabel, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Schedule, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(profile.shiftLabel, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-            if (profile.jamShift.isNotBlank()) {
-                Spacer(Modifier.width(7.dp))
-                Text(profile.jamShift, color = Color(0xD1FFFFFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.weight(1f))
-            Row(
+            Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .border(1.dp, Color(0x4DFFFFFF), RoundedCornerShape(999.dp))
-                    .clickable { onRelink() }
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .background(if (statusWarn) Color(0xFFFDE68A) else Color(0x24FFFFFF))
+                    .border(
+                        1.dp,
+                        if (statusWarn) Color(0xFFFCD34D) else Color(0x38FFFFFF),
+                        RoundedCornerShape(999.dp),
+                    )
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
-                Icon(Icons.Filled.Person, null, tint = Color(0xFFBFDBFE), modifier = Modifier.size(11.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Ganti profil", color = Color(0xFFBFDBFE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    profile.status,
+                    color = if (statusWarn) Color(0xFF92400E) else Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color(0x26FFFFFF)),
-        )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x26FFFFFF)))
+        Spacer(Modifier.height(14.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TimeBlock(
-                label = "JAM MASUK",
-                icon = Icons.Filled.Login,
-                value = profile.jamMasuk,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                Modifier
-                    .width(1.dp)
-                    .height(34.dp)
-                    .background(Color(0x29FFFFFF)),
-            )
-            TimeBlock(
-                label = "JAM PULANG",
-                icon = Icons.Filled.Logout,
-                value = profile.jamPulang,
-                modifier = Modifier.weight(1f),
-                alignEnd = true,
-            )
+            TimeBlock(label = "JAM MASUK", value = profile.jamMasuk, modifier = Modifier.weight(1f))
+            Box(Modifier.width(1.dp).height(44.dp).background(Color(0x29FFFFFF)))
+            TimeBlock(label = "JAM PULANG", value = profile.jamPulang, modifier = Modifier.weight(1f), alignEnd = true)
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(12.dp))
+                .clickable { onRelink() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Ganti profil", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -286,25 +285,17 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
 @Composable
 private fun TimeBlock(
     label: String,
-    icon: ImageVector,
     value: String,
     modifier: Modifier = Modifier,
     alignEnd: Boolean = false,
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = Color(0xD9BFDBFE), modifier = Modifier.size(12.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(label, color = Color(0xD9BFDBFE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(1.dp))
+    Column(modifier = modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
+        Text(label, color = Color(0xD9BFDBFE), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
         Text(
-            value.ifBlank { "-" },
-            color = if (value.isBlank()) Color(0x80FFFFFF) else Color.White,
-            fontSize = 23.sp,
+            value.ifBlank { "—" },
+            color = if (value.isBlank()) Color(0x9CB4D8) else Color.White,
+            fontSize = 28.sp,
             fontWeight = FontWeight.ExtraBold,
         )
     }
@@ -451,38 +442,41 @@ private fun KaryawanPickerDialog(
 }
 
 @Composable
-private fun MenuCard(
+private fun MenuTile(
     title: String,
     subtitle: String,
     icon: ImageVector,
-    iconBg: Brush,
+    iconBg: Color,
     iconTint: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
             .background(Color.White)
-            .border(1.dp, PdaColors.border, RoundedCornerShape(16.dp))
+            .border(1.dp, PdaColors.border, RoundedCornerShape(18.dp))
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(14.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(iconBg),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, null, tint = iconTint, modifier = Modifier.size(21.dp))
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(23.dp))
         }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PdaColors.text)
-            Text(subtitle, fontSize = 10.sp, color = PdaColors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = PdaColors.text, maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        Text(
+            subtitle,
+            fontSize = 11.sp,
+            color = PdaColors.muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

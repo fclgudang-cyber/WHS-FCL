@@ -343,7 +343,7 @@ private fun TopBar(screen: PdaScreen, onBack: () -> Unit, onSettings: () -> Unit
                     Text("PDA", color = Color(0xFF93C5FD), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Text(
-                    if (screen == PdaScreen.Home) "${store.operatorName} · $day" else screen.label,
+                    if (screen == PdaScreen.Home) "${store.operatorName} · $day · $clock" else screen.label,
                     color = Color(0xADFFFFFF),
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -351,26 +351,15 @@ private fun TopBar(screen: PdaScreen, onBack: () -> Unit, onSettings: () -> Unit
                 )
             }
 
-            if (screen == PdaScreen.Home) {
-                Text(
-                    clock,
-                    color = Color(0xD9FFFFFF),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.width(8.dp))
-            }
-
             Box(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x1AFFFFFF))
-                    .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(10.dp))
+                    .background(Color.White)
                     .clickable { onSettings() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Settings, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                Icon(Icons.Filled.Settings, null, tint = PdaColors.navy, modifier = Modifier.size(18.dp))
             }
         }
     }
