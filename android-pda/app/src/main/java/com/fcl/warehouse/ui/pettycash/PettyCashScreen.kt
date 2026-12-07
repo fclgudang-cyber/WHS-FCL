@@ -28,6 +28,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -57,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -103,6 +106,7 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     var buktiTarget by remember { mutableStateOf<PcTrx?>(null) }
     var uploadTarget by remember { mutableStateOf<PcTrx?>(null) }
+    var trxActions by remember { mutableStateOf<PcTrx?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         val target = uploadTarget
@@ -116,6 +120,47 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
     }
 
     confirm?.let { ConfirmDialog(it) { confirm = null } }
+
+    trxActions?.let { t ->
+        AlertDialog(
+            onDismissRequest = { trxActions = null },
+            containerColor = Color.White,
+            title = { Text(t.keterangan.ifBlank { t.kategori.ifBlank { "Transaksi" } }, fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { trxActions = null; editingTrx = t; showTrxDialog = true }) {
+                        Text("Edit transaksi", fontSize = 12.sp, color = PdaColors.primary)
+                    }
+                    if (!t.isLunas()) {
+                        TextButton(onClick = {
+                            trxActions = null
+                            confirm = ConfirmRequest(
+                                title = "Tandai lunas?",
+                                message = "Transaksi ini akan ditandai Lunas.",
+                                confirmText = "Lunas",
+                                onConfirm = { vm.markLunas(t) },
+                            )
+                        }) { Text("Tandai Lunas", fontSize = 12.sp, color = PdaColors.ok) }
+                    }
+                    TextButton(onClick = {
+                        trxActions = null
+                        if (t.buktiUrl.isBlank()) pickBukti(t) else buktiTarget = t
+                    }) { Text("Bukti transfer", fontSize = 12.sp, color = PdaColors.warn) }
+                    TextButton(onClick = {
+                        trxActions = null
+                        confirm = ConfirmRequest(
+                            title = "Hapus transaksi?",
+                            message = "Transaksi ini akan dihapus.",
+                            confirmText = "Hapus",
+                            danger = true,
+                            onConfirm = { vm.deleteTrx(t) },
+                        )
+                    }) { Text("Hapus transaksi", fontSize = 12.sp, color = PdaColors.danger) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { trxActions = null }) { Text("Tutup", fontSize = 12.sp) } },
+        )
+    }
 
     if (showPeriodDialog) {
         PeriodDialog(
@@ -172,18 +217,7 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
             )
         }
 
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatTile("Saldo Awal", fmtRp(vm.saldoAwal), Modifier.weight(1f))
-                    StatTile("Pemasukan", fmtRp(vm.totalMasuk), Modifier.weight(1f), PdaColors.ok)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatTile("Pengeluaran", fmtRp(vm.totalKeluar), Modifier.weight(1f), PdaColors.danger)
-                    StatTile("Sisa Saldo", fmtRp(vm.sisaSaldo), Modifier.weight(1f), PdaColors.primary)
-                }
-            }
-        }
+        item { BalanceCard(vm) }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -349,6 +383,7 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
                 TrxCard(
                     running = row,
                     busy = vm.busy,
+                    onOpen = { trxActions = row.trx },
                     onEdit = {
                         editingTrx = row.trx
                         showTrxDialog = true
@@ -468,9 +503,44 @@ private fun PeriodCard(
 
 // ── Kartu transaksi ─────────────────────────────────────────────────────────
 @Composable
+private fun BalanceCard(vm: PettyCashViewModel) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF0B1F3A), Color(0xFF12365F), Color(0xFF1E3A8A))),
+            )
+            .padding(18.dp),
+    ) {
+        Text("SISA SALDO", color = Color(0xB9FFFFFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Text(fmtRp(vm.sisaSaldo), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x26FFFFFF)))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BalanceMini("SALDO AWAL", fmtRp(vm.saldoAwal), Color.White, Modifier.weight(1f))
+            BalanceMini("PEMASUKAN", fmtRp(vm.totalMasuk), Color(0xFF86EFAC), Modifier.weight(1f))
+            BalanceMini("KELUAR", fmtRp(vm.totalKeluar), Color(0xFFFCA5A5), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun BalanceMini(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(label, color = Color(0xB9FFFFFF), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        Text(value, color = valueColor, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun TrxCard(
     running: PcRunning,
     busy: Boolean,
+    onOpen: () -> Unit,
     onEdit: () -> Unit,
     onLunas: () -> Unit,
     onBukti: () -> Unit,
@@ -481,58 +551,61 @@ private fun TrxCard(
     val masuk = t.isMasuk()
     val lunas = t.isLunas()
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
-            .border(1.dp, PdaColors.border, RoundedCornerShape(14.dp))
-            .padding(12.dp),
+            .border(1.dp, PdaColors.border, RoundedCornerShape(16.dp))
+            .clickable(enabled = !busy) { onOpen() }
+            .padding(13.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Badge(if (masuk) "Masuk" else "Keluar", if (masuk) BadgeTone.Ok else BadgeTone.Danger)
-            Spacer(Modifier.width(6.dp))
-            Text(shortDate(t.tanggal), fontSize = 10.sp, color = PdaColors.muted, modifier = Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(if (masuk) PdaColors.primarySoft else Color(0xFFFEE2E2)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (masuk) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                null,
+                tint = if (masuk) PdaColors.ok else PdaColors.danger,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (masuk) "Pemasukan" else "Pengeluaran",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = PdaColors.text,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "${t.keterangan.ifBlank { "[KETERANGAN]" }} · ${t.kategori.ifBlank { "[KATEGORI]" }}",
+                fontSize = 11.sp,
+                color = PdaColors.muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
             Text(
                 fmtSignedRp(if (masuk) t.nominal else -t.nominal),
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (masuk) PdaColors.ok else PdaColors.danger,
             )
-        }
-        Spacer(Modifier.height(5.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Badge(t.kategori.ifBlank { "Lainnya" }, BadgeTone.Neutral)
-            Badge(
-                if (lunas) "Lunas" else "Belum Bayar",
-                if (lunas) BadgeTone.Ok else BadgeTone.Warn,
+            Spacer(Modifier.height(3.dp))
+            Text(
+                if (lunas) "Lunas" else "Belum Lunas",
+                fontSize = 10.sp,
+                color = if (lunas) PdaColors.ok else PdaColors.muted,
             )
-            if (t.buktiUrl.isNotBlank()) {
-                Badge("Bukti ✓", BadgeTone.Info)
-            }
-        }
-        if (t.keterangan.isNotBlank()) {
-            Spacer(Modifier.height(5.dp))
-            Text(t.keterangan, fontSize = 12.sp, color = PdaColors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Saldo: ${fmtRp(running.saldo)}",
-            fontSize = 10.sp,
-            color = PdaColors.muted,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(7.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallAction(Icons.Filled.Edit, "Edit", PdaColors.primary, busy) { onEdit() }
-            if (!lunas) {
-                SmallAction(Icons.Filled.CheckCircle, "Lunas", PdaColors.ok, busy) { onLunas() }
-            }
-            SmallAction(Icons.Filled.UploadFile, "Bukti", PdaColors.warn, busy) { onBukti() }
-            if (t.buktiUrl.isNotBlank()) {
-                SmallAction(Icons.Filled.Visibility, "Lihat", PdaColors.slate, busy) { onView() }
-            }
-            SmallAction(Icons.Filled.Delete, "Hapus", PdaColors.danger, busy) { onDelete() }
         }
     }
 }
