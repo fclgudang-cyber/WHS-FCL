@@ -46,5 +46,3 @@ build:android-pda:
     paths:
       - android-pda/app/build/outputs/apk/**/*.apk
     when: always
-  tags:
-    - docker
