@@ -1,5 +1,6 @@
 package com.fcl.warehouse.ui.opname
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,6 +81,8 @@ import com.fcl.warehouse.ui.theme.PdaColors
 @Composable
 fun StockOpnameScreen(vm: StockOpnameViewModel = viewModel()) {
     LaunchedEffect(Unit) { vm.load() }
+
+    BackHandler(enabled = vm.inWork) { vm.backToList() }
 
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     var showCreate by remember { mutableStateOf(false) }

@@ -1,5 +1,6 @@
 package com.fcl.warehouse.ui.asset
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,6 +72,8 @@ import com.fcl.warehouse.ui.theme.PdaColors
 @Composable
 fun AssetSoScreen(vm: AssetSoViewModel = viewModel()) {
     LaunchedEffect(Unit) { vm.load() }
+
+    BackHandler(enabled = vm.inScan) { vm.backToList() }
 
     var confirm by remember { mutableStateOf<ConfirmRequest?>(null) }
     confirm?.let { ConfirmDialog(it) { confirm = null } }

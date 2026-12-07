@@ -1,5 +1,6 @@
 package com.fcl.warehouse.ui.stock
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +60,8 @@ import com.fcl.warehouse.ui.theme.PdaColors
 @Composable
 fun StockCheckScreen(vm: StockCheckViewModel = viewModel()) {
     LaunchedEffect(Unit) { vm.load() }
+
+    BackHandler(enabled = vm.mode != StockMode.Idle) { vm.back() }
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),

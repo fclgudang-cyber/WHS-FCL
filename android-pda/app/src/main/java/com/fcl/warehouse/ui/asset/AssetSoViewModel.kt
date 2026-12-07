@@ -205,7 +205,11 @@ class AssetSoViewModel : ViewModel() {
                         ),
                     )
                     reload()
-                    session = sessionForTask(task)
+                    val effTanggal = task.tanggal.ifBlank { todayKey() }
+                    session = sessions.firstOrNull {
+                        it.tanggal == effTanggal &&
+                            normDivisi(it.divisi) == normDivisi(task.divisi.ifBlank { "Semua Divisi" })
+                    } ?: sessionForTask(task)
                 }
 
                 if (session == null) {
