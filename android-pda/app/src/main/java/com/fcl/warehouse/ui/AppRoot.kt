@@ -59,6 +59,7 @@ import com.fcl.warehouse.BuildConfig
 import com.fcl.warehouse.ui.asset.AssetSoScreen
 import com.fcl.warehouse.ui.home.HomeScreen
 import com.fcl.warehouse.ui.opname.StockOpnameScreen
+import com.fcl.warehouse.ui.pettycash.PettyCashScreen
 import com.fcl.warehouse.ui.stock.StockCheckScreen
 import com.fcl.warehouse.ui.theme.PdaColors
 import kotlinx.coroutines.delay
@@ -72,6 +73,7 @@ enum class PdaScreen(val label: String) {
     Asset("Asset Stock Opname"),
     Stock("Cek Stock Barang"),
     Opname("Stock Opname Barang"),
+    Petty("Petty Cash"),
 }
 
 @Composable
@@ -263,6 +265,7 @@ private fun PdaShell() {
                 PdaScreen.Asset -> AssetSoScreen()
                 PdaScreen.Stock -> StockCheckScreen()
                 PdaScreen.Opname -> StockOpnameScreen()
+                PdaScreen.Petty -> PettyCashScreen()
             }
         }
     }

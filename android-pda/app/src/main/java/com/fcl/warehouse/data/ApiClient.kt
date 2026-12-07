@@ -6,6 +6,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -213,6 +214,50 @@ class ApiClient(private val store: SessionStore) {
     }
 
     private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")
+
+    // ── Upload bukti (Petty Cash) ───────────────────────────────────────────
+    /** POST multipart ke /api/file/upload; mengembalikan URL bukti tersimpan. */
+    suspend fun uploadFile(
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray,
+        period: String,
+        allowRefresh: Boolean = true,
+    ): String {
+        if (store.baseUrl.isBlank()) throw ApiException(0, "Alamat server belum diatur")
+        if (bytes.isEmpty()) throw ApiException(0, "File kosong")
+        val safeName = fileName.ifBlank { "bukti.jpg" }
+        val media = (mimeType.ifBlank { "application/octet-stream" }).toMediaType()
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("file", safeName, bytes.toRequestBody(media))
+            .addFormDataPart("period", period.ifBlank { "Tanpa Periode" })
+            .build()
+        val (code, text) = withContext(Dispatchers.IO) {
+            val builder = Request.Builder()
+                .url(url("/api/file/upload"))
+                .post(body)
+                .header("Accept", "application/json")
+                .header("X-Requested-With", "XMLHttpRequest")
+            if (store.token.isNotBlank()) builder.header("Authorization", "Bearer ${store.token}")
+            client.newCall(builder.build()).execute().use { resp ->
+                resp.code to (resp.body?.string() ?: "")
+            }
+        }
+        if (code == 401 && allowRefresh && store.refreshToken.isNotBlank()) {
+            if (tryRefresh()) return uploadFile(fileName, mimeType, bytes, period, allowRefresh = false)
+        }
+        if (code !in 200..299) throw ApiException(code, errorMessage(text, code))
+        val o = try {
+            JSONObject(text)
+        } catch (_: Exception) {
+            throw ApiException(code, "Respons upload tidak valid")
+        }
+        if (!o.bool("success")) throw ApiException(code, o.s("message").ifBlank { "Upload gagal" })
+        val link = o.s("url")
+        if (link.isBlank()) throw ApiException(code, "URL bukti tidak diterima")
+        return link
+    }
 
     private object Aes {
         private const val KEY = "f51d66a73d8a0927"

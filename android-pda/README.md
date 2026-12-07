@@ -10,6 +10,7 @@ Fitur mengikuti Mode PDA pada web admin:
 | **Asset SO** | Daftar tugas stock opname aset, scan kode aset, progres, undo scan, selesaikan / reset sesi |
 | **Cek Stock** | Cari berdasarkan lokasi / SKU / barcode, ringkasan stok, status rendah & mendekati expired, rincian batch |
 | **Stock Opname** | Buat sesi per lokasi / semua lokasi, hitung fisik per barang, selesaikan, adjustment, tolak, hapus |
+| **Petty Cash** | Tambah periode, tambah/edit transaksi masuk–keluar, tandai lunas, upload bukti transfer (tersinkron tabel `pettycashperiod`, `pettycash`, `pettycashkategori` di web) |
 
 ## Cara pakai
 
@@ -55,6 +56,7 @@ app/src/main/java/com/fcl/warehouse/
 │   ├── ApiClient.kt         # REST FCL: /admin/v1/*, /api/tables/{t}
 │   ├── SessionStore.kt      # sesi + alamat server (SharedPreferences)
 │   ├── Models.kt            # model + parser JSON + helper stok/shift
+│   ├── PettyCash.kt         # model periode/transaksi/kategori + helper rupiah
 │   ├── Repo.kt              # query tabel
 │   └── Json.kt              # helper JSON
 ├── ui/
@@ -64,7 +66,8 @@ app/src/main/java/com/fcl/warehouse/
 │   ├── home/                # Beranda
 │   ├── asset/               # Asset Stock Opname
 │   ├── stock/               # Cek Stock
-│   └── opname/              # Stock Opname
+│   ├── opname/              # Stock Opname
+│   └── pettycash/           # Petty Cash (periode, transaksi, bukti transfer)
 └── util/Feedback.kt         # bunyi + getar saat scan
 ```
 
@@ -73,5 +76,6 @@ Kontrak backend sama dengan web:
 - `POST /admin/v1/login` — password dienkripsi AES-CBC/PKCS7 (key = IV = `f51d66a73d8a0927`), Base64.
 - `GET /admin/v1/me` — profil pengguna.
 - `GET|POST|PATCH|DELETE /api/tables/{tabel}` — filter `f_<kolom>`, `Authorization: Bearer <token>`.
+- `POST /api/file/upload` — multipart `file` + `period` untuk bukti transfer Petty Cash (maks. 12 MB).
 
 Token di-refresh otomatis saat menerima `401`.

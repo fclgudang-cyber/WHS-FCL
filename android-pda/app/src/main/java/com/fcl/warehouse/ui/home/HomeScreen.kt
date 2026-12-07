@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
@@ -136,6 +137,14 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
                     iconBg = Brush.linearGradient(listOf(PdaColors.primarySoft, PdaColors.primarySoft)),
                     iconTint = PdaColors.primary,
                     onClick = { onNavigate(PdaScreen.Opname) },
+                )
+                MenuCard(
+                    title = "Petty Cash",
+                    subtitle = "Periode, transaksi & bukti transfer",
+                    icon = Icons.Filled.AccountBalanceWallet,
+                    iconBg = Brush.linearGradient(listOf(Color(0xFF065F46), Color(0xFF10B981))),
+                    iconTint = Color.White,
+                    onClick = { onNavigate(PdaScreen.Petty) },
                 )
             }
         }

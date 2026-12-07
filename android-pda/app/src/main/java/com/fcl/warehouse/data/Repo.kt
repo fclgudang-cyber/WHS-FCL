@@ -38,4 +38,17 @@ class Repo(val api: ApiClient) {
     suspend fun loadStockOpname(): List<StockOpnameRow> =
         api.query("stockopname", order = "createdAt.desc", limit = 20000)
             .objects().map { it.toStockOpnameRow() }
+
+    // ── Petty Cash ──────────────────────────────────────────────────────────
+    suspend fun loadPcPeriods(): List<PcPeriod> =
+        api.query("pettycashperiod", order = "createdAt.desc", limit = 500)
+            .objects().map { it.toPcPeriod() }
+
+    suspend fun loadPcTrx(): List<PcTrx> =
+        api.query("pettycash", order = "tanggal.asc,createdAt.asc", limit = 5000)
+            .objects().map { it.toPcTrx() }
+
+    suspend fun loadPcKategori(): List<PcKategori> =
+        api.query("pettycashkategori", order = "urutan.asc", limit = 500)
+            .objects().map { it.toPcKategori() }
 }
