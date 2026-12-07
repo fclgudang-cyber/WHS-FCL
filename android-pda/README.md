@@ -14,7 +14,7 @@ Fitur mengikuti Mode PDA pada web admin:
 
 ## Cara pakai
 
-1. Pasang APK di perangkat Android (min. Android 7.0 / API 24).
+1. Pasang APK di perangkat Android (**min. Android 5.0 / API 21**, `minSdk = 21`).
 2. Buka aplikasi — alamat server sudah terisi otomatis (`https://it.fcl-whs.web.id`).
 3. Masuk dengan username & password akun admin FCL.
 4. Gunakan scanner bawaan (mode keyboard wedge + Enter) atau ketik manual.
@@ -28,7 +28,7 @@ Prasyarat: JDK 17, Android SDK (platform 35, build-tools 35.0.0).
 ```bash
 cd android-pda
 # opsional: isi alamat server default saat build
-gradle assembleDebug -PfclServer=https://erp.domain.com
+./gradlew --no-daemon assembleDebug -PfclServer=https://it.fcl-whs.web.id
 ```
 
 Hasil: `app/build/outputs/apk/debug/app-debug.apk`
@@ -43,8 +43,12 @@ keyPassword=...
 ```
 
 ```bash
-gradle assembleRelease
+./gradlew --no-daemon assembleRelease
 ```
+
+Tanpa `keystore.properties`, hasilnya `app-release-unsigned.apk`.
+
+Atau dari Android Studio: **Open** folder `android-pda` → **Build → Build Bundle(s)/APK(s) → Build APK(s)**.
 
 ## Arsitektur
 
