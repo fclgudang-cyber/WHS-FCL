@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -288,39 +289,48 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
         if (vm.loading) {
             item { LoadingRow("Memuat Petty Cash…") }
         } else {
-            items(vm.filteredPeriods, key = { it.id }) { p ->
-                PeriodCard(
-                    period = p,
-                    selected = p.id == vm.selectedPeriodId,
-                    busy = vm.busy,
-                    onSelect = { vm.selectPeriod(p.id) },
-                    onEdit = {
-                        editingPeriod = p
-                        showPeriodDialog = true
-                    },
-                    onToggle = {
-                        if (p.isAktif()) {
-                            confirm = ConfirmRequest(
-                                title = "Tutup periode?",
-                                message = "Status periode \"${p.nama}\" akan menjadi Selesai dan transaksi tidak bisa ditambah lagi.",
-                                confirmText = "Tutup",
-                                danger = true,
-                                onConfirm = { vm.closePeriod(p) },
-                            )
-                        } else {
-                            vm.reopenPeriod(p)
-                        }
-                    },
-                    onDelete = {
-                        confirm = ConfirmRequest(
-                            title = "Hapus periode?",
-                            message = "Hapus periode \"${p.nama}\" beserta transaksi di dalamnya? Data tidak bisa dikembalikan.",
-                            confirmText = "Hapus",
-                            danger = true,
-                            onConfirm = { vm.deletePeriod(p) },
+            item {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(vm.filteredPeriods, key = { it.id }) { p ->
+                        PeriodCard(
+                            period = p,
+                            selected = p.id == vm.selectedPeriodId,
+                            busy = vm.busy,
+                            modifier = Modifier.width(290.dp),
+                            onSelect = { vm.selectPeriod(p.id) },
+                            onEdit = {
+                                editingPeriod = p
+                                showPeriodDialog = true
+                            },
+                            onToggle = {
+                                if (p.isAktif()) {
+                                    confirm = ConfirmRequest(
+                                        title = "Tutup periode?",
+                                        message = "Status periode \"${p.nama}\" akan menjadi Selesai dan transaksi tidak bisa ditambah lagi.",
+                                        confirmText = "Tutup",
+                                        danger = true,
+                                        onConfirm = { vm.closePeriod(p) },
+                                    )
+                                } else {
+                                    vm.reopenPeriod(p)
+                                }
+                            },
+                            onDelete = {
+                                confirm = ConfirmRequest(
+                                    title = "Hapus periode?",
+                                    message = "Hapus periode \"${p.nama}\" beserta transaksi di dalamnya? Data tidak bisa dikembalikan.",
+                                    confirmText = "Hapus",
+                                    danger = true,
+                                    onConfirm = { vm.deletePeriod(p) },
+                                )
+                            },
                         )
-                    },
-                )
+                    }
+                }
             }
             if (vm.filteredPeriods.isEmpty()) {
                 item {
@@ -427,14 +437,14 @@ private fun PeriodCard(
     period: PcPeriod,
     selected: Boolean,
     busy: Boolean,
+    modifier: Modifier = Modifier,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) PdaColors.primarySoft else Color.White)
             .border(
