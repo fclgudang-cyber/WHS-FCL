@@ -20,9 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Login
@@ -87,12 +85,12 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Selamat datang,", color = PdaColors.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         vm.myProfile.nama,
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = PdaColors.text,
                         maxLines = 1,
@@ -100,7 +98,7 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
                     )
                     Text(dateLongId(vm.tanggal), color = PdaColors.muted, fontSize = 11.sp)
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.width(8.dp))
                 GhostIconButton(Icons.Filled.Refresh, onClick = { vm.load(silent = true) })
             }
         }
@@ -162,26 +160,26 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.linearGradient(
                     listOf(Color(0xFF0B1F3A), Color(0xFF12365F), Color(0xFF1E3A8A)),
                 ),
             )
-            .padding(18.dp),
+            .padding(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(50.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(Color(0x29FFFFFF))
-                    .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(16.dp)),
+                    .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(initials(profile.nama), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                Text(initials(profile.nama), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     "PROFIL SAYA",
@@ -193,7 +191,7 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
                 Text(
                     profile.nama,
                     color = Color.White,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -201,12 +199,12 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
                 Text(
                     "${profile.jabatan} · ${profile.divisi}",
                     color = Color(0xB8FFFFFF),
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Badge(
                 profile.status,
                 when (profile.status) {
@@ -219,109 +217,96 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color(0x1FFFFFFF))
                     .border(1.dp, Color(0x38FFFFFF), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Schedule, null, tint = Color.White, modifier = Modifier.size(13.dp))
-                Spacer(Modifier.width(5.dp))
-                Text(profile.shiftLabel, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Schedule, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(profile.shiftLabel, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             if (profile.jamShift.isNotBlank()) {
-                Spacer(Modifier.width(8.dp))
-                Text(profile.jamShift, color = Color(0xD1FFFFFF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(7.dp))
+                Text(profile.jamShift, color = Color(0xD1FFFFFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .border(1.dp, Color(0x4DFFFFFF), RoundedCornerShape(999.dp))
+                    .clickable { onRelink() }
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Person, null, tint = Color(0xFFBFDBFE), modifier = Modifier.size(11.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Ganti profil", color = Color(0xFFBFDBFE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Row(
-            modifier = Modifier
+        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(0.dp))
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Login, null, tint = Color(0xD9BFDBFE), modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("JAM MASUK", color = Color(0xD9BFDBFE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-                Text(
-                    profile.jamMasuk.ifBlank { "—" },
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-            }
+                .height(1.dp)
+                .background(Color(0x26FFFFFF)),
+        )
+        Spacer(Modifier.height(10.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TimeBlock(
+                label = "JAM MASUK",
+                icon = Icons.Filled.Login,
+                value = profile.jamMasuk,
+                modifier = Modifier.weight(1f),
+            )
             Box(
                 Modifier
                     .width(1.dp)
                     .height(34.dp)
                     .background(Color(0x29FFFFFF)),
             )
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Logout, null, tint = Color(0xD9BFDBFE), modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("JAM PULANG", color = Color(0xD9BFDBFE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-                Text(
-                    profile.jamPulang.ifBlank { "—" },
-                    color = Color.White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.CalendarMonth, null, tint = Color(0x9EFFFFFF), modifier = Modifier.size(13.dp))
-            Spacer(Modifier.width(5.dp))
-            Text(
-                "Absensi hari ini",
-                color = Color(0x9EFFFFFF),
-                fontSize = 10.sp,
+            TimeBlock(
+                label = "JAM PULANG",
+                icon = Icons.Filled.Logout,
+                value = profile.jamPulang,
                 modifier = Modifier.weight(1f),
-            )
-            Text(
-                "Ganti profil",
-                color = Color(0xFFBFDBFE),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .clickable { onRelink() }
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                alignEnd = true,
             )
         }
+    }
+}
 
-        if (!profile.connected) {
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x29FBBF24))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Icon(Icons.Filled.Info, null, tint = Color(0xFFFDE68A), modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "Profil belum tersinkron dengan master Karyawan. Ketuk \"Ganti profil\" untuk memilih.",
-                    color = Color(0xFFFDE68A),
-                    fontSize = 10.sp,
-                )
-            }
+@Composable
+private fun TimeBlock(
+    label: String,
+    icon: ImageVector,
+    value: String,
+    modifier: Modifier = Modifier,
+    alignEnd: Boolean = false,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Color(0xD9BFDBFE), modifier = Modifier.size(12.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(label, color = Color(0xD9BFDBFE), fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
+        Spacer(Modifier.height(1.dp))
+        Text(
+            value.ifBlank { "-" },
+            color = if (value.isBlank()) Color(0x80FFFFFF) else Color.White,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
     }
 }
 
@@ -355,7 +340,7 @@ private fun LinkProfileCard(onClick: () -> Unit) {
                 color = PdaColors.text,
             )
             Text(
-                "Pilih data karyawan Anda agar shift & absensi tersinkron.",
+                "Pilih data karyawan Anda agar shift & data profil tersinkron.",
                 fontSize = 10.sp,
                 color = PdaColors.muted,
             )
