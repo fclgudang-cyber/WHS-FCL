@@ -275,7 +275,7 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
             item { ResultBanner(false, "Gagal memuat Petty Cash", vm.error) }
         }
 
-        item { SectionHead("Periode", vm.counts.total) }
+        item { PcHead("Periode", vm.counts.total) }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -345,10 +345,7 @@ fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
         }
 
         item {
-            SectionHead(
-                title = "Transaksi: ${vm.activePeriod?.nama ?: "-"}",
-                count = vm.visibleTxs.size,
-            )
+            PcHead("Transaksi: ${vm.activePeriod?.nama ?: "-"}", vm.visibleTxs.size)
         }
 
         item {
@@ -469,13 +466,21 @@ private fun PeriodCard(
                 if (period.isAktif()) BadgeTone.Ok else BadgeTone.Neutral,
             )
         }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            "Saldo awal: ${fmtRp(period.saldoAwal)}",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = PdaColors.text,
-        )
+        Spacer(Modifier.height(9.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFFF1F5F9))
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+        ) {
+            Text(
+                "Saldo awal: ${fmtRp(period.saldoAwal)}",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = PdaColors.text,
+            )
+        }
         if (period.keterangan.isNotBlank()) {
             Text(
                 period.keterangan,
@@ -502,6 +507,24 @@ private fun PeriodCard(
 }
 
 // ── Kartu transaksi ─────────────────────────────────────────────────────────
+@Composable
+private fun PcHead(title: String, count: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(title, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PdaColors.text)
+        Spacer(Modifier.weight(1f))
+        Text(
+            count.toString(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = PdaColors.muted,
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xFFE2E8F0))
+                .padding(horizontal = 9.dp, vertical = 3.dp),
+        )
+    }
+}
+
 @Composable
 private fun BalanceCard(vm: PettyCashViewModel) {
     Column(
