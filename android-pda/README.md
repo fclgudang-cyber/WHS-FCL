@@ -1,0 +1,77 @@
+# FCL Warehouse — PDA (Android Native)
+
+Aplikasi handheld/PDO untuk FCL Warehouse. **100% native Android (Kotlin + Jetpack Compose)** — tanpa WebView, tanpa Capacitor/Cordova.
+
+Fitur mengikuti Mode PDA pada web admin:
+
+| Menu | Fungsi |
+| --- | --- |
+| **Beranda** | Profil & absensi hari ini, shift/roster, jam masuk–pulang, ringkasan absensi karyawan, daftar hadir |
+| **Asset SO** | Daftar tugas stock opname aset, scan kode aset, progres, undo scan, selesaikan / reset sesi |
+| **Cek Stock** | Cari berdasarkan lokasi / SKU / barcode, ringkasan stok, status rendah & mendekati expired, rincian batch |
+| **Stock Opname** | Buat sesi per lokasi / semua lokasi, hitung fisik per barang, selesaikan, adjustment, tolak, hapus |
+
+## Cara pakai
+
+1. Pasang APK di perangkat Android (min. Android 7.0 / API 24).
+2. Isi **Alamat Server** (mis. `https://erp.domain.com` atau `http://192.168.1.10:8080`).
+3. Masuk dengan username & password akun admin FCL.
+4. Gunakan scanner bawaan (mode keyboard wedge + Enter) atau ketik manual.
+
+Alamat server bisa diganti kapan saja lewat ikon ⚙ di kanan atas.
+
+## Build
+
+Prasyarat: JDK 17, Android SDK (platform 35, build-tools 35.0.0).
+
+```bash
+cd android-pda
+# opsional: isi alamat server default saat build
+gradle assembleDebug -PfclServer=https://erp.domain.com
+```
+
+Hasil: `app/build/outputs/apk/debug/app-debug.apk`
+
+Release (butuh `keystore.properties` di folder `android-pda/`):
+
+```properties
+storeFile=fcl-release.jks
+storePassword=...
+keyAlias=fcl
+keyPassword=...
+```
+
+```bash
+gradle assembleRelease
+```
+
+## Arsitektur
+
+```
+app/src/main/java/com/fcl/warehouse/
+├── MainActivity.kt          # entry point Compose
+├── FclApp.kt                # Application + container (store/api/repo)
+├── data/
+│   ├── ApiClient.kt         # REST FCL: /admin/v1/*, /api/tables/{t}
+│   ├── SessionStore.kt      # sesi + alamat server (SharedPreferences)
+│   ├── Models.kt            # model + parser JSON + helper stok/shift
+│   ├── Repo.kt              # query tabel
+│   └── Json.kt              # helper JSON
+├── ui/
+│   ├── AppRoot.kt           # login, top bar, navigasi, pengaturan
+│   ├── theme/Theme.kt       # warna & tipografi PDA
+│   ├── components/          # kartu, badge, chip, scan field, dialog
+│   ├── home/                # Beranda
+│   ├── asset/               # Asset Stock Opname
+│   ├── stock/               # Cek Stock
+│   └── opname/              # Stock Opname
+└── util/Feedback.kt         # bunyi + getar saat scan
+```
+
+Kontrak backend sama dengan web:
+
+- `POST /admin/v1/login` — password dienkripsi AES-CBC/PKCS7 (key = IV = `f51d66a73d8a0927`), Base64.
+- `GET /admin/v1/me` — profil pengguna.
+- `GET|POST|PATCH|DELETE /api/tables/{tabel}` — filter `f_<kolom>`, `Authorization: Bearer <token>`.
+
+Token di-refresh otomatis saat menerima `401`.

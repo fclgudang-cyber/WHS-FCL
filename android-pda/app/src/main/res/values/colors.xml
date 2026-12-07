@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fcl_navy">#0B1F3A</color>
+    <color name="fcl_navy_2">#12365F</color>
+    <color name="fcl_primary">#1D4ED8</color>
+    <color name="fcl_bg">#F4F7FC</color>
+    <color name="white">#FFFFFF</color>
+</resources>

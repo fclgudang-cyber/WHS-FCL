@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FclWarehouse" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fcl_bg</item>
+        <item name="android:statusBarColor">@color/fcl_navy</item>
+        <item name="android:navigationBarColor">@color/fcl_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/fcl_primary</item>
+    </style>
+</resources>
