@@ -91,7 +91,7 @@ private fun LoginScreen() {
     val store = container.store
     val scope = rememberCoroutineScope()
 
-    var server by remember { mutableStateOf(store.baseUrl.ifBlank { BuildConfig.DEFAULT_SERVER }) }
+    val server = BuildConfig.DEFAULT_SERVER
     var username by remember { mutableStateOf(store.username) }
     var password by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -149,26 +149,6 @@ private fun LoginScreen() {
             }
 
             Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
-                Text("Alamat Server", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PdaColors.muted)
-                Spacer(Modifier.height(5.dp))
-                OutlinedTextField(
-                    value = server,
-                    onValueChange = { server = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("https://erp.domain.com", fontSize = 13.sp, color = Color(0xFF94A3B8)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = fieldColors(),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Boleh juga IP lokal, contoh http://192.168.1.10:8080",
-                    fontSize = 10.sp,
-                    color = PdaColors.muted,
-                )
-
-                Spacer(Modifier.height(14.dp))
                 Text("Username", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PdaColors.muted)
                 Spacer(Modifier.height(5.dp))
                 OutlinedTextField(
@@ -210,7 +190,7 @@ private fun LoginScreen() {
                         if (loading) return@Button
                         error = ""
                         if (server.isBlank() || username.isBlank() || password.isBlank()) {
-                            error = "Server, username, dan password wajib diisi."
+                            error = "Username dan password wajib diisi."
                             return@Button
                         }
                         loading = true

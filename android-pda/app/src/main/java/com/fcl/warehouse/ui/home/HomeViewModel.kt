@@ -22,17 +22,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-data class HomeRow(
-    val id: String,
-    val nama: String,
-    val divisi: String,
-    val jabatan: String,
-    val fingerprintId: String,
-    val jamMasuk: String,
-    val jamPulang: String,
-    val status: String,
-)
-
 data class MyProfileInfo(
     val nama: String,
     val divisi: String,
@@ -65,8 +54,6 @@ class HomeViewModel : ViewModel() {
         private set
 
     var tanggal by mutableStateOf(todayKey())
-    var search by mutableStateOf("")
-    var divisiFilter by mutableStateOf("")
 
     init {
         load()
@@ -98,10 +85,6 @@ class HomeViewModel : ViewModel() {
     val activeKaryawan: List<Karyawan>
         get() = karyawan.filter { !Regex("resign", RegexOption.IGNORE_CASE).containsMatchIn(it.status) }
 
-    val divisiOptions: List<String>
-        get() = activeKaryawan.map { it.divisi.trim() }.filter { it.isNotEmpty() }.distinct()
-            .sortedWith(compareBy { it.lowercase() })
-
     private fun absenOf(k: Karyawan): List<Absen> {
         val tgl = tanggal
         return absen.filter { a ->
@@ -111,50 +94,6 @@ class HomeViewModel : ViewModel() {
             samePerson && a.tanggal.take(10) == tgl
         }.sortedBy { it.jam }
     }
-
-    val rows: List<HomeRow>
-        get() = activeKaryawan.map { k ->
-            val list = absenOf(k)
-            val masuk = list.firstOrNull { it.tipe.uppercase() == "IN" }
-            val pulang = list.lastOrNull { it.tipe.uppercase() == "OUT" }
-            val status = when {
-                masuk != null && pulang != null -> "Hadir"
-                masuk != null -> "Belum Pulang"
-                else -> "Belum Absen"
-            }
-            HomeRow(
-                id = k.id,
-                nama = k.nama.ifBlank { "-" },
-                divisi = k.divisi.ifBlank { "-" },
-                jabatan = k.jabatan.ifBlank { "-" },
-                fingerprintId = k.fingerprintId,
-                jamMasuk = timeOnly(masuk?.jam),
-                jamPulang = timeOnly(pulang?.jam),
-                status = status,
-            )
-        }
-
-    val filtered: List<HomeRow>
-        get() {
-            val q = norm(search)
-            val div = norm(divisiFilter)
-            return rows.filter { r ->
-                if (div.isNotEmpty() && norm(r.divisi) != div) return@filter false
-                if (q.isEmpty()) return@filter true
-                listOf(r.nama, r.divisi, r.jabatan, r.fingerprintId).any { norm(it).contains(q) }
-            }
-        }
-
-    val summary: List<Int>
-        get() {
-            val list = filtered
-            return listOf(
-                list.size,
-                list.count { it.status == "Hadir" },
-                list.count { it.status == "Belum Pulang" },
-                list.count { it.status == "Belum Absen" },
-            )
-        }
 
     val me: Karyawan?
         get() {

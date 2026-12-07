@@ -14,7 +14,7 @@ val keystoreProps = Properties().apply {
 }
 
 // Alamat server default (bisa diisi saat build: -PfclServer=https://erp.contoh.com)
-val defaultServer: String = (project.findProperty("fclServer") as String?) ?: ""
+val defaultServer: String = (project.findProperty("fclServer") as String?) ?: "https://it.fcl-whs.web.id"
 
 android {
     namespace = "com.fcl.warehouse"

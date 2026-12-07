@@ -15,25 +15,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,15 +46,9 @@ import com.fcl.warehouse.data.initials
 import com.fcl.warehouse.ui.PdaScreen
 import com.fcl.warehouse.ui.components.Badge
 import com.fcl.warehouse.ui.components.BadgeTone
-import com.fcl.warehouse.ui.components.DateField
-import com.fcl.warehouse.ui.components.DropdownField
-import com.fcl.warehouse.ui.components.EmptyState
 import com.fcl.warehouse.ui.components.GhostIconButton
-import com.fcl.warehouse.ui.components.LoadingRow
-import com.fcl.warehouse.ui.components.PdaCard
 import com.fcl.warehouse.ui.components.ResultBanner
 import com.fcl.warehouse.ui.components.SectionHead
-import com.fcl.warehouse.ui.components.StatTile
 import com.fcl.warehouse.ui.theme.PdaColors
 
 @Composable
@@ -121,81 +109,9 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
             }
         }
 
-        item {
-            val s = vm.summary
-            Column {
-                SectionHead("Ringkasan Absensi", vm.filtered.size)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatTile("Total", s[0].toString(), Modifier.weight(1f))
-                    StatTile("Hadir", s[1].toString(), Modifier.weight(1f), PdaColors.ok)
-                    StatTile("Belum Pulang", s[2].toString(), Modifier.weight(1f), PdaColors.warn)
-                    StatTile("Belum Absen", s[3].toString(), Modifier.weight(1f), PdaColors.danger)
-                }
-            }
-        }
-
-        item {
-            Column {
-                SectionHead("Absensi Karyawan", vm.filtered.size)
-                Spacer(Modifier.height(8.dp))
-                PdaCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DateField(vm.tanggal, onChange = { vm.tanggal = it })
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedTextField(
-                            value = vm.search,
-                            onValueChange = { vm.search = it },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            placeholder = { Text("Cari nama / divisi", fontSize = 12.sp, color = Color(0xFF94A3B8)) },
-                            leadingIcon = {
-                                Icon(
-                                    androidx.compose.material.icons.Icons.Filled.Person,
-                                    null,
-                                    tint = PdaColors.muted,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
-                            shape = RoundedCornerShape(11.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PdaColors.primary,
-                                unfocusedBorderColor = PdaColors.border,
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                            ),
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    DropdownField(
-                        selected = vm.divisiFilter,
-                        placeholder = "Semua divisi",
-                        options = vm.divisiOptions,
-                        onSelect = { vm.divisiFilter = it },
-                    )
-                }
-            }
-        }
-
         if (vm.error.isNotBlank()) {
             item {
                 ResultBanner(false, "Gagal memuat data", vm.error)
-            }
-        }
-
-        if (vm.loading) {
-            item { LoadingRow("Memuat data absensi…") }
-        } else {
-            items(vm.filtered, key = { it.id }) { row ->
-                PersonCard(row)
-            }
-            if (vm.filtered.isEmpty()) {
-                item {
-                    EmptyState(
-                        icon = Icons.Filled.Person,
-                        text = "Tidak ada karyawan yang cocok dengan filter.",
-                    )
-                }
             }
         }
     }
@@ -388,70 +304,5 @@ private fun MenuCard(
             Text(subtitle, fontSize = 10.sp, color = PdaColors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(18.dp))
-    }
-}
-
-@Composable
-private fun PersonCard(row: HomeRow) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .border(1.dp, PdaColors.border, RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFFDBEAFE), Color(0xFFBFDBFE)))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(initials(row.nama), color = PdaColors.primary, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                row.nama,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = PdaColors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                "${row.jabatan} · ${row.divisi}",
-                fontSize = 10.sp,
-                color = PdaColors.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(5.dp))
-            Row {
-                TimeChip(Icons.Filled.Login, row.jamMasuk.ifBlank { "—" })
-                Spacer(Modifier.width(10.dp))
-                TimeChip(Icons.Filled.Logout, row.jamPulang.ifBlank { "—" })
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Badge(
-            row.status,
-            when (row.status) {
-                "Hadir" -> BadgeTone.Ok
-                "Belum Pulang" -> BadgeTone.Warn
-                else -> BadgeTone.Danger
-            },
-        )
-    }
-}
-
-@Composable
-private fun TimeChip(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = PdaColors.muted, modifier = Modifier.size(12.dp))
-        Spacer(Modifier.width(3.dp))
-        Text(text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF334155))
     }
 }

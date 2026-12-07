@@ -6,7 +6,7 @@ Fitur mengikuti Mode PDA pada web admin:
 
 | Menu | Fungsi |
 | --- | --- |
-| **Beranda** | Profil & absensi hari ini, shift/roster, jam masuk–pulang, ringkasan absensi karyawan, daftar hadir |
+| **Beranda** | Profil & absensi hari ini, shift/roster, jam masuk–pulang |
 | **Asset SO** | Daftar tugas stock opname aset, scan kode aset, progres, undo scan, selesaikan / reset sesi |
 | **Cek Stock** | Cari berdasarkan lokasi / SKU / barcode, ringkasan stok, status rendah & mendekati expired, rincian batch |
 | **Stock Opname** | Buat sesi per lokasi / semua lokasi, hitung fisik per barang, selesaikan, adjustment, tolak, hapus |
@@ -14,11 +14,11 @@ Fitur mengikuti Mode PDA pada web admin:
 ## Cara pakai
 
 1. Pasang APK di perangkat Android (min. Android 7.0 / API 24).
-2. Isi **Alamat Server** (mis. `https://erp.domain.com` atau `http://192.168.1.10:8080`).
+2. Buka aplikasi — alamat server sudah terisi otomatis (`https://it.fcl-whs.web.id`).
 3. Masuk dengan username & password akun admin FCL.
 4. Gunakan scanner bawaan (mode keyboard wedge + Enter) atau ketik manual.
 
-Alamat server bisa diganti kapan saja lewat ikon ⚙ di kanan atas.
+Alamat server bawaan bisa diganti saat build dengan `-PfclServer=...`, dan masih dapat diubah lewat ikon ⚙ di kanan atas (sesi akan diminta login ulang).
 
 ## Build
 
