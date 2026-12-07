@@ -295,56 +295,55 @@ private fun TopBar(screen: PdaScreen, onBack: () -> Unit, onSettings: () -> Unit
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
-            .background(Brush.linearGradient(listOf(PdaColors.navy, PdaColors.navy2)))
-            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 18.dp),
+            .background(PdaColors.bg)
+            .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (screen != PdaScreen.Home) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x1FFFFFFF))
-                        .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(12.dp))
+                        .background(Color.White)
+                        .border(1.dp, PdaColors.border, RoundedCornerShape(12.dp))
                         .clickable { onBack() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp),
+                        tint = PdaColors.text,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(11.dp))
             }
 
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x24FFFFFF)),
+                    .background(PdaColors.navy),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Filled.AccountBalance,
                     null,
                     tint = Color(0xFFBFDBFE),
-                    modifier = Modifier.size(21.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(11.dp))
 
             Column(Modifier.weight(1f)) {
                 Row {
-                    Text("FCL Warehouse", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("FCL Warehouse", color = PdaColors.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(4.dp))
-                    Text("PDA", color = Color(0xFF93C5FD), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("PDA", color = Color(0xFF2563EB), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Text(
                     if (screen == PdaScreen.Home) "${store.operatorName} · $day · $clock" else screen.label,
-                    color = Color(0xADFFFFFF),
+                    color = PdaColors.muted,
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -353,13 +352,14 @@ private fun TopBar(screen: PdaScreen, onBack: () -> Unit, onSettings: () -> Unit
 
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(Color.White)
+                    .border(1.dp, PdaColors.border, RoundedCornerShape(11.dp))
                     .clickable { onSettings() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Settings, null, tint = PdaColors.navy, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Settings, null, tint = PdaColors.navy, modifier = Modifier.size(19.dp))
             }
         }
     }
