@@ -52,6 +52,7 @@ import com.fcl.warehouse.data.AssetTask
 import com.fcl.warehouse.data.OpnameLog
 import com.fcl.warehouse.data.fmtNum
 import com.fcl.warehouse.data.norm
+import kotlinx.coroutines.delay
 import com.fcl.warehouse.ui.components.Badge
 import com.fcl.warehouse.ui.components.BadgeTone
 import com.fcl.warehouse.ui.components.ChipRow
@@ -201,6 +202,17 @@ private fun ScanView(vm: AssetSoViewModel, onConfirm: (ConfirmRequest) -> Unit) 
     val task = vm.activeTask
     val session = vm.activeSession
 
+    // PDA keyboard-wedge mengetik kode lalu mengirim Enter. Beberapa mesin hanya
+    // mengetik tanpa Enter / tombol OK. Begitu kode cocok persis dengan master
+    // Asset, langsung jalankan scan (tanpa klik tombol dan tanpa Enter).
+    LaunchedEffect(vm.scanCode, vm.busy) {
+        val code = vm.scanCode.trim()
+        if (!vm.canScan || vm.busy || code.length < 3) return@LaunchedEffect
+        if (vm.assets.none { norm(it.code) == norm(code) }) return@LaunchedEffect
+        delay(120)
+        if (code == vm.scanCode.trim() && vm.canScan && !vm.busy) vm.recordScan(code)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 28.dp),
@@ -232,7 +244,7 @@ private fun ScanView(vm: AssetSoViewModel, onConfirm: (ConfirmRequest) -> Unit) 
                     value = vm.scanCode,
                     onValueChange = { vm.scanCode = it },
                     onSubmit = { vm.recordScan(it) },
-                    placeholder = "Scan kode asset lalu Enter",
+                    placeholder = "Scan kode asset (langsung terscan)",
                     enabled = !vm.busy,
                 )
             }
