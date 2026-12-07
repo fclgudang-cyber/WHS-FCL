@@ -95,17 +95,61 @@ class HomeViewModel : ViewModel() {
         }.sortedBy { it.jam }
     }
 
+    val employees: List<Karyawan>
+        get() = activeKaryawan
+
+    private val linkedId: String
+        get() = store.linkedKaryawanIdFor(store.username)
+
+    /** Kunci pembanding nama: huruf/angka saja, tanpa spasi & tanda baca. */
+    private fun nameKeys(value: String?): List<String> {
+        val n = norm(value)
+        if (n.isBlank()) return emptyList()
+        val compact = n.replace(Regex("[^a-z0-9]"), "")
+        val tokens = n.split(Regex("[^a-z0-9]+")).filter { it.length > 1 }
+        return listOf(n, compact, tokens.joinToString("")).filter { it.isNotBlank() }.distinct()
+    }
+
     val me: Karyawan?
         get() {
-            val names = listOf(store.realname, store.username).map { norm(it) }.filter { it.isNotEmpty() }
+            // 1) Tautan manual yang tersimpan untuk akun ini.
+            linkedId.takeIf { it.isNotBlank() }?.let { id ->
+                activeKaryawan.firstOrNull { it.id == id }?.let { return it }
+            }
+
+            val names = listOf(store.realname, store.username).filter { it.isNotBlank() }
             if (names.isEmpty()) return null
-            activeKaryawan.firstOrNull { names.contains(norm(it.nama)) }?.let { return it }
-            val compact = names.map { it.replace(Regex("\\s+"), "") }
+
+            // 2) Cocokkan username ke ID / fingerprint karyawan.
+            val user = norm(store.username)
+            activeKaryawan.firstOrNull {
+                user.isNotBlank() &&
+                    (norm(it.id) == user ||
+                        (it.fingerprintId.isNotBlank() && norm(it.fingerprintId) == user))
+            }?.let { return it }
+
+            // 3) Nama sama (abaikan spasi, titik, gelar tanda baca).
+            val loginKeys = names.flatMap { nameKeys(it) }.toSet()
+            activeKaryawan.firstOrNull { k ->
+                nameKeys(k.nama).any { it in loginKeys }
+            }?.let { return it }
+
+            // 4) Nama karyawan mengandung / termuat dalam nama akun.
+            val compactLogin = names.map { norm(it).replace(Regex("[^a-z0-9]"), "") }
+                .filter { it.length >= 4 }
             return activeKaryawan.firstOrNull { k ->
-                val key = norm(k.nama).replace(Regex("\\s+"), "")
-                key.length >= 4 && compact.contains(key)
+                val ck = norm(k.nama).replace(Regex("[^a-z0-9]"), "")
+                ck.length >= 4 && compactLogin.any { ck == it || ck.contains(it) || it.contains(ck) }
             }
         }
+
+    fun linkTo(k: Karyawan) {
+        store.linkKaryawan(k.id, k.nama)
+    }
+
+    fun unlink() {
+        store.linkKaryawan("", "")
+    }
 
     val myProfile: MyProfileInfo
         get() {

@@ -6,7 +6,7 @@ Fitur mengikuti Mode PDA pada web admin:
 
 | Menu | Fungsi |
 | --- | --- |
-| **Beranda** | Profil & absensi hari ini, shift/roster, jam masuk–pulang |
+| **Beranda** | Profil tersinkron ke master karyawan (otomatis atau pilih manual), shift/roster, jam masuk–pulang |
 | **Asset SO** | Daftar tugas stock opname aset, scan kode aset, progres, undo scan, selesaikan / reset sesi |
 | **Cek Stock** | Cari berdasarkan lokasi / SKU / barcode, ringkasan stok, status rendah & mendekati expired, rincian batch |
 | **Stock Opname** | Buat sesi per lokasi / semua lokasi, hitung fisik per barang, selesaikan, adjustment, tolak, hapus |

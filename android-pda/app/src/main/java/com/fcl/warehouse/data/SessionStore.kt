@@ -36,6 +36,15 @@ class SessionStore(context: Context) {
     var realname by mutableStateOf(prefs.getString(KEY_REALNAME, "") ?: "")
         private set
 
+    var linkedKaryawanId by mutableStateOf(prefs.getString(KEY_LINK_ID, "") ?: "")
+        private set
+
+    var linkedKaryawanName by mutableStateOf(prefs.getString(KEY_LINK_NAME, "") ?: "")
+        private set
+
+    var linkedKaryawanUser by mutableStateOf(prefs.getString(KEY_LINK_USER, "") ?: "")
+        private set
+
     val isLoggedIn: Boolean get() = token.isNotBlank() && baseUrl.isNotBlank()
 
     val operatorName: String
@@ -102,6 +111,24 @@ class SessionStore(context: Context) {
             .apply()
     }
 
+    /** Simpan tautan profil ke baris master karyawan (per akun login). */
+    fun linkKaryawan(id: String, nama: String) {
+        linkedKaryawanId = id
+        linkedKaryawanName = nama
+        linkedKaryawanUser = username
+        prefs.edit()
+            .putString(KEY_LINK_ID, linkedKaryawanId)
+            .putString(KEY_LINK_NAME, linkedKaryawanName)
+            .putString(KEY_LINK_USER, linkedKaryawanUser)
+            .apply()
+    }
+
+    /** ID karyawan yang tertaut untuk akun yang sedang login (kosong bila belum). */
+    fun linkedKaryawanIdFor(user: String): String {
+        val same = norm(linkedKaryawanUser) == norm(user)
+        return if (same && user.isNotBlank()) linkedKaryawanId else ""
+    }
+
     companion object {
         private const val KEY_BASE = "baseUrl"
         private const val KEY_TOKEN = "token"
@@ -110,6 +137,9 @@ class SessionStore(context: Context) {
         private const val KEY_REFRESH_EXP = "refreshExpiresAt"
         private const val KEY_USER = "username"
         private const val KEY_REALNAME = "realname"
+        private const val KEY_LINK_ID = "linkedKaryawanId"
+        private const val KEY_LINK_NAME = "linkedKaryawanName"
+        private const val KEY_LINK_USER = "linkedKaryawanUser"
 
         fun normalizeServer(raw: String): String {
             var v = raw.trim()
