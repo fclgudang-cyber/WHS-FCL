@@ -1,0 +1,50 @@
+# GitLab CI — build APK PDA native (Kotlin + Jetpack Compose)
+# minSdk 21 (Android 5.0+) — Gradle 8.11.1 / JDK 17 / compileSdk 35.
+image: eclipse-temurin:17-jdk
+
+variables:
+  ANDROID_HOME: /opt/android-sdk
+  GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle-cache
+
+cache:
+  key: android-pda-sdk-gradle
+  paths:
+    - .gradle-cache/
+    - /opt/android-sdk/
+
+stages:
+  - build
+
+before_script:
+  - apt-get update -qq && apt-get install -y -qq wget unzip >/dev/null
+  - mkdir -p "$ANDROID_HOME/cmdline-tools"
+  - |
+    if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+      wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+      unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
+      rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+      mv /tmp/cmdtools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+    fi
+  - export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+  - (yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1) || true
+  - sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+  - chmod +x android-pda/gradlew
+
+build:android-pda:
+  stage: build
+  interruptible: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  script:
+    - cd android-pda
+    - ./gradlew --no-daemon assembleDebug assembleRelease
+  artifacts:
+    name: "fcl-pda-$CI_COMMIT_SHORT_SHA"
+    expire_in: 1 week
+    paths:
+      - android-pda/app/build/outputs/apk/**/*.apk
+    when: always
+  tags:
+    - docker
