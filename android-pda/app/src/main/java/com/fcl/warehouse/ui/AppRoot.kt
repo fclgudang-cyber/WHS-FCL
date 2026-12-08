@@ -124,19 +124,19 @@ private fun LoginScreen() {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(330.dp)
+                    .height(350.dp)
                     .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
                     .background(Brush.linearGradient(listOf(PdaColors.navy, PdaColors.navy2))),
             ) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(start = 28.dp, top = 92.dp, end = 24.dp),
+                        .padding(start = 28.dp, top = 44.dp, end = 24.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(18.dp))
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(16.dp))
                             .background(Color(0x24FFFFFF))
                             .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(18.dp)),
                         contentAlignment = Alignment.Center,
@@ -145,10 +145,10 @@ private fun LoginScreen() {
                             Icons.Filled.AccountBalance,
                             null,
                             tint = Color(0xFFBFDBFE),
-                            modifier = Modifier.size(32.dp),
+                            modifier = Modifier.size(30.dp),
                         )
                     }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(20.dp))
                     Text("FCL Warehouse", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                     Text("PDA", color = Color(0xFF93C5FD), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(8.dp))
@@ -165,7 +165,7 @@ private fun LoginScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .offset(y = (-56).dp)
+                    .offset(y = (-40).dp)
                     .shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x1A0B1F3A))
                     .clip(RoundedCornerShape(28.dp))
                     .background(Color.White)
@@ -179,7 +179,7 @@ private fun LoginScreen() {
                     color = PdaColors.muted,
                 )
 
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(20.dp))
                 Text("Username / ID Karyawan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PdaColors.text)
                 Spacer(Modifier.height(7.dp))
                 OutlinedTextField(
@@ -194,7 +194,7 @@ private fun LoginScreen() {
                     colors = fieldColors(),
                 )
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
                 Text("Kata sandi", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PdaColors.text)
                 Spacer(Modifier.height(7.dp))
                 OutlinedTextField(
@@ -225,7 +225,7 @@ private fun LoginScreen() {
                     Text(error, color = PdaColors.danger, fontSize = 11.sp)
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = ingatSaya, onCheckedChange = { ingatSaya = it })
                     Text("Ingat saya", fontSize = 12.sp, color = PdaColors.text)
@@ -241,7 +241,7 @@ private fun LoginScreen() {
                     )
                 }
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(22.dp))
                 Button(
                     onClick = {
                         if (loading) return@Button
