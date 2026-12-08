@@ -120,6 +120,7 @@ const counts = computed(() => {
   return c;
 });
 
+const sortBy = ref<'tanggal-desc' | 'tanggal-asc' | 'noOrder-desc' | 'noOrder-asc' | 'pelanggan-asc'>('tanggal-desc');
 const filteredOrders = computed(() => {
   const q = searchText.value.trim().toLowerCase();
   const sku = searchSku.value.trim().toLowerCase();
@@ -141,7 +142,14 @@ const filteredOrders = computed(() => {
     );
     list = list.filter((o) => matchedIds.has(String(o.id)));
   }
-  return list;
+  const sorted = [...list];
+  const teks = (v: unknown) => String(v ?? '').toLowerCase();
+  if (sortBy.value === 'tanggal-desc') sorted.sort((a, b) => teks(b.tanggal).localeCompare(teks(a.tanggal)));
+  else if (sortBy.value === 'tanggal-asc') sorted.sort((a, b) => teks(a.tanggal).localeCompare(teks(b.tanggal)));
+  else if (sortBy.value === 'noOrder-desc') sorted.sort((a, b) => teks(b.noOrder).localeCompare(teks(a.noOrder)));
+  else if (sortBy.value === 'noOrder-asc') sorted.sort((a, b) => teks(a.noOrder).localeCompare(teks(b.noOrder)));
+  else if (sortBy.value === 'pelanggan-asc') sorted.sort((a, b) => teks(a.pelanggan).localeCompare(teks(b.pelanggan)));
+  return sorted;
 });
 
 const page = ref(1);
@@ -150,7 +158,7 @@ const pagedOrders = computed(() =>
   filteredOrders.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
 );
 
-watch([searchText, searchSku, activeTab], () => { page.value = 1; });
+watch([searchText, searchSku, activeTab, sortBy], () => { page.value = 1; });
 
 function detailsOf(o: OrderRow): DetailRow[] {
   return details.value.filter((d) => String(d.orderId) === String(o.id) || String(d.noOrder) === String(o.noOrder));
@@ -856,6 +864,13 @@ onMounted(loadAll);
         <input v-model="searchSku" type="text" class="ord-search" placeholder="Cari SKU dalam pesanan..." />
       </div>
       <div class="ord-actions">
+        <select v-model="sortBy" class="ord-sort" title="Urutkan data">
+          <option value="tanggal-desc">Tanggal terbaru</option>
+          <option value="tanggal-asc">Tanggal terlama</option>
+          <option value="noOrder-desc">No. Order terbaru</option>
+          <option value="noOrder-asc">No. Order terlama</option>
+          <option value="pelanggan-asc">Nama Pelanggan A–Z</option>
+        </select>
         <input ref="importInput" type="file" accept=".csv,text/csv" class="ord-hidden-file" @change="handleImport" />
         <button class="ord-btn ord-btn-ghost" @click="downloadTemplate"><LucideFilePenLine :size="14" /> Template</button>
         <button class="ord-btn ord-btn-ghost" @click="importInput?.click()"><LucidePlus :size="14" /> Impor</button>
@@ -1144,6 +1159,7 @@ onMounted(loadAll);
 .ord-search:focus { border-color: hsl(var(--primary)); }
 .ord-search::placeholder { color: hsl(var(--muted-foreground)); }
 .ord-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ord-sort { height: 32px; padding: 2px 9px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 11px; outline: none; }
 .ord-hidden-file { display: none; }
 
 .ord-btn {
