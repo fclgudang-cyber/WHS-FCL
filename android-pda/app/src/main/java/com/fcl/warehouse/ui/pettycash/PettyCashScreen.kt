@@ -624,6 +624,12 @@ private fun TrxCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            Spacer(Modifier.height(6.dp))
+            val adaBukti = t.buktiUrl.isNotBlank()
+            Badge(
+                if (adaBukti) "Selesai Upload Bukti" else "Belum Upload Bukti",
+                if (adaBukti) BadgeTone.Ok else BadgeTone.Warn,
+            )
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
