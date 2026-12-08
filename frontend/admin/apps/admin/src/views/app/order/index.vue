@@ -84,6 +84,19 @@ function esc(s: unknown): string {
     .replace(/"/g, '&quot;');
 }
 
+function namaTab(tab: KategoriTab): string {
+  if (tab === 'MP') return 'Marketplace';
+  if (tab === 'Dist') return 'Distributor';
+  if (tab === 'Store') return 'Store';
+  return 'Riwayat';
+}
+
+function kategoriDariTab(tab: KategoriTab): string {
+  if (tab === 'MP') return 'Marketplace';
+  if (tab === 'Store') return 'Store';
+  return 'Distributor';
+}
+
 function katOf(o?: OrderRow | null): KategoriTab {
   const s = String(o?.kategori ?? '').toLowerCase().trim();
   if (s.includes('marketplace') || s === 'mp' || s === 'market place') return 'MP';
@@ -217,7 +230,7 @@ function openOrderModal(o?: OrderRow | null) {
         tanggal: dayjs().format('YYYY-MM-DD'),
         pelanggan: '',
         alamat: '',
-        kategori: 'Distributor',
+        kategori: kategoriDariTab(activeTab.value),
         noResi: '',
         keterangan: '',
         status: 'Menunggu',
@@ -937,7 +950,7 @@ onMounted(loadAll);
     >
       <div class="ord-form">
         <div class="ord-form-row">
-          <div class="ord-field"><label>Kategori Pengiriman</label>
+          <div class="ord-field"><label>Kategori Pengiriman · {{ namaTab(activeTab) }}</label>
             <select v-model="form.kategori" class="ord-input">
               <option value="Distributor">Distributor</option>
               <option value="Marketplace">Marketplace</option>
