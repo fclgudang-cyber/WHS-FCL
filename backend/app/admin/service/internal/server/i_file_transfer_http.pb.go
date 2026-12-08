@@ -81,6 +81,11 @@ func _FileTransferService_PostUploadFile_HTTP_Handler(svc *service.FileTransferS
 				}
 			}
 
+			// Service  memilih jalur upload lewat oneof Source. Untuk multipart,
+			// isinya dikirim lewat context (oss.WithUploadReader), jadi beri
+			// penanda satuof di sini agar bukan "unknown upload source".
+			in.Source = &storageV1.UploadFileRequest_File{}
+
 			h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
 				aReq := req.(*storageV1.UploadFileRequest)
 				// 将上传 reader 注入业务 context，供 service 流式读取
@@ -169,6 +174,11 @@ func _FileTransferService_PutUploadFile_HTTP_Handler(svc *service.FileTransferSe
 					return err
 				}
 			}
+
+			// Service  memilih jalur upload lewat oneof Source. Untuk multipart,
+			// isinya dikirim lewat context (oss.WithUploadReader), jadi beri
+			// penanda satuof di sini agar bukan "unknown upload source".
+			in.Source = &storageV1.UploadFileRequest_File{}
 
 			h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
 				aReq := req.(*storageV1.UploadFileRequest)

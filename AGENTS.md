@@ -12,6 +12,7 @@ Sub-project rules: `backend/AGENTS.md` and `frontend/admin/AGENTS.md` are author
 ## Backend commands (from `backend/`)
 - `make api` proto → Go; `make openapi`; `make gen` = ent + api + openapi; `make build`; `make test` (`go test ./...`).
 - `make plugin` installs protoc plugins required by `make api` (buf + go/kratos/wind-toolkit plugins). Without them `buf generate` fails with "protoc-gen-* not found".
+- Exception to "never hand-edit generated code": `backend/app/admin/service/internal/server/i_file_transfer_http.pb.go` is hand-patched to set the `UploadFileRequest.Source` oneof for multipart uploads (POST + PUT). Re-apply this patch after `make api` regenerates it; otherwise System → File Management upload fails with `unknown upload source`.
 - Admin TS types come from a different template: `buf generate --template buf.admin.typescript.gen.yaml` in `backend/api`.
 - **Ent regeneration must use feature flags** (see `backend/app.mk`): `privacy`, `entql`, `sql/modifier`, `sql/upsert`, `sql/lock`. Plain `ent generate ./ent/schema` deletes `ent/privacy` and breaks the build.
 - If codegen runs through a root-owned Docker container, generated files become root-owned; `git checkout`/`reset` will fail until ownership is restored (`docker run --rm -v "$PWD":/src alpine chown -R 1000:1000 /src/backend/api/gen`).

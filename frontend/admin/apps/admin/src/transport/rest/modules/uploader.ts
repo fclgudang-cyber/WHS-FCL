@@ -20,10 +20,10 @@ class FileUploader {
       formData.append(key, value);
     });
 
+    // Jangan set Content-Type manual: axios harus menambahkan boundary.
     const finalConfig: AxiosRequestConfig = {
       ...config,
       headers: {
-        'Content-Type': 'multipart/form-data',
         ...config?.headers,
       },
     };
