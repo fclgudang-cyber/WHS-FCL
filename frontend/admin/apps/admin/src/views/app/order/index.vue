@@ -253,7 +253,19 @@ function addScanItem() {
     message.warning('SKU / barcode tidak ditemukan di Stock Barang');
     return;
   }
-  const item = { ...newItem(), sku: String(found.sku ?? '') };
+  const sku = String(found.sku ?? '').trim();
+  // SKU yang sama tidak membuat baris baru — langsung tambah Qty.
+  const existing = items.value.find(
+    (i) => String(i.sku ?? '').trim().toLowerCase() === sku.toLowerCase(),
+  );
+  if (existing) {
+    existing.qty = num(existing.qty) + 1;
+    if (!String(existing.nama ?? '').trim()) onSkuChange(existing, sku);
+    message.success(`${sku} — Qty menjadi ${existing.qty}`);
+    scanInput.value = '';
+    return;
+  }
+  const item = { ...newItem(), sku };
   onSkuChange(item, item.sku);
   item.qty = 1;
   items.value.push(item);
