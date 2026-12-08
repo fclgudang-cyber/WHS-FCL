@@ -20,12 +20,14 @@ class FileUploader {
       formData.append(key, value);
     });
 
-    // Jangan set Content-Type manual: axios harus menambahkan boundary.
+    // RequestClient punya default global Content-Type: application/json.
+    // Harus dihapus supaya axios bisa mengisi multipart + boundary-nya sendiri.
+    const headers: Record<string, any> = { ...(config?.headers as Record<string, any> ?? {}) };
+    delete headers['Content-Type'];
+    delete headers['content-type'];
     const finalConfig: AxiosRequestConfig = {
       ...config,
-      headers: {
-        ...config?.headers,
-      },
+      headers,
     };
 
     // Use the request method instead of post to avoid type inference issues
