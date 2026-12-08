@@ -916,18 +916,23 @@ function exportHasilTerpilih() {
     'KODE ASET', 'NAMA ASET', 'JENIS DATA', 'QTY SISTEM', 'QTY FISIK', 'SELISIH ASET', 'KONDISI', 'WAKTU SCAN'];
   const lines: string[][] = [header];
   for (const ses of chosen) {
-    const common = [
-      String(ses.tanggal ?? '').slice(0, 10), ses.divisi || 'Semua Divisi', ses.status || '',
+    // Divisi diekspor PER BARIS (dari log aset / master aset), bukan divisi sesi.
+    // Sesi bisa berisi aset divisi lain saat scan lintas divisi.
+    const base = [
+      String(ses.tanggal ?? '').slice(0, 10), ses.status || '',
       String(ses.totalAsset ?? ''), String(ses.terscan ?? ''),
       String(selisihOf(ses) === 0 ? 'Sesuai' : 'Selisih ' + Math.abs(selisihOf(ses))),
       ses.createdBy || '',
     ];
+    const sesDivisi = ses.divisi || 'Semua Divisi';
     for (const l of logsOfSession(ses)) {
-      lines.push([...common, String(l.assetCode ?? ''), String(l.assetNama ?? ''), 'Ter-scan',
+      const divisi = String(l.divisi ?? '').trim() || sesDivisi;
+      lines.push([base[0], divisi, ...base.slice(1), String(l.assetCode ?? ''), String(l.assetNama ?? ''), 'Ter-scan',
         String(l.qtySistem ?? ''), String(l.qtyFisik ?? ''), String(selisihFisik(l)), String(l.kondisi ?? ''), String(l.scannedAt ?? '')]);
     }
     for (const a of missingOfSession(ses)) {
-      lines.push([...common, String(a.code ?? ''), String(a.nama ?? ''), 'Belum di-scan',
+      const divisi = String(a.divisi ?? '').trim() || sesDivisi;
+      lines.push([base[0], divisi, ...base.slice(1), String(a.code ?? ''), String(a.nama ?? ''), 'Belum di-scan',
         String(num(a.qty)), '', '', '', '']);
     }
   }
