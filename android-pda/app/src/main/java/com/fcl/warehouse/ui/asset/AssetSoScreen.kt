@@ -202,14 +202,13 @@ private fun ScanView(vm: AssetSoViewModel, onConfirm: (ConfirmRequest) -> Unit) 
     val task = vm.activeTask
     val session = vm.activeSession
 
-    // PDA keyboard-wedge mengetik kode lalu mengirim Enter. Beberapa mesin hanya
-    // mengetik tanpa Enter / tombol OK. Begitu kode cocok persis dengan master
-    // Asset, langsung jalankan scan (tanpa klik tombol dan tanpa Enter).
+    // Scanner PDA sering hanya mengetik kode WITHOUT Enter. Setelah tidak ada
+    // karakter baru selama 400 ms, langsung jalankan scan — juga untuk kode yang
+    // tidak ada di master agar notifikasi "kode ditolak" tetap muncul.
     LaunchedEffect(vm.scanCode, vm.busy) {
         val code = vm.scanCode.trim()
         if (!vm.canScan || vm.busy || code.length < 3) return@LaunchedEffect
-        if (vm.assets.none { norm(it.code) == norm(code) }) return@LaunchedEffect
-        delay(120)
+        delay(400)
         if (code == vm.scanCode.trim() && vm.canScan && !vm.busy) vm.recordScan(code)
     }
 
