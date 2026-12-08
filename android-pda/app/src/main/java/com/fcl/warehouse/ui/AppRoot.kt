@@ -150,7 +150,7 @@ private fun LoginScreen() {
                     }
                     Spacer(Modifier.height(20.dp))
                     Text("FCL Warehouse", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("PDA", color = Color(0xFF93C5FD), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Mobile", color = Color(0xFF93C5FD), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Stok, aset, dan kas kecil dalam satu aplikasi.",
@@ -391,7 +391,7 @@ private fun TopBar(screen: PdaScreen, onBack: () -> Unit, onSettings: () -> Unit
                 Row {
                     Text("FCL Warehouse", color = PdaColors.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.width(4.dp))
-                    Text("PDA", color = Color(0xFF2563EB), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Mobile", color = Color(0xFF2563EB), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Text(
                     if (screen == PdaScreen.Home) "${store.operatorName} · $day · $clock" else screen.label,
