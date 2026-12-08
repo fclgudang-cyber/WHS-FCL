@@ -65,20 +65,6 @@ import com.fcl.warehouse.ui.theme.PdaColors
 
 @Composable
 fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel()) {
-    var showPicker by remember { mutableStateOf(false) }
-
-    if (showPicker) {
-        KaryawanPickerDialog(
-            employees = vm.employees,
-            currentId = vm.me?.id ?: "",
-            onDismiss = { showPicker = false },
-            onPick = {
-                vm.linkTo(it)
-                showPicker = false
-            },
-        )
-    }
-
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 28.dp),
@@ -103,11 +89,7 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
             }
         }
 
-        item { HeroCard(vm.myProfile, onRelink = { showPicker = true }) }
-
-        if (!vm.myProfile.connected) {
-            item { LinkProfileCard(onClick = { showPicker = true }) }
-        }
+        item { HeroCard(vm.myProfile) }
 
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +152,7 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
 }
 
 @Composable
-private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
+private fun HeroCard(profile: MyProfileInfo) {
     val statusWarn = profile.status in listOf(
         "Tidak Dijadwalkan", "Terlambat", "Cuti", "Sakit", "Izin", "Libur",
     )
@@ -267,18 +249,6 @@ private fun HeroCard(profile: MyProfileInfo, onRelink: () -> Unit) {
             TimeBlock(label = "JAM PULANG", value = profile.jamPulang, modifier = Modifier.weight(1f), alignEnd = true)
         }
 
-        Spacer(Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(12.dp))
-                .clickable { onRelink() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("Ganti profil", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        }
     }
 }
 
@@ -299,146 +269,6 @@ private fun TimeBlock(
             fontWeight = FontWeight.ExtraBold,
         )
     }
-}
-
-@Composable
-private fun LinkProfileCard(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFFFFBEB))
-            .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(16.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFFEF3C7)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Person, null, tint = Color(0xFFB45309), modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Hubungkan profil karyawan",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = PdaColors.text,
-            )
-            Text(
-                "Pilih data karyawan Anda agar shift & data profil tersinkron.",
-                fontSize = 10.sp,
-                color = PdaColors.muted,
-            )
-        }
-        Icon(Icons.Filled.ChevronRight, null, tint = Color(0xFFB45309), modifier = Modifier.size(18.dp))
-    }
-}
-
-@Composable
-private fun KaryawanPickerDialog(
-    employees: List<Karyawan>,
-    currentId: String,
-    onDismiss: () -> Unit,
-    onPick: (Karyawan) -> Unit,
-) {
-    var q by remember { mutableStateOf("") }
-    val filtered = remember(q, employees) {
-        val key = norm(q)
-        if (key.isEmpty()) {
-            employees
-        } else {
-            employees.filter {
-                norm(it.nama).contains(key) ||
-                    norm(it.divisi).contains(key) ||
-                    norm(it.jabatan).contains(key) ||
-                    norm(it.fingerprintId).contains(key)
-            }
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        title = { Text("Hubungkan Profil Karyawan", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                Text(
-                    "Pilih baris master karyawan yang sesuai dengan akun login ini.",
-                    fontSize = 11.sp,
-                    color = PdaColors.muted,
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = q,
-                    onValueChange = { q = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("Cari nama / divisi / fingerprint", fontSize = 12.sp, color = Color(0xFF94A3B8)) },
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = PdaColors.primary,
-                        unfocusedBorderColor = PdaColors.border,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                    ),
-                )
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 320.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(filtered, key = { it.id }) { k ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (k.id == currentId) PdaColors.primarySoft else Color(0xFFF8FAFC))
-                                .clickable { onPick(k) }
-                                .padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    k.nama.ifBlank { "-" },
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = PdaColors.text,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    "${k.divisi.ifBlank { "-" }} · ${k.jabatan.ifBlank { "-" }}",
-                                    fontSize = 10.sp,
-                                    color = PdaColors.muted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (k.id == currentId) {
-                                Badge("Tersambung", BadgeTone.Ok)
-                            }
-                        }
-                    }
-                    if (filtered.isEmpty()) {
-                        item {
-                            Text("Karyawan tidak ditemukan.", fontSize = 11.sp, color = PdaColors.muted)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Tutup", fontSize = 12.sp, color = PdaColors.muted)
-            }
-        },
-    )
 }
 
 @Composable
