@@ -63,8 +63,21 @@ class PettyCashViewModel : ViewModel() {
     var search by mutableStateOf("")
     var onlyBelum by mutableStateOf(false)
 
-    private val actor: String
-        get() = store.realname.ifBlank { store.username }.ifBlank { "PDA" }
+    // Nama pembuat memakai NAMA LENGKAP dari master Karyawan, bukan username.
+    private suspend fun actorName(): String {
+        val akun = store.realname.ifBlank { store.username }
+        val karyawan = try {
+            repo.loadKaryawan()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val linked = store.linkedKaryawanIdFor(store.username)
+        val cocok = karyawan.firstOrNull { it.id == linked }
+            ?: karyawan.firstOrNull { norm(it.nama) == norm(akun) }
+        return cocok?.nama?.takeIf { it.isNotBlank() }
+            ?: store.realname.takeIf { it.isNotBlank() }
+            ?: akun.ifBlank { "PDA" }
+    }
 
     // ── Muat / muat ulang ───────────────────────────────────────────────────
     fun load() {
@@ -212,7 +225,7 @@ class PettyCashViewModel : ViewModel() {
                     api.patch("pettycashperiod", existing.id, payload)
                     lastResult = ScanResult(true, "Periode diperbarui", existing.nama)
                 } else {
-                    payload.put("createdBy", actor)
+                    payload.put("createdBy", actorName())
                     val text = api.insert("pettycashperiod", listOf(payload))
                     val newId = createdId(text)
                     if (newId.isNotBlank()) {
@@ -319,7 +332,7 @@ class PettyCashViewModel : ViewModel() {
                     api.patch("pettycash", existing.id, payload)
                     lastResult = ScanResult(true, "Transaksi diperbarui", kategori)
                 } else {
-                    payload.put("createdBy", actor)
+                    payload.put("createdBy", actorName())
                     api.insert("pettycash", listOf(payload))
                     lastResult = ScanResult(true, "Transaksi ditambahkan", kategori)
                 }
