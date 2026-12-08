@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,8 +29,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,12 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,6 +103,8 @@ private fun LoginScreen() {
     val server = BuildConfig.DEFAULT_SERVER
     var username by remember { mutableStateOf(store.username) }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var ingatSaya by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
@@ -109,81 +118,127 @@ private fun LoginScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // ── Hero navy ────────────────────────────────────────────────────
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                    .height(330.dp)
+                    .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
                     .background(Brush.linearGradient(listOf(PdaColors.navy, PdaColors.navy2))),
             ) {
                 Column(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(24.dp),
+                        .align(Alignment.TopStart)
+                        .padding(start = 28.dp, top = 92.dp, end = 24.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0x24FFFFFF)),
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0x24FFFFFF))
+                            .border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(18.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Filled.AccountBalance,
                             null,
                             tint = Color(0xFFBFDBFE),
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(32.dp),
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row {
-                        Text("FCL Warehouse", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                        Spacer(Modifier.width(6.dp))
-                        Text("PDA", color = Color(0xFF93C5FD), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    }
+                    Spacer(Modifier.height(22.dp))
+                    Text("FCL Warehouse", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("PDA", color = Color(0xFF93C5FD), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        "Masuk untuk memakai mode handheld",
-                        color = Color(0xB3FFFFFF),
-                        fontSize = 11.sp,
+                        "Stok, aset, dan kas kecil dalam satu aplikasi.",
+                        color = Color(0xC9FFFFFF),
+                        fontSize = 13.sp,
                     )
                 }
             }
 
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
-                Text("Username", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PdaColors.muted)
-                Spacer(Modifier.height(5.dp))
+            // ── Kartu login ──────────────────────────────────────────────────
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .offset(y = (-56).dp)
+                    .shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = Color(0x1A0B1F3A))
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Color.White)
+                    .padding(24.dp),
+            ) {
+                Text("Masuk", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = PdaColors.text)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Gunakan akun karyawan Anda untuk melanjutkan.",
+                    fontSize = 13.sp,
+                    color = PdaColors.muted,
+                )
+
+                Spacer(Modifier.height(22.dp))
+                Text("Username / ID Karyawan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PdaColors.text)
+                Spacer(Modifier.height(7.dp))
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Person, null, tint = PdaColors.muted, modifier = Modifier.size(18.dp)) },
-                    placeholder = { Text("username", fontSize = 13.sp, color = Color(0xFF94A3B8)) },
+                    leadingIcon = { Icon(Icons.Filled.Person, null, tint = PdaColors.muted, modifier = Modifier.size(20.dp)) },
+                    placeholder = { Text("Masukkan username", fontSize = 13.sp, color = Color(0xFF94A3B8)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = fieldColors(),
                 )
 
-                Spacer(Modifier.height(14.dp))
-                Text("Password", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PdaColors.muted)
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(16.dp))
+                Text("Kata sandi", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PdaColors.text)
+                Spacer(Modifier.height(7.dp))
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Filled.Lock, null, tint = PdaColors.muted, modifier = Modifier.size(18.dp)) },
-                    placeholder = { Text("password", fontSize = 13.sp, color = Color(0xFF94A3B8)) },
-                    visualTransformation = PasswordVisualTransformation(),
+                    leadingIcon = { Icon(Icons.Filled.Lock, null, tint = PdaColors.muted, modifier = Modifier.size(20.dp)) },
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                null,
+                                tint = PdaColors.muted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
+                    placeholder = { Text("Masukkan kata sandi", fontSize = 13.sp, color = Color(0xFF94A3B8)) },
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = fieldColors(),
                 )
 
                 if (error.isNotBlank()) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
                     Text(error, color = PdaColors.danger, fontSize = 11.sp)
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = ingatSaya, onCheckedChange = { ingatSaya = it })
+                    Text("Ingat saya", fontSize = 12.sp, color = PdaColors.text)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "Lupa sandi?",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PdaColors.primary,
+                        modifier = Modifier.clickable {
+                            error = "Hubungi administrator FCL untuk mereset kata sandi."
+                        },
+                    )
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -206,10 +261,8 @@ private fun LoginScreen() {
                             }
                         }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PdaColors.primary),
                     enabled = !loading,
                 ) {
@@ -217,15 +270,14 @@ private fun LoginScreen() {
                         CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(if (loading) "Memproses…" else "Masuk", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(if (loading) "Memproses…" else "Masuk  →", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
+            }
 
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "Aplikasi native untuk PDA / handheld. Data langsung tersambung ke server FCL Warehouse.",
-                    fontSize = 10.sp,
-                    color = PdaColors.muted,
-                )
+            Spacer(Modifier.weight(1f).height(56.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 24.dp)) {
+                Text("Perangkat PDA · Terhubung ke sistem web FCL", fontSize = 11.sp, color = PdaColors.muted)
+                Text("Versi 1.0", fontSize = 11.sp, color = PdaColors.muted)
             }
         }
     }
