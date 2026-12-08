@@ -52,7 +52,6 @@ import com.fcl.warehouse.data.AssetTask
 import com.fcl.warehouse.data.OpnameLog
 import com.fcl.warehouse.data.fmtNum
 import com.fcl.warehouse.data.norm
-import kotlinx.coroutines.delay
 import com.fcl.warehouse.ui.components.Badge
 import com.fcl.warehouse.ui.components.BadgeTone
 import com.fcl.warehouse.ui.components.ChipRow
@@ -201,16 +200,6 @@ private fun TaskCard(
 private fun ScanView(vm: AssetSoViewModel, onConfirm: (ConfirmRequest) -> Unit) {
     val task = vm.activeTask
     val session = vm.activeSession
-
-    // Scanner PDA sering hanya mengetik kode WITHOUT Enter. Setelah tidak ada
-    // karakter baru selama 400 ms, langsung jalankan scan — juga untuk kode yang
-    // tidak ada di master agar notifikasi "kode ditolak" tetap muncul.
-    LaunchedEffect(vm.scanCode, vm.busy) {
-        val code = vm.scanCode.trim()
-        if (!vm.canScan || vm.busy || code.length < 3) return@LaunchedEffect
-        delay(400)
-        if (code == vm.scanCode.trim() && vm.canScan && !vm.busy) vm.recordScan(code)
-    }
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
