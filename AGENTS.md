@@ -30,6 +30,7 @@ Sub-project rules: `backend/AGENTS.md` and `frontend/admin/AGENTS.md` are author
 ## Deploy / runtime
 - No GitLab CI (the build job was removed; `.gitlab-ci.yml` absent). Both `origin` (GitLab `whymikdad/WHS-FCL`) and `github` (`fclgudang-cyber/WHS-FCL`) remotes exist; `main` is the deployed branch.
 - Coolify uses `docker-compose.coolify.yaml` + `deploy/coolify/Dockerfile`. Build-time `VITE_AES_KEY` must equal runtime `aes_key` (same default in both places). Copy `.env.example` → `.env` and set JWT/DB/MinIO secrets.
+- Docker Hub pull/build TLS error `x509: certificate is valid for *.ticketbooth.com.au ... not registry-1.docker.io` means the deploy server's dnsmasq has a stale `address=/registry-1.docker.io/<old-ip>` pin (was in `/etc/dnsmasq.d/dockerhub.conf`, added 2025-11). Remove the pin/local entries and restart dnsmasq; it must forward to dnscrypt-proxy `127.0.0.1#5353`. Also remove `*.old`/`*.bak` files from `/etc/dnsmasq.d` since dnsmasq still loads them.
 - FCL webhook/ADMS port `8085`; uploads are a named volume `fcl-uploads`; WhatsApp gateway config lives in table `wa_gateway` (shared by all browsers).
 
 ## Android PDA build (from `android-pda/`)
