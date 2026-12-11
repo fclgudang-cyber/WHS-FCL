@@ -1,6 +1,6 @@
 <template>
   <!-- Brand mark "Vortex" v2 (selected design in docs/brand/):
-       vortex main mark + two counter-rotating dashed ring flows + orbital light dots + four-direction drifting wind trails + GHOST geometric wordmark,
+       vortex main mark + two counter-rotating dashed ring flows + orbital light dots + four-direction drifting wind trails + WAREHOUSE wordmark,
        palette derived from the primary color hsl(212 100% 45%) in docs/design-language.md.
        Animations respect prefers-reduced-motion; the float animation on the outer .slogan-icon is provided by the parent. -->
   <svg
@@ -120,24 +120,17 @@
         <path d="M264 199 A58 58 0 1 1 204 282" stroke-width="54" />
       </g>
     </g>
+    <!-- Wordmark: WAREHOUSE -->
     <g
-      transform="translate(185,464) scale(0.30)"
-      fill="none"
-      stroke="#0d74f2"
-      stroke-opacity="0.5"
-      stroke-width="20"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      fill="#0d74f2"
+      fill-opacity="0.55"
+      font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
+      font-size="40"
+      font-weight="700"
+      letter-spacing="4"
+      text-anchor="middle"
     >
-      <path d="M70 22 A40 40 0 1 0 82 50 L56 50" />
-      <g transform="translate(126,0)"><circle cx="42" cy="50" r="40" /></g>
-      <path transform="translate(254,0)" d="M10 0 L30 100 L48 30 L66 100 L86 0" />
-      <path transform="translate(384,0)" d="M10 0 L10 100" />
-      <path transform="translate(438,0)" d="M10 100 L10 0 L74 100 L74 0" />
-      <path
-        transform="translate(546,0)"
-        d="M10 0 L10 100 M10 0 L24 0 A50 50 0 0 1 24 100 L10 100"
-      />
+      <text x="278" y="498">WAREHOUSE</text>
     </g>
   </svg>
 </template>
