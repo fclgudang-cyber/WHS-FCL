@@ -15,6 +15,7 @@ import * as XLSX from 'xlsx';
 
 import { fclPatch, fclQuery } from '#/api/warehouse';
 import FclPagination from '#/components/warehouse/warehouse-pagination.vue';
+import { uniqueDivisions } from '#/utils/divisi';
 
 interface Karyawan {
   id: string;
@@ -185,8 +186,7 @@ const activeKaryawan = computed(() => karyawan.value.filter((k) => !isResigned(k
 const displayRows = computed(() => activeKaryawan.value.map((k) => buildRow(k, tanggal.value)));
 
 const divisiOptions = computed(() =>
-  [...new Set(activeKaryawan.value.map((k) => String(k.divisi ?? '').trim()).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'id')),
+  uniqueDivisions(activeKaryawan.value.map((k) => k.divisi)),
 );
 
 const filtered = computed(() => {

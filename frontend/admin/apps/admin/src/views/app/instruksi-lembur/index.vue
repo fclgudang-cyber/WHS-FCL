@@ -9,6 +9,7 @@ import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
 import { fclDelete, fclDeleteWhere, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import { sameDivisi, uniqueDivisions } from '#/utils/divisi';
 
 interface Karyawan { id: string; nama?: string | null; divisi?: string | null; jabatan?: string | null }
 interface Roster { id: string; Bulan?: string; Nama?: string; Divisi?: string; Jabatan?: string; [key: string]: any }
@@ -62,12 +63,12 @@ const newItem = (): Detail => ({
   jamKerja: 0, jamLembur: 0, totalJam: 0, rosterId: '',
 });
 
-const divisiOptions = computed(() => ['Semua Divisi', ...new Set(karyawanList.value
-  .map((k) => String(k.divisi ?? '').trim()).filter(Boolean))].sort((a, b) => a === 'Semua Divisi' ? -1 : b === 'Semua Divisi' ? 1 : a.localeCompare(b, 'id')));
+const divisiOptions = computed(() => ['Semua Divisi', ...uniqueDivisions(karyawanList.value
+  .map((k) => k.divisi))]);
 const namaOptions = computed(() => {
   const d = form.divisiFilter;
   return [...new Set(karyawanList.value
-    .filter((k) => d === 'Semua Divisi' || String(k.divisi ?? '') === d)
+    .filter((k) => d === 'Semua Divisi' || sameDivisi(k.divisi, d))
     .map((k) => String(k.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
 });
 

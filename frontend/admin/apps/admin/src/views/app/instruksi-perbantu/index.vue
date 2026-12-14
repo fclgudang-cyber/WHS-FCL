@@ -21,6 +21,7 @@ import dayjs from 'dayjs';
 import * as XLSX from 'xlsx';
 
 import { fclDelete, fclDeleteWhere, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import { sameDivisi, uniqueDivisions } from '#/utils/divisi';
 
 import {
   affectedDivisi,
@@ -214,32 +215,14 @@ async function simpanAlasan() {
   alasanTargetRow.value = null;
 }
 
-const divisiOptions = computed(() =>
-  [
-    'Semua Divisi',
-    ...new Set(
-      karyawanList.value
-        .map((k) => String(k.divisi ?? '').trim())
-        .filter(Boolean),
-    ),
-  ].sort((a, b) =>
-    a === 'Semua Divisi'
-      ? -1
-      : b === 'Semua Divisi'
-        ? 1
-        : a.localeCompare(b, 'id'),
-  ),
-);
+const divisiOptions = computed(() => [
+  'Semua Divisi',
+  ...uniqueDivisions(karyawanList.value.map((k) => k.divisi)),
+]);
 
 // Pilihan divisi tujuan untuk dropdown (tanpa opsi "Semua Divisi").
 const divisiTujuanOptions = computed(() =>
-  [
-    ...new Set(
-      karyawanList.value
-        .map((k) => String(k.divisi ?? '').trim())
-        .filter(Boolean),
-    ),
-  ].sort((a, b) => a.localeCompare(b, 'id')),
+  uniqueDivisions(karyawanList.value.map((k) => k.divisi)),
 );
 
 const namaOptions = computed(() => {
@@ -247,7 +230,7 @@ const namaOptions = computed(() => {
   return [
     ...new Set(
       karyawanList.value
-        .filter((k) => d === 'Semua Divisi' || String(k.divisi ?? '') === d)
+        .filter((k) => d === 'Semua Divisi' || sameDivisi(k.divisi, d))
         .map((k) => String(k.nama ?? '').trim())
         .filter(Boolean),
     ),

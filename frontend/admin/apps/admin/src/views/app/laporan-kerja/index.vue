@@ -11,6 +11,7 @@ import dayjs from 'dayjs';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import FclCrud from '#/components/warehouse/warehouse-crud.vue';
+import { uniqueDivisions } from '#/utils/divisi';
 
 interface LaporanRow {
   id: string;
@@ -100,15 +101,11 @@ const divisiKaryawan = ref<string[]>([]);
 // Target KPI per divisi (tabel kpitarget), dipakai untuk penanda "Target Tidak Tercapai".
 const kpiTargets = ref<Record<string, number>>({});
 const daftarDivisi = computed(() => {
-  const set = new Set<string>(divisiKaryawan.value);
-  rows.value.forEach((r) => {
-    String(r.divisi ?? '')
-      .split(/[,/]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .forEach((s) => set.add(s.toUpperCase()));
-  });
-  return ['Semua Divisi', ...[...set].sort((a, b) => a.localeCompare(b, 'id'))];
+  const set = uniqueDivisions([
+    ...divisiKaryawan.value,
+    ...rows.value.map((r) => r.divisi),
+  ]);
+  return ['Semua Divisi', ...set];
 });
 const divisiOptions = computed(() => daftarDivisi.value
   .filter((d) => d !== 'Semua Divisi')
