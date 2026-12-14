@@ -16,6 +16,22 @@ import dayjs from 'dayjs';
 
 import { fclDelete, fclDeleteWhere, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 
+import {
+  affectedDivisi,
+  aggForRow,
+  detailJam,
+  divisionTokens,
+  divKey,
+  emptyAgg,
+  isPengurang,
+  jamPenguranganAsal,
+  norm,
+  originOnlyTokens,
+  penguranganJam,
+  recalcLaporan,
+  targetTokens,
+} from './sync';
+
 interface Karyawan {
   id: string;
   nama?: string | null;
@@ -157,6 +173,14 @@ function onAlasanChange(row: Detail) {
   alasanTargetRow.value = row;
   alasanBaru.value = '';
   alasanModalOpen.value = true;
+}
+
+// Pengurangan mengurangi divisi karyawan itu sendiri; isi otomatis agar
+// sinkronisasi ke Laporan Kerja jelas divisi mana yang terdampak.
+function onTipeChange(row: Detail) {
+  if (row.tipe === 'Pengurangan' && !row.divisiTujuan) {
+    row.divisiTujuan = row.divisi;
+  }
 }
 
 async function simpanAlasan() {
@@ -383,11 +407,6 @@ function masterDetails(id: unknown): any[] {
 function countTipe(id: unknown, tipe: Tipe): number {
   return masterDetails(id).filter((d) => String(d.tipe) === tipe).length;
 }
-// Jam pengurangan divisi asal selalu mengikuti (sinkron dengan) jam perbantuan.
-// Jadi bila perbantuan 4 jam, jam pengurangan divisi asal juga 4 jam.
-function jamPenguranganAsal(jam: number): number {
-  return jam;
-}
 // Jumlah pengurangan: tipe Pengurangan lama + divisi asal yang dipinjamkan ke divisi lain.
 function countPengurangan(id: unknown): number {
   return masterDetails(id).filter((d) => {
@@ -395,17 +414,6 @@ function countPengurangan(id: unknown): number {
     return originOnlyTokens(d).length > 0;
   }).length;
 }
-// Jam pengurangan per baris: divisi asal berkurang sesuai aturan jam di atas.
-function penguranganJam(d: any): number {
-  if (isPengurang(d)) {
-    return Number(d.jamPengurangan ?? d.totalJam ?? 0);
-  }
-  if (originOnlyTokens(d).length) {
-    return jamPenguranganAsal(detailJam(d));
-  }
-  return 0;
-}
-
 function lihatDetail(m: any) {
   detailTitle.value = `${m.judul || 'Instruksi'} — ${String(m.tanggal || '').slice(0, 10)}`;
   detailRows.value = masterDetails(m.id);
@@ -552,112 +560,6 @@ async function simpan() {
 }
 
 // ── Sinkronisasi ke Laporan Kerja ────────────────────────────────────────────
-function norm(v: unknown): string {
-  return String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
-}
-// Kunci pembanding divisi: abaikan spasi & tanda baca sehingga
-// "MARKET PLACE", "MARKET-PLACE", dan "MARKETPLACE" dianggap sama.
-function divKey(v: unknown): string {
-  return norm(v).replace(/[^A-Z0-9]/g, '');
-}
-// Pecah nilai divisi gabungan ("A / B, C") menjadi token unik.
-function divisionTokens(v: unknown): string[] {
-  return [
-    ...new Set(
-      String(v ?? '')
-        .split(/[,/;|]+/)
-        .map(norm)
-        .filter(Boolean),
-    ),
-  ];
-}
-// Divisi tujuan = divisiTujuan, fallback ke divisi karyawan bila kosong.
-function targetTokens(d: any): string[] {
-  const t = divisionTokens(d.divisiTujuan);
-  return t.length ? t : divisionTokens(d.divisi);
-}
-// Divisi asal karyawan (yang dipinjamkan).
-function originTokens(d: any): string[] {
-  return divisionTokens(d.divisi);
-}
-// Token divisi asal yang bukan bagian dari divisi tujuan.
-// Hanya token ini yang dikurangi (pengurangan) di Laporan Kerja.
-function originOnlyTokens(d: any): string[] {
-  const targets = new Set(targetTokens(d).map(divKey));
-  return originTokens(d).filter((t) => !targets.has(divKey(t)));
-}
-function isPengurang(d: any): boolean {
-  return /pengurang/i.test(String(d.tipe));
-}
-function detailJam(d: any): number {
-  return Number(d.jamPerbantuan ?? d.totalJam ?? 0);
-}
-// Divisi yang terdampak oleh satu detail instruksi: tujuan (ditambah) + asal (dikurangi).
-function affectedDivisi(d: any): string[] {
-  return [...new Set([...targetTokens(d), ...originOnlyTokens(d)])];
-}
-
-const emptyAgg = (): Agg => ({
-  perbantuan: 0,
-  names: [],
-  jamPerbantuan: 0,
-  pengurangan: 0,
-  jamPengurangan: 0,
-});
-
-/**
- * Hitung perbantuan & pengurangan untuk satu baris Laporan Kerja.
- * Divisi pada laporan bisa gabungan ("GUDANG, DRIVER"), sehingga pencocokan
- * memakai token + kunci yang dinormalisasi (bukan perbandingan teks mentah).
- * Setiap detail dihitung paling banyak satu kali per baris.
- */
-function aggForRow(list: any[], rowKeys: Set<string>): Agg | null {
-  const perbantuan = list.filter(
-    (d) => !isPengurang(d) && targetTokens(d).some((t) => rowKeys.has(divKey(t))),
-  );
-  const pengurangan = list.filter((d) => {
-    if (isPengurang(d)) {
-      return targetTokens(d).some((t) => rowKeys.has(divKey(t)));
-    }
-    return originOnlyTokens(d).some((t) => rowKeys.has(divKey(t)));
-  });
-  if (!perbantuan.length && !pengurangan.length) return null;
-  return {
-    perbantuan: perbantuan.length,
-    names: perbantuan.map((d) => String(d.nama ?? '').trim()).filter(Boolean),
-    jamPerbantuan: perbantuan.reduce((s, d) => s + detailJam(d), 0),
-    pengurangan: pengurangan.length,
-    jamPengurangan: pengurangan.reduce((s, d) => s + penguranganJam(d), 0),
-  };
-}
-
-function recalcLaporan(row: any, agg: Agg | null): Record<string, any> {
-  const tl = Number(row.totalTeamLeader ?? 0);
-  const st = Number(row.totalStaff ?? 0);
-  const ad = Number(row.totalAdmin ?? 0);
-  const phl = Number(row.totalPHL ?? 0);
-  const lembur = Number(row.jamLembur ?? 0);
-  const jamPHL = Number(row.jamKerjaPHL ?? 0);
-  const pb = Number(agg?.perbantuan ?? 0);
-  const pg = Number(agg?.pengurangan ?? 0);
-  const jpb = Number(agg?.jamPerbantuan ?? 0);
-  const jpg = Number(agg?.jamPengurangan ?? 0);
-  const jamNormal = (tl + st + ad) * 8;
-  const totalJam = jamNormal + lembur + jpb + jamPHL - jpg;
-  const totalOrang = Math.max(0, tl + st + ad + phl + pb - pg);
-  return {
-    perbantuan: String(pb),
-    perbantuanNames: agg?.names.join(', ') ?? '',
-    jamPerbantuan: String(jpb),
-    pengurangan: String(pg),
-    jamPengurangan: String(jpg),
-    totalOrang: String(totalOrang),
-    totalJamKerja: String(Math.round(totalJam * 10) / 10),
-    totalKecukupanJamKerja: String(jamNormal),
-    totalKesesuaian: String(Math.round((totalJam - jamNormal) * 10) / 10),
-    autoHitung: 'Ya',
-  };
-}
 
 /**
  * Hitung ulang perbantuan & pengurangan pada Laporan Kerja untuk satu tanggal.
@@ -1002,7 +904,7 @@ async function sinkronSemuaDivisi() {
             <span class="il-readonly">
               {{ row.jamKerja ? `${row.jamKerja} jam` : 'Auto' }}
             </span>
-            <select v-model="row.tipe" class="il-input">
+            <select v-model="row.tipe" class="il-input" @change="onTipeChange(row)">
               <option value="Perbantuan">Perbantuan</option>
               <option value="Pengurangan">Pengurangan</option>
             </select>
