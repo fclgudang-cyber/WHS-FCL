@@ -2,10 +2,11 @@
 
 import {
   Alert,
-  DatePicker,
   Button,
   Card,
+  Checkbox,
   Col,
+  DatePicker,
   Descriptions,
   Divider,
   Dropdown,
@@ -56,5 +57,6 @@ export function registerGlobComp(app: App) {
     .use(Divider)
     .use(Menu)
     .use(Tree)
+    .use(Checkbox)
     .use(DatePicker);
 }
