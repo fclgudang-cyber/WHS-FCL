@@ -494,10 +494,18 @@ create table if not exists "instruksiperbantudetail" (
   "divisiTujuan" text,
   "tipe" text,
   "shift" text,
+  "alasan" text,
   "jamKerja" numeric(14,2),
   "jamPerbantuan" numeric(14,2),
   "jamPengurangan" numeric(14,2),
   "totalJam" numeric(14,2),
+  "createdAt" text
+);
+
+-- instruksiperbantualasan (daftar alasan dropdown, bisa ditambah dari UI)
+create table if not exists "instruksiperbantualasan" (
+  id text primary key default gen_random_uuid()::text,
+  "alasan" text,
   "createdAt" text
 );
 
@@ -942,6 +950,7 @@ select fcl_add_column('instruksiperbantudetail', 'jamKerja', 'numeric(14,2)');
 select fcl_add_column('instruksiperbantudetail', 'jamPerbantuan', 'numeric(14,2)');
 select fcl_add_column('instruksiperbantudetail', 'jamPengurangan', 'numeric(14,2)');
 select fcl_add_column('instruksiperbantudetail', 'totalJam', 'numeric(14,2)');
+select fcl_add_column('instruksiperbantudetail', 'alasan', 'text');
 select fcl_add_column('instruksiperbantudetail', 'createdAt', 'text');
 select fcl_add_column('jadwalroster', 'Bulan', 'text');
 select fcl_add_column('jadwalroster', 'Nama', 'text');

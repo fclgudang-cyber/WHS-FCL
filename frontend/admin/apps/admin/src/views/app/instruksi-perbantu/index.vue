@@ -42,6 +42,7 @@ interface Detail {
   tipe: Tipe;
   jam: number;
   totalJam: number;
+  alasan: string;
   rosterId: string;
 }
 
@@ -96,8 +97,92 @@ const newItem = (): Detail => ({
   tipe: 'Perbantuan',
   jam: 0,
   totalJam: 0,
+  alasan: '',
   rosterId: '',
 });
+
+// ── Alasan (dropdown, bisa ditambah dari UI) ─────────────────────────────────
+const DEFAULT_ALASAN = [
+  'Bersih',
+  'Berangkat Modern Trade (MT)',
+  'Perbantuan Inbound',
+  'Perbantuan Consumable',
+];
+const alasanList = ref<string[]>([...DEFAULT_ALASAN]);
+const alasanModalOpen = ref(false);
+const alasanBaru = ref('');
+const alasanTargetRow = ref<Detail | null>(null);
+
+async function loadAlasan() {
+  try {
+    const rows = await fclQuery<any>('instruksiperbantualasan', {
+      select: '*',
+      order: 'createdAt.asc',
+      limit: 500,
+    });
+    const unique = new Map<string, string>();
+    rows.forEach((r) => {
+      const name = String(r.alasan ?? '').trim();
+      if (name) unique.set(name.toLowerCase(), name);
+    });
+    if (unique.size > 0) {
+      alasanList.value = [...unique.values()];
+    } else {
+      await seedAlasan();
+    }
+  } catch {
+    // Tabel belum dibuat / offline: pakai daftar default agar dropdown tetap jalan.
+    alasanList.value = [...DEFAULT_ALASAN];
+  }
+}
+
+async function seedAlasan() {
+  try {
+    await fclInsert(
+      'instruksiperbantualasan',
+      DEFAULT_ALASAN.map((alasan) => ({
+        alasan,
+        createdAt: dayjs().format('YYYY-MM-DDTHH:mm:ss'),
+      })),
+    );
+  } catch {
+    /* tetap pakai daftar default di memori */
+  }
+  alasanList.value = [...DEFAULT_ALASAN];
+}
+
+function onAlasanChange(row: Detail) {
+  if (row.alasan !== '__add__') return;
+  row.alasan = '';
+  alasanTargetRow.value = row;
+  alasanBaru.value = '';
+  alasanModalOpen.value = true;
+}
+
+async function simpanAlasan() {
+  const value = alasanBaru.value.trim();
+  if (!value) {
+    message.warning('Alasan wajib diisi');
+    return;
+  }
+  const existing = alasanList.value.find(
+    (a) => a.toLowerCase() === value.toLowerCase(),
+  );
+  const finalValue = existing ?? value;
+  if (!existing) {
+    try {
+      await fclInsert('instruksiperbantualasan', [
+        { alasan: value, createdAt: dayjs().format('YYYY-MM-DDTHH:mm:ss') },
+      ]);
+    } catch {
+      /* tetap dipakai di sesi ini */
+    }
+    alasanList.value = [...alasanList.value, value];
+  }
+  if (alasanTargetRow.value) alasanTargetRow.value.alasan = finalValue;
+  alasanModalOpen.value = false;
+  alasanTargetRow.value = null;
+}
 
 const divisiOptions = computed(() =>
   [
@@ -266,7 +351,10 @@ async function load() {
   }
   loading.value = false;
 }
-onMounted(load);
+onMounted(() => {
+  void load();
+  void loadAlasan();
+});
 
 function bukaBaru() {
   form.tanggal = dayjs().format('YYYY-MM-DD');
@@ -373,7 +461,7 @@ async function simpan() {
     message.warning('Pilih minimal satu nama karyawan');
     return;
   }
-  // Divisi asal & tujuan wajib diketahui agar perbantuan dan pengurangan
+  // Divisi asal wajib diketahui agar perbantuan dan pengurangan
   // benar-benar tersinkron ke Laporan Kerja (divisi asal = pengurangan).
   if (valid.some((i) => !String(i.divisi ?? '').trim())) {
     message.warning(
@@ -381,9 +469,15 @@ async function simpan() {
     );
     return;
   }
-  if (valid.some((i) => !String(i.divisiTujuan ?? '').trim())) {
+  // Divisi tujuan wajib untuk Perbantuan. Pengurangan tanpa divisi tujuan
+  // otomatis memakai divisi asal karyawan.
+  if (
+    valid.some(
+      (i) => i.tipe === 'Perbantuan' && !String(i.divisiTujuan ?? '').trim(),
+    )
+  ) {
     message.warning(
-      'Pilih DIVISI TUJUAN untuk setiap karyawan agar perbantuan & pengurangan tersinkron ke Laporan Kerja',
+      'Pilih DIVISI TUJUAN untuk setiap karyawan perbantuan agar perbantuan & pengurangan tersinkron ke Laporan Kerja',
     );
     return;
   }
@@ -409,9 +503,14 @@ async function simpan() {
         instruksiId: masterId,
         nama: i.nama.trim(),
         divisi: i.divisi,
-        divisiTujuan: i.divisiTujuan,
+        // Pengurangan tanpa divisi tujuan = kurangi divisi asal.
+        divisiTujuan:
+          i.tipe === 'Pengurangan'
+            ? i.divisiTujuan || i.divisi
+            : i.divisiTujuan,
         tipe: i.tipe,
         shift: i.shift,
+        alasan: i.alasan || '',
         jamKerja: String(i.jamKerja),
         jamPerbantuan: i.tipe === 'Perbantuan' ? String(i.jam) : '0',
         // Jam pengurangan disimpan sinkron dengan jam perbantuan (divisi asal).
@@ -800,12 +899,14 @@ async function sinkronSemuaDivisi() {
     >
       <div class="il-form">
         <div class="il-note">
-          Tipe instruksi hanya <b>Perbantuan</b>: karyawan dari <b>divisi asal</b>
-          dipinjamkan ke <b>divisi tujuan</b>. Divisi tujuan bertambah orang &amp;
-          jam perbantuan. Divisi asal otomatis dikurangi <b>1 orang</b>, dan
-          <b>jam pengurangan mengikuti jam perbantuan</b> (tersinkron). Shift
-          &amp; jam shift per baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift. Saat
-          disimpan, perubahan otomatis disinkronkan ke Laporan Kerja untuk
+          Tipe instruksi: <b>Perbantuan</b> (karyawan dari <b>divisi asal</b>
+          dipinjamkan ke <b>divisi tujuan</b>; divisi tujuan bertambah orang &amp;
+          jam, divisi asal otomatis dikurangi <b>1 orang</b> dengan jam yang
+          sama) atau <b>Pengurangan</b> (jam divisi tujuan dikurangi; bila divisi
+          tujuan dikosongkan, dipakai divisi asal). Kolom <b>ALASAN</b> di ujung
+          baris bisa dipilih dari daftar atau ditambah sendiri.
+          Shift &amp; jam shift per baris <b>TERKUNCI</b> 🔒 dari Jadwal Shift.
+          Saat disimpan, perubahan otomatis disinkronkan ke Laporan Kerja untuk
           <b>semua divisi</b> pada tanggal ini.
         </div>
 
@@ -874,6 +975,7 @@ async function sinkronSemuaDivisi() {
             <span>JAM SHIFT 🔒</span>
             <span>TIPE</span>
             <span>JAM *</span>
+            <span>ALASAN</span>
             <span></span>
           </div>
           <div
@@ -902,6 +1004,7 @@ async function sinkronSemuaDivisi() {
             </span>
             <select v-model="row.tipe" class="il-input">
               <option value="Perbantuan">Perbantuan</option>
+              <option value="Pengurangan">Pengurangan</option>
             </select>
             <input
               v-model.number="row.jam"
@@ -910,6 +1013,17 @@ async function sinkronSemuaDivisi() {
               class="il-input"
               @input="row.totalJam = Number(row.jam || 0)"
             />
+            <select
+              v-model="row.alasan"
+              class="il-input"
+              @change="onAlasanChange(row)"
+            >
+              <option value="">Pilih alasan...</option>
+              <option v-for="a in alasanList" :key="a" :value="a">
+                {{ a }}
+              </option>
+              <option value="__add__">+ Tambah alasan...</option>
+            </select>
             <button
               type="button"
               class="il-del"
@@ -937,6 +1051,28 @@ async function sinkronSemuaDivisi() {
       </div>
     </a-modal>
 
+    <!-- Modal: tambah alasan -->
+    <a-modal
+      v-model:open="alasanModalOpen"
+      title="Tambah Alasan"
+      ok-text="Tambah"
+      cancel-text="Batal"
+      @ok="simpanAlasan"
+    >
+      <div class="il-alasan-form">
+        <input
+          v-model="alasanBaru"
+          class="il-input"
+          placeholder="Contoh: Perbantuan Consumable"
+          @keyup.enter="simpanAlasan"
+        />
+        <small>
+          Alasan ini langsung dipakai di dropdown baris yang sedang diisi dan
+          tersimpan untuk semua pengguna.
+        </small>
+      </div>
+    </a-modal>
+
     <!-- Modal: detail instruksi -->
     <a-modal
       v-model:open="detailOpen"
@@ -953,6 +1089,7 @@ async function sinkronSemuaDivisi() {
             <th>SHIFT</th>
             <th>JAM KERJA</th>
             <th>TIPE</th>
+            <th>ALASAN</th>
             <th>JAM PERBANTUAN</th>
             <th>JAM PENGURANGAN</th>
             <th>TOTAL</th>
@@ -966,12 +1103,13 @@ async function sinkronSemuaDivisi() {
             <td>{{ d.shift || '-' }}</td>
             <td>{{ d.jamKerja }}</td>
             <td>{{ d.tipe || '-' }}</td>
+            <td>{{ d.alasan || '-' }}</td>
             <td>{{ d.jamPerbantuan }}</td>
             <td>{{ penguranganJam(d) }}</td>
             <td>{{ d.totalJam }}</td>
           </tr>
           <tr v-if="!detailRows.length">
-            <td colspan="9" class="il-empty">Tidak ada detail.</td>
+            <td colspan="10" class="il-empty">Tidak ada detail.</td>
           </tr>
         </tbody>
       </table>
@@ -1005,12 +1143,14 @@ select.il-input { padding-right: 4px; }
 .il-merah { color: #dc2626 !important; }
 .il-syncbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid hsl(var(--border)); border-radius: 6px; font-size: 11px; }
 .il-detail-table { border: 1px solid hsl(var(--border)); border-radius: 8px; overflow: hidden; }
-.il-detail-head, .il-detail-row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 0.9fr 0.8fr 1fr 0.7fr 34px; gap: 7px; align-items: center; padding: 8px; }
+.il-detail-head, .il-detail-row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 0.9fr 0.8fr 1fr 0.7fr 1.2fr 34px; gap: 7px; align-items: center; padding: 8px; }
 .il-detail-head { background: hsl(var(--muted)); font-size: 9px; font-weight: 800; color: hsl(var(--muted-foreground)); }
 .il-detail-row { border-top: 1px solid hsl(var(--border)); }
 .il-readonly { font-size: 11px; padding: 7px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .il-del { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 5px; background: #dc2626; color: #fff; cursor: pointer; }
 .il-detail-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .il-check { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; }
+.il-alasan-form { display: flex; flex-direction: column; gap: 6px; }
+.il-alasan-form small { font-size: 10px; color: hsl(var(--muted-foreground)); }
 @media (max-width: 1200px) { .il-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

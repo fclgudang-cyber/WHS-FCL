@@ -121,6 +121,13 @@ func Init(dsn string) error {
 	if err := ensureFclTable("absensi_log"); err != nil {
 		return err
 	}
+	// Daftar alasan dropdown Instruksi Perbantu (bisa ditambah dari UI).
+	if err := ensureFclTable("instruksiperbantualasan"); err != nil {
+		return err
+	}
+	if _, err := db.Exec(`alter table instruksiperbantualasan add column if not exists alasan text`); err != nil {
+		return err
+	}
 	// Kolom tabel log webhook dibuat eksplisit karena penulisannya dilakukan
 	// langsung lewat db.Exec (bukan prepareRow yang menambah kolom otomatis).
 	for _, col := range []string{"event", "body", "quoted_body", "note", "from"} {
