@@ -35,6 +35,8 @@ Sub-project rules: `backend/AGENTS.md` and `frontend/admin/AGENTS.md` are author
 - Pertahankan `sys:platform_admin` / `sys:tenant_manager` di `meta.authority` route FCL agar akun tanpa Position (admin) tidak kehilangan menu.
 - Komponen VbenForm kustom yang memakai checkbox sendiri **wajib** mendeklarasikan `change` di `defineEmits` (lihat `PermissionCheckboxGroup.vue`). Kalau tidak, listener `onChange` bawaan form jatuh ke root element dan menerima event DOM yang bubble dari checkbox (nilai `"on"`), sehingga pilihan tidak tersimpan.
 - Regresi picker diuji via `pnpm test:unit` (`src/adapter/component/PermissionCheckboxGroup/__tests__`); `vitest.config.ts` root memetakan alias `#/`.
+- Position sebuah akun diatur di Users → Edit → Position (`positionIds`). Field form yang `disabled` **tetap divalidasi** vee-validate; atur aturan wajib lewat `dependencies.rules` (contoh password di `user-drawer`, lihat `user-form-schema.ts`), jangan `rules` statis, kalau tidak penyimpanan edit selalu gagal tanpa pesan.
+- `UserService.List` (core) meng-enrich `positionNames`/`roleNames`; `Get` sudah melakukannya. Tanpa ini kolom Position di tabel Users selalu kosong walau assignment tersimpan.
 
 ## Deploy / runtime
 - No GitLab CI (the build job was removed; `.gitlab-ci.yml` absent). Both `origin` (GitLab `whymikdad/WHS-FCL`) and `github` (`fclgudang-cyber/WHS-FCL`) remotes exist; `main` is the deployed branch.

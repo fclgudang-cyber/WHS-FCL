@@ -447,12 +447,15 @@ export const useAuthStore = defineStore('auth', () => {
     let positionCodes: null | Set<string> = null;
     try {
       const u: any = userStore.userInfo;
-      const ids = new Set<number>(
-        (u?.positionIds ?? []).filter((n: any) => Number.isFinite(n)),
-      );
-      if (u?.positionId !== null && u?.positionId !== undefined) {
-        ids.add(u.positionId);
-      }
+      const ids = new Set<number>();
+      const addId = (raw: any) => {
+        const id = Number(raw);
+        if (Number.isFinite(id) && id > 0) {
+          ids.add(id);
+        }
+      };
+      for (const n of u?.positionIds ?? []) addId(n);
+      addId(u?.positionId);
       if (ids.size > 0) {
         const res = await apiClient.positionService.List({
           page: 1,
@@ -472,11 +475,15 @@ export const useAuthStore = defineStore('auth', () => {
           if (granted.size > 0) {
             granted.add('sys:access_backend');
             positionCodes = granted;
+          } else {
+            console.warn(
+              '[permissions] Position assigned but has no Hak Akses, falling back to role codes',
+            );
           }
         }
       }
-    } catch {
-      /* noop */
+    } catch (error) {
+      console.warn('[permissions] Failed to resolve position Hak Akses', error);
     }
 
     const effective = positionCodes ?? roleCodes;

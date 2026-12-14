@@ -420,6 +420,14 @@ func (s *UserService) List(ctx context.Context, req *paginationV1.PagingRequest)
 		return nil, err
 	}
 
+	// Resolve role/position names for the page so the admin table can show
+	// which Position (and therefore which Hak Akses) an account has.
+	if len(resp.GetItems()) > 0 {
+		if enrichErr := s.enrichRelations(ctx, resp.Items); enrichErr != nil {
+			s.log.Errorf("enrich user relations failed: %s", enrichErr.Error())
+		}
+	}
+
 	return resp, nil
 }
 

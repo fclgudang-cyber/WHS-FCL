@@ -4,26 +4,6 @@ import { type DOMWrapper, mount } from '@vue/test-utils';
 import { Checkbox } from 'ant-design-vue';
 import { describe, expect, it } from 'vitest';
 
-/**
- * `@vben/icons` parses the bundled SVG files at import time with
- * `DOMParser.parseFromString(svg, 'image/svg+xml')`. happy-dom returns a
- * document without a root element, which surfaces as an unhandled rejection
- * and fails the whole test run. Return an empty root instead.
- */
-const OriginalDOMParser = globalThis.DOMParser;
-class SvgTolerantDOMParser extends OriginalDOMParser {
-  override parseFromString(data: string, type: string) {
-    const doc = super.parseFromString(data, type as DOMParserSupportedType);
-    if (doc.documentElement) {
-      return doc;
-    }
-    return {
-      documentElement: { childNodes: [], getAttribute: () => '' },
-    } as unknown as Document;
-  }
-}
-globalThis.DOMParser = SvgTolerantDOMParser as unknown as typeof DOMParser;
-
 // Register form components first (normally done in bootstrap()).
 const { initComponentAdapter } = await import('#/adapter/component');
 await initComponentAdapter();

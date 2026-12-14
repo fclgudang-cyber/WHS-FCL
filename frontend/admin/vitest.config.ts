@@ -22,5 +22,6 @@ export default defineConfig({
         inline: [/@vben/],
       },
     },
+    setupFiles: ['./vitest.setup.ts'],
   },
 });
