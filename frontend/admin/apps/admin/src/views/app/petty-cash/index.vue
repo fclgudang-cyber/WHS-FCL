@@ -214,6 +214,8 @@ const canSeeSaldoPeriode = computed(() =>
 const canSeeSisaSaldo = computed(() =>
   (accessStore.accessCodes ?? []).includes(SISA_SALDO_CODE),
 );
+/** Placeholder shown instead of a balance the user may not see. */
+const MASKED_SALDO = '*********';
 
 const txRows = computed(() => {
   let running = saldoAwal.value;
@@ -721,10 +723,9 @@ function exportExcel() {
     ? `${dMulai.format('D MMMM')}-${dSelesai.format('D MMMM YYYY')}`
     : String(period.nama || '-');
   const judul = `LAPORAN PETTY CASH - Periode ${periodeLabel}`;
-  const subjudul = `Periode: ${fmtTanggalPendek(period.tanggalMulai)} s/d ${fmtTanggalPendek(period.tanggalSelesai)}${canSeeSaldoPeriode.value ? ` | Saldo Awal: ${formatRp(toNum(period.saldoAwal))}` : ''}`;
+  const subjudul = `Periode: ${fmtTanggalPendek(period.tanggalMulai)} s/d ${fmtTanggalPendek(period.tanggalSelesai)} | Saldo Awal: ${canSeeSaldoPeriode.value ? formatRp(toNum(period.saldoAwal)) : MASKED_SALDO}`;
 
-  const showSaldo = canSeeSisaSaldo.value;
-  const header = ['No', 'Tanggal', 'Tipe', 'Kategori', 'Keterangan', 'Nominal', ...(showSaldo ? ['Saldo Berjalan'] : []), 'Status Bayar', 'Link Bukti', 'Input By'];
+  const header = ['No', 'Tanggal', 'Tipe', 'Kategori', 'Keterangan', 'Nominal', 'Saldo Berjalan', 'Status Bayar', 'Link Bukti', 'Input By'];
   const dataRows = txRows.value.map((r) => {
     const namaKat = String(r.kategori ?? '').trim();
     const kode = katKode.get(namaKat) ?? '';
@@ -734,25 +735,25 @@ function exportExcel() {
     const linkHtml = link
       ? `<a href="${esc(absUrl(link))}" target="_blank">${esc(link)}</a>`
       : '<span style="color:#b91c1c">tanpa bukti</span>';
-    const cols = [
+    return [
       String(r._no),
       dayjs(r.tanggal).isValid() ? dayjs(r.tanggal).format('MM/DD/YYYY') : '',
       tipe,
       esc(kat),
       esc(r.keterangan ?? ''),
       String(r._nomSigned),
+      canSeeSisaSaldo.value ? String(r._saldo) : MASKED_SALDO,
+      r._lunas ? 'Lunas' : 'Belum',
+      linkHtml,
+      esc(r.createdBy ?? ''),
     ];
-    if (showSaldo) cols.push(String(r._saldo));
-    cols.push(r._lunas ? 'Lunas' : 'Belum', linkHtml, esc(r.createdBy ?? ''));
-    return cols;
   });
 
-  const linkCol = showSaldo ? 8 : 7;
   const headHtml = header.map((h) => `<th class="head">${esc(h)}</th>`).join('');
   const bodyHtml = dataRows
     .map((cols) => `<tr>${cols.map((c, ci) => {
-      if (ci === 5 || (showSaldo && ci === 6)) return `<td class="num">${c}</td>`;
-      if (ci === linkCol) return `<td class="link">${c}</td>`;
+      if (ci === 5 || ci === 6) return `<td class="num">${c}</td>`;
+      if (ci === 8) return `<td class="link">${c}</td>`;
       if (ci === 0) return `<td class="center">${c}</td>`;
       return `<td>${c}</td>`;
     }).join('')}</tr>`).join('');
@@ -839,16 +840,16 @@ function printDokumen() {
     const nomStr = tipe === 'Masuk'
       ? `<span style="color:#16a34a;font-weight:700">+ Rp ${nom.toLocaleString('id-ID')}</span>`
       : `<span style="color:#dc2626;font-weight:700">- Rp ${nom.toLocaleString('id-ID')}</span>`;
-    return `<tr><td>${i + 1}</td><td>${esc((t.tanggal ?? '').slice(0, 10))}</td><td>${esc(tipe)}</td><td>${esc(t.kategori)}</td><td>${esc(t.keterangan)}</td><td class="r">${nomStr}</td>${canSeeSisaSaldo.value ? `<td class="r">Rp ${running.toLocaleString('id-ID')}</td>` : ''}<td>${t.statusBayar === 'Lunas' ? 'LUNAS' : 'BELUM BAYAR'}</td></tr>`;
+    return `<tr><td>${i + 1}</td><td>${esc((t.tanggal ?? '').slice(0, 10))}</td><td>${esc(tipe)}</td><td>${esc(t.kategori)}</td><td>${esc(t.keterangan)}</td><td class="r">${nomStr}</td><td class="r">${canSeeSisaSaldo.value ? `Rp ${running.toLocaleString('id-ID')}` : MASKED_SALDO}</td><td>${t.statusBayar === 'Lunas' ? 'LUNAS' : 'BELUM BAYAR'}</td></tr>`;
   }).join('');
   const body = `
     <h1>PERTANGGUNGJAWABAN PETTY CASH</h1>
-    <div class="sub">${esc(period.nama)} &nbsp;•&nbsp; ${esc(fmtTanggalPendek(period.tanggalMulai))} s/d ${esc(fmtTanggalPendek(period.tanggalSelesai))}${canSeeSaldoPeriode.value ? ` &nbsp;•&nbsp; Saldo Awal: <b>Rp ${toNum(period.saldoAwal).toLocaleString('id-ID')}</b>` : ''}</div>
+    <div class="sub">${esc(period.nama)} &nbsp;•&nbsp; ${esc(fmtTanggalPendek(period.tanggalMulai))} s/d ${esc(fmtTanggalPendek(period.tanggalSelesai))} &nbsp;•&nbsp; Saldo Awal: <b>${canSeeSaldoPeriode.value ? `Rp ${toNum(period.saldoAwal).toLocaleString('id-ID')}` : MASKED_SALDO}</b></div>
     <table>
-      <thead><tr><th>No</th><th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Keterangan</th><th class="r">Nominal</th>${canSeeSisaSaldo.value ? '<th class="r">Saldo</th>' : ''}<th>Status</th></tr></thead>
+      <thead><tr><th>No</th><th>Tanggal</th><th>Tipe</th><th>Kategori</th><th>Keterangan</th><th class="r">Nominal</th><th class="r">Saldo</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
       <tfoot>
-        <tr class="total-row"><td colspan="5" class="r">TOTAL PENGELUARAN</td><td class="r">- Rp ${totalOut.toLocaleString('id-ID')}</td>${canSeeSisaSaldo.value ? `<td class="r">Sisa: Rp ${(toNum(period.saldoAwal) + totalIn - totalOut).toLocaleString('id-ID')}</td>` : ''}<td></td></tr>
+        <tr class="total-row"><td colspan="5" class="r">TOTAL PENGELUARAN</td><td class="r">- Rp ${totalOut.toLocaleString('id-ID')}</td><td class="r">Sisa: ${canSeeSisaSaldo.value ? `Rp ${(toNum(period.saldoAwal) + totalIn - totalOut).toLocaleString('id-ID')}` : MASKED_SALDO}</td><td></td></tr>
       </tfoot>
     </table>
     <div class="foot">
@@ -1108,9 +1109,9 @@ onMounted(loadAll);
     <div v-else class="wh-pc">
       <!-- ── Bar statistik ── -->
       <div class="wh-pc-stats">
-        <div v-if="canSeeSaldoPeriode" class="wh-pc-stat wh-pc-stat-green">
+        <div class="wh-pc-stat wh-pc-stat-green">
           <div class="wh-pc-stat-label">SALDO AWAL</div>
-          <div class="wh-pc-stat-value wh-pc-tone-green">{{ fmtRp(saldoAwal) }}</div>
+          <div class="wh-pc-stat-value wh-pc-tone-green">{{ canSeeSaldoPeriode ? fmtRp(saldoAwal) : MASKED_SALDO }}</div>
         </div>
         <div class="wh-pc-stat wh-pc-stat-red">
           <div class="wh-pc-stat-label">PENGELUARAN</div>
@@ -1120,9 +1121,9 @@ onMounted(loadAll);
           <div class="wh-pc-stat-label">PEMASUKAN</div>
           <div class="wh-pc-stat-value wh-pc-tone-teal">{{ fmtRp(totalIn) }}</div>
         </div>
-        <div v-if="canSeeSisaSaldo" class="wh-pc-stat wh-pc-stat-amber">
+        <div class="wh-pc-stat wh-pc-stat-amber">
           <div class="wh-pc-stat-label">SISA SALDO</div>
-          <div class="wh-pc-stat-value wh-pc-tone-amber">{{ fmtRp(sisaSaldo) }}</div>
+          <div class="wh-pc-stat-value wh-pc-tone-amber">{{ canSeeSisaSaldo ? fmtRp(sisaSaldo) : MASKED_SALDO }}</div>
         </div>
       </div>
 
@@ -1171,7 +1172,7 @@ onMounted(loadAll);
             <div class="wh-pc-period-date">
               {{ fmtTanggalPendek(p.tanggalMulai) }} — {{ fmtTanggalPendek(p.tanggalSelesai) }}
             </div>
-            <div v-if="canSeeSaldoPeriode" class="wh-pc-period-saldo">Saldo Awal: <b>{{ fmtRp(toNum(p.saldoAwal)) }}</b></div>
+            <div class="wh-pc-period-saldo">Saldo Awal: <b>{{ canSeeSaldoPeriode ? fmtRp(toNum(p.saldoAwal)) : MASKED_SALDO }}</b></div>
             <div class="wh-pc-period-actions">
               <button class="wh-pc-mini-btn" @click.stop="openPeriodModal(p)"><LucidePencil :size="11" /> Edit</button>
               <button v-if="isPeriodAktif(p)" class="wh-pc-mini-btn" @click.stop="closePeriod(p)">
@@ -1196,7 +1197,7 @@ onMounted(loadAll);
             <div class="wh-pc-card-title">Transaksi: {{ activePeriod?.nama ?? '-' }}</div>
             <div v-if="activePeriod" class="wh-pc-trx-sub">
               {{ fmtTanggalPendek(activePeriod.tanggalMulai) }} s/d {{ fmtTanggalPendek(activePeriod.tanggalSelesai) }}
-              <span v-if="canSeeSaldoPeriode">&nbsp;|&nbsp; Saldo Awal: <b>{{ fmtRp(saldoAwal) }}</b></span>
+              <span>&nbsp;|&nbsp; Saldo Awal: <b>{{ canSeeSaldoPeriode ? fmtRp(saldoAwal) : MASKED_SALDO }}</b></span>
             </div>
           </div>
           <div class="wh-pc-trx-actions">
@@ -1229,7 +1230,7 @@ onMounted(loadAll);
                 <th>KATEGORI</th>
                 <th>KETERANGAN</th>
                 <th class="r">NOMINAL</th>
-                <th v-if="canSeeSisaSaldo" class="r">SALDO</th>
+                <th class="r">SALDO</th>
                 <th class="c">STATUS</th>
                 <th>BUKTI</th>
                 <th>BY</th>
@@ -1257,7 +1258,7 @@ onMounted(loadAll);
                     {{ fmtSignedRp(row._nomSigned) }}
                   </span>
                 </td>
-                <td v-if="canSeeSisaSaldo" class="r"><span class="wh-pc-saldo">{{ fmtRp(row._saldo) }}</span></td>
+                <td class="r"><span class="wh-pc-saldo">{{ canSeeSisaSaldo ? fmtRp(row._saldo) : MASKED_SALDO }}</span></td>
                 <td class="c">
                   <span class="wh-pc-statuspill" :class="row._lunas ? 'wh-pc-pill-lunas' : 'wh-pc-pill-belum'">
                     {{ row._lunas ? 'LUNAS' : 'BELUM BAYAR' }}
@@ -1293,7 +1294,7 @@ onMounted(loadAll);
                 </td>
               </tr>
               <tr v-if="!txRows.length">
-                <td :colspan="canSeeSisaSaldo ? 11 : 10" class="wh-pc-empty-cell">
+                <td colspan="11" class="wh-pc-empty-cell">
                   {{ search || onlyBelum ? 'Tidak ada transaksi cocok dengan filter.' : 'Belum ada transaksi di periode ini — klik “+ Transaksi”.' }}
                 </td>
               </tr>
@@ -1305,7 +1306,7 @@ onMounted(loadAll);
                   <div class="wh-pc-foot-line wh-pc-tone-red">OUT: {{ fmtRp(totalOut) }}</div>
                   <div class="wh-pc-foot-line wh-pc-tone-green">IN: {{ fmtRp(totalIn) }}</div>
                 </td>
-                <td class="r" colspan="4"><span v-if="canSeeSisaSaldo" class="wh-pc-foot-sisa">Sisa: {{ fmtRp(sisaSaldo) }}</span></td>
+                <td class="r" colspan="4"><span class="wh-pc-foot-sisa">Sisa: {{ canSeeSisaSaldo ? fmtRp(sisaSaldo) : MASKED_SALDO }}</span></td>
                 <td></td>
               </tr>
             </tfoot>
