@@ -33,6 +33,8 @@ Sub-project rules: `backend/AGENTS.md` and `frontend/admin/AGENTS.md` are author
 - Kode efektif: `loadMyPermissions()` di `src/stores/authentication.store.ts`. Tanpa Position **atau** Position tanpa hak akses → kode role (kompatibel); Position berisi hak akses → kode Position saja (strict) + `sys:access_backend`.
 - Filter menu/route: `src/router/access.ts` (`filterAccessRoutes`), redirect ke menu pertama yang boleh diakses atau `/403` di `src/router/guard.ts`.
 - Pertahankan `sys:platform_admin` / `sys:tenant_manager` di `meta.authority` route FCL agar akun tanpa Position (admin) tidak kehilangan menu.
+- Komponen VbenForm kustom yang memakai checkbox sendiri **wajib** mendeklarasikan `change` di `defineEmits` (lihat `PermissionCheckboxGroup.vue`). Kalau tidak, listener `onChange` bawaan form jatuh ke root element dan menerima event DOM yang bubble dari checkbox (nilai `"on"`), sehingga pilihan tidak tersimpan.
+- Regresi picker diuji via `pnpm test:unit` (`src/adapter/component/PermissionCheckboxGroup/__tests__`); `vitest.config.ts` root memetakan alias `#/`.
 
 ## Deploy / runtime
 - No GitLab CI (the build job was removed; `.gitlab-ci.yml` absent). Both `origin` (GitLab `whymikdad/WHS-FCL`) and `github` (`fclgudang-cyber/WHS-FCL`) remotes exist; `main` is the deployed branch.

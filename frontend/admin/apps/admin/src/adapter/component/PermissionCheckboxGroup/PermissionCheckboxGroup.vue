@@ -10,23 +10,37 @@ import { PERMISSION_GROUPS } from '#/constants/permissions';
  *
  * Bound by VbenForm as `value` / `update:value`, so it can be used directly as
  * `component: 'PermissionCheckboxGroup'` in a form schema.
+ *
+ * `modelValue` is also accepted as a fallback so the picker keeps working when
+ * the form is set up before the component adapter is registered.
+ *
+ * `change` is declared (and emitted with the picked codes) because otherwise
+ * VbenForm's fallthrough `onChange` listener would attach to the root element
+ * and receive the bubbling DOM event of the inner checkbox, storing the string
+ * "on" instead of the selected codes.
  */
 const props = withDefaults(
   defineProps<{
     disabled?: boolean;
+    modelValue?: string[];
     value?: string[];
   }>(),
   {
     disabled: false,
-    value: () => [],
+    modelValue: undefined,
+    value: undefined,
   },
 );
 
 const emit = defineEmits<{
+  change: [string[]];
+  'update:modelValue': [string[]];
   'update:value': [string[]];
 }>();
 
-const selected = computed<string[]>(() => props.value ?? []);
+const selected = computed<string[]>(
+  () => props.value ?? props.modelValue ?? [],
+);
 const selectedSet = computed(() => new Set(selected.value));
 
 const allCodes = computed<string[]>(() =>
@@ -44,7 +58,10 @@ const someChecked = computed(() =>
 );
 
 function emitCodes(codes: Iterable<string>) {
-  emit('update:value', [...new Set(codes)]);
+  const next = [...new Set(codes)];
+  emit('update:value', next);
+  emit('update:modelValue', next);
+  emit('change', next);
 }
 
 function toggle(code: string, checked: boolean) {
