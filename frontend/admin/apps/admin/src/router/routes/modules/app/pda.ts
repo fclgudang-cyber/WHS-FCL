@@ -12,6 +12,7 @@ const routes: RouteRecordRaw[] = [
       icon: 'lucide:scan-line',
       title: 'Mode PDA',
       authority: [
+        'warehouse:pda',
         'sys:platform_admin',
         'sys:tenant_manager',
         'warehouse:assetWarehouse',
@@ -30,6 +31,7 @@ const routes: RouteRecordRaw[] = [
           title: 'Mode PDA',
           icon: 'lucide:scan-line',
           authority: [
+            'warehouse:pda',
             'sys:platform_admin',
             'sys:tenant_manager',
             'warehouse:assetWarehouse',

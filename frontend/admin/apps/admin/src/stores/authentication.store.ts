@@ -10,13 +10,13 @@ import { notification } from 'ant-design-vue';
 import CryptoJS from 'crypto-js';
 import { defineStore } from 'pinia';
 
+import { apiClient } from '#/api/client';
 import {
   fetchUserProfile,
   loginMutation,
   logoutMutation,
   refreshTokenMutation,
 } from '#/api/composables';
-import { apiClient } from '#/api/client';
 import { $t } from '#/locales';
 import { queryClient } from '#/plugins/vue-query';
 import { router } from '#/router';
@@ -427,28 +427,60 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Prepare the session after a page reload. RBAC is disabled, so no role or
-   * permission codes are fetched or evaluated here.
+   * Kumpulkan kode permission efektif user.
+   *
+   * - Tanpa Position, atau Position tanpa Hak Akses: pakai kode dari role
+   *   (perilaku lama, tetap kompatibel).
+   * - Position berisi Hak Akses: kode Position menjadi sumber kebenaran.
+   *   Role hanya menyumbang `sys:access_backend` agar sesi tetap bisa dibuka.
    */
-  // Kumpulkan kode permission efektif user: dari role + permissions Position.
   async function loadMyPermissions() {
-    const codes = new Set<string>();
+    const roleCodes = new Set<string>();
     try {
       const { fetchMyPermissionCode } = await import('#/api/composables');
       const list = await fetchMyPermissionCode();
-      for (const c of (list as any)?.codes ?? []) if (c) codes.add(c);
-    } catch { /* noop */ }
+      for (const c of (list as any)?.codes ?? []) if (c) roleCodes.add(c);
+    } catch {
+      /* noop */
+    }
+
+    let positionCodes: null | Set<string> = null;
     try {
       const u: any = userStore.userInfo;
-      const ids = new Set<number>((u?.positionIds ?? []).filter((n: any) => Number.isFinite(n)));
-      if (u?.positionId != null) ids.add(u.positionId);
-      if (ids.size) {
-        const res = await apiClient.positionService.List({ page: 1, pageSize: 5000 } as any);
-        const items = ((res as any)?.items ?? []) as any[];
-        for (const p of items) if (ids.has(p.id)) for (const c of (p.permissions ?? [])) if (c) codes.add(c);
+      const ids = new Set<number>(
+        (u?.positionIds ?? []).filter((n: any) => Number.isFinite(n)),
+      );
+      if (u?.positionId !== null && u?.positionId !== undefined) {
+        ids.add(u.positionId);
       }
-    } catch { /* noop */ }
-    accessStore.setAccessCodes([...codes]);
+      if (ids.size > 0) {
+        const res = await apiClient.positionService.List({
+          page: 1,
+          pageSize: 5000,
+        } as any);
+        const items = ((res as any)?.items ?? []) as any[];
+        const mine = items.filter((p) => ids.has(Number(p?.id)));
+        if (mine.length > 0) {
+          // Position hanya menjadi sumber kebenaran bila benar-benar berisi
+          // hak akses. Position kosong = belum dibatasi (ikut role).
+          const granted = new Set<string>();
+          for (const p of mine) {
+            for (const c of p.permissions ?? []) {
+              if (c) granted.add(c);
+            }
+          }
+          if (granted.size > 0) {
+            granted.add('sys:access_backend');
+            positionCodes = granted;
+          }
+        }
+      }
+    } catch {
+      /* noop */
+    }
+
+    const effective = positionCodes ?? roleCodes;
+    accessStore.setAccessCodes([...effective]);
   }
 
   async function prepareAccess() {

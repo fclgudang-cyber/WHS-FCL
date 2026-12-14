@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { VxeGridProps } from '#/adapter/vxe-table';
+import type { TableAction } from '#/components/TableActions.vue';
 
 import { h } from 'vue';
 
@@ -21,11 +22,10 @@ import {
   statusToColor,
   statusToName,
 } from '#/api';
-import { $t } from '#/locales';
 import TableActions from '#/components/TableActions.vue';
-import type { TableAction } from '#/components/TableActions.vue';
 import TableAddButton from '#/components/TableAddButton.vue';
 import TableExportButton from '#/components/TableExportButton.vue';
+import { $t } from '#/locales';
 
 import PositionDrawer from './position-drawer.vue';
 
@@ -134,6 +134,12 @@ const gridOptions: VxeGridProps<Position> = {
     },
     { title: $t('ui.table.sortOrder'), field: 'sortOrder', width: 70 },
     {
+      title: 'Hak Akses',
+      field: 'permissions',
+      slots: { default: 'permissions' },
+      width: 110,
+    },
+    {
       title: $t('ui.table.createdAt'),
       field: 'createdAt',
       formatter: 'formatDateTime',
@@ -236,7 +242,11 @@ function buildRowActions(): TableAction[] {
   <Page auto-content-height>
     <Grid :table-title="$t('menu.opm.position')">
       <template #toolbar-tools>
-        <TableExportButton :fetcher="exportFetcher" :columns="gridOptions.columns" filename="positions" />
+        <TableExportButton
+          :fetcher="exportFetcher"
+          :columns="gridOptions.columns"
+          filename="positions"
+        />
         <TableAddButton @click="handleCreate" />
       </template>
       <template #status="{ row }">
@@ -247,6 +257,13 @@ function buildRowActions(): TableAction[] {
       <template #type="{ row }">
         <a-tag :color="positionTypeToColor(row.type)">
           {{ positionTypeToName(row.type) }}
+        </a-tag>
+      </template>
+      <template #permissions="{ row }">
+        <a-tag
+          :color="(row.permissions?.length ?? 0) > 0 ? 'green' : 'default'"
+        >
+          {{ row.permissions?.length ?? 0 }} fitur
         </a-tag>
       </template>
       <template #action="{ row }">

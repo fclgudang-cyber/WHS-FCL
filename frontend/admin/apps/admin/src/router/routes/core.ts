@@ -23,6 +23,17 @@ const fallbackNotFoundRoute: RouteRecordRaw = {
 const coreRoutes: RouteRecordRaw[] = [
   {
     meta: {
+      hideInBreadcrumb: true,
+      hideInMenu: true,
+      hideInTab: true,
+      title: '403',
+    },
+    name: 'Forbidden',
+    path: '/403',
+    component: () => import('#/views/_core/fallback/forbidden.vue'),
+  },
+  {
+    meta: {
       title: 'Root',
     },
     name: 'Root',

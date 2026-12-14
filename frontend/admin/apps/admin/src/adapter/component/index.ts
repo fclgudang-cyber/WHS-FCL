@@ -38,6 +38,7 @@ import {
 
 import { ApiTree } from './ApiTree';
 import { Editor } from './Editor';
+import { PermissionCheckboxGroup } from './PermissionCheckboxGroup';
 
 const withDefaultPlaceholder = <T extends Component>(
   component: T,
@@ -66,6 +67,7 @@ export type ComponentType =
   | 'InputNumber'
   | 'InputPassword'
   | 'Mentions'
+  | 'PermissionCheckboxGroup'
   | 'PrimaryButton'
   | 'Radio'
   | 'RadioGroup'
@@ -156,6 +158,8 @@ async function initComponentAdapter() {
     Upload,
     Editor,
     ApiTree,
+    // Grouped "Hak Akses" picker for Position (all features).
+    PermissionCheckboxGroup,
   };
 
   // Register components in the global shared state

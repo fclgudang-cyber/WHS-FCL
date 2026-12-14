@@ -27,6 +27,13 @@ Sub-project rules: `backend/AGENTS.md` and `frontend/admin/AGENTS.md` are author
 - `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm check` (circular → dep → type → cspell), `pnpm test:unit`, `pnpm lint` / `pnpm format`.
 - `pnpm check:type` is the cheapest way to catch generated-type drift after proto changes.
 
+## Hak akses (Position → "Hak Akses")
+- Master list kode fitur: `frontend/admin/apps/admin/src/constants/permissions.ts` (grup + label + kode). Tambah fitur baru di sini, lalu pakai kodenya di `meta.authority` dan `v-access`.
+- Picker: `src/adapter/component/PermissionCheckboxGroup` (nama form: `PermissionCheckboxGroup`), dipakai di `views/app/opm/position/position-drawer.vue`.
+- Kode efektif: `loadMyPermissions()` di `src/stores/authentication.store.ts`. Tanpa Position **atau** Position tanpa hak akses → kode role (kompatibel); Position berisi hak akses → kode Position saja (strict) + `sys:access_backend`.
+- Filter menu/route: `src/router/access.ts` (`filterAccessRoutes`), redirect ke menu pertama yang boleh diakses atau `/403` di `src/router/guard.ts`.
+- Pertahankan `sys:platform_admin` / `sys:tenant_manager` di `meta.authority` route FCL agar akun tanpa Position (admin) tidak kehilangan menu.
+
 ## Deploy / runtime
 - No GitLab CI (the build job was removed; `.gitlab-ci.yml` absent). Both `origin` (GitLab `whymikdad/WHS-FCL`) and `github` (`fclgudang-cyber/WHS-FCL`) remotes exist; `main` is the deployed branch.
 - Coolify uses `docker-compose.coolify.yaml` + `deploy/coolify/Dockerfile`. Build-time `VITE_AES_KEY` must equal runtime `aes_key` (same default in both places). Copy `.env.example` → `.env` and set JWT/DB/MinIO secrets.

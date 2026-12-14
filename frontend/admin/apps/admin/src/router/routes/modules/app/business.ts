@@ -13,7 +13,7 @@ const routes: RouteRecordRaw[] = [
       order: -3,
       icon: 'lucide:layout-dashboard',
       title: 'Dashboard',
-      authority: ['sys:platform_admin', 'sys:tenant_manager'],
+      authority: ['warehouse:dashboard', 'sys:platform_admin', 'sys:tenant_manager'],
     },
     children: [
       {
@@ -24,7 +24,7 @@ const routes: RouteRecordRaw[] = [
           affixTab: true,
           title: 'Dashboard',
           icon: 'lucide:layout-dashboard',
-          authority: ['sys:platform_admin', 'sys:tenant_manager'],
+          authority: ['warehouse:dashboard', 'sys:platform_admin', 'sys:tenant_manager'],
         },
       },
     ],

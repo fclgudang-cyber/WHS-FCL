@@ -2,18 +2,13 @@
 import { computed, ref } from 'vue';
 
 import { useVbenDrawer } from '@vben/common-ui';
-import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 import { $t } from '@vben/locales';
 
 import { notification } from 'ant-design-vue';
 
 import { useVbenForm } from '#/adapter/form';
-import {
-  apiClient,
-  makeUpdateMask,
-  positionTypeList,
-  statusList,
-} from '#/api';
+import { apiClient, makeUpdateMask, positionTypeList, statusList } from '#/api';
+import { useFormCloseGuard } from '#/composables/use-form-close-guard';
 
 const data = ref();
 
@@ -119,20 +114,12 @@ const [BaseForm, baseFormApi] = useVbenForm({
       label: $t('ui.table.remark'),
     },
     {
-      component: 'CheckboxGroup',
+      component: 'PermissionCheckboxGroup',
       fieldName: 'permissions',
       label: 'Hak Akses',
+      help: 'Pilih fitur yang boleh diakses pemegang position ini. Jika dikosongkan, akses pengguna mengikuti role-nya (belum dibatasi).',
       componentProps: {
-        options: [
-          { label: 'Stock barang - Tambah Barang', value: 'warehouse:stock:tambahBarang' },
-          { label: 'Stock barang - Tambahkan ke Stok', value: 'warehouse:stock:tambahkanKeStok' },
-          { label: 'Stock barang - Edit', value: 'warehouse:stock:edit' },
-          { label: 'Stock barang - Hapus', value: 'warehouse:stock:hapus' },
-          { label: 'Stock barang - Template Excel', value: 'warehouse:stock:templateExcel' },
-          { label: 'Stock barang - Import Excel', value: 'warehouse:stock:importExcel' },
-          { label: 'Petty Cash - Lihat Saldo Periode', value: 'warehouse:pettyCash:lihatSaldoPeriode' },
-          { label: 'Petty Cash - Sisa Saldo', value: 'warehouse:pettyCash:sisaSaldo' },
-        ],
+        class: 'w-full',
       },
     },
   ],
@@ -148,7 +135,6 @@ const [Drawer, drawerApi] = useVbenDrawer({
   },
 
   async onConfirm() {
-
     // Validate the input data
     const validate = await baseFormApi.validate();
     if (!validate.valid) {

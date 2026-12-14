@@ -1,6 +1,10 @@
 import type { Router } from 'vue-router';
 
-import { DEFAULT_HOME_PATH, LOGIN_PATH, normalizeHomePath } from '@vben/constants';
+import {
+  DEFAULT_HOME_PATH,
+  LOGIN_PATH,
+  normalizeHomePath,
+} from '@vben/constants';
 import { preferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 import { startProgress, stopProgress } from '@vben/utils';
@@ -8,7 +12,19 @@ import { startProgress, stopProgress } from '@vben/utils';
 import { accessRoutes, coreRouteNames } from '#/router/routes';
 import { useAuthStore, useDictStore } from '#/stores';
 
-import { generateAccess } from './access';
+import { findFirstMenuPath, generateAccess } from './access';
+
+/** Shown when the signed-in account has no accessible feature at all. */
+const FORBIDDEN_PATH = '/403';
+
+/**
+ * Whether `path` resolves to a route that was actually registered for this
+ * user (and not to the global 404 fallback).
+ */
+function isRouteAccessible(router: Router, path: string): boolean {
+  const resolved = router.resolve(path);
+  return resolved.matched.some((record) => record.name !== 'FallbackNotFound');
+}
 
 /**
  * Common guard configuration
@@ -98,7 +114,7 @@ function setupAccessGuard(router: Router) {
     // Preload dictionary data; some pages may use it, and without preloading it may cause page flicker
     await dictStore.fetchAllDictEntries();
 
-    // Generate menus and routes without any role filtering
+    // Generate menus and routes filtered by the user's permission codes
     const { accessibleMenus, accessibleRoutes } = await generateAccess({
       router,
       routes: accessRoutes,
@@ -109,13 +125,20 @@ function setupAccessGuard(router: Router) {
     accessStore.setAccessRoutes(accessibleRoutes);
     accessStore.setIsAccessChecked(true);
 
-    const redirectPath = (from.query.redirect ??
+    let redirectPath = (from.query.redirect ??
       (to.path === DEFAULT_HOME_PATH
         ? normalizeHomePath(userStore.userInfo?.homePath)
         : to.fullPath)) as string;
+    redirectPath = decodeURIComponent(redirectPath);
+
+    // Target page is not registered for this user → land on the first
+    // accessible menu instead of a dead 404 page.
+    if (!isRouteAccessible(router, redirectPath)) {
+      redirectPath = findFirstMenuPath(accessibleMenus) ?? FORBIDDEN_PATH;
+    }
 
     return {
-      ...router.resolve(decodeURIComponent(redirectPath)),
+      ...router.resolve(redirectPath),
       replace: true,
     };
   });
