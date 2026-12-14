@@ -8,11 +8,17 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
-import { LucidePlus, LucideRefreshCw, LucideTrash2 } from '@vben/icons';
+import {
+  LucideDownload,
+  LucidePlus,
+  LucideRefreshCw,
+  LucideTrash2,
+} from '@vben/icons';
 import { useUserStore } from '@vben/stores';
 
 import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 
 import { fclDelete, fclDeleteWhere, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 
@@ -404,6 +410,72 @@ const filteredMasters = computed(() => {
 function masterDetails(id: unknown): any[] {
   return details.value.filter((d) => String(d.instruksiId) === String(id));
 }
+
+/** Ekspor instruksi yang sedang tampil (hasil pencarian) ke file Excel. */
+function exportExcel() {
+  const list = filteredMasters.value;
+  if (list.length === 0) {
+    message.warning('Tidak ada instruksi untuk diekspor');
+    return;
+  }
+
+  const rows: Record<string, any>[] = [];
+  for (const m of list) {
+    const base = {
+      TANGGAL: String(m.tanggal ?? '').slice(0, 10),
+      'JUDUL INSTRUKSI': m.judul ?? '',
+      KETERANGAN: m.keterangan ?? '',
+      'SHIFT LAPORAN': m.shiftLaporan ?? '',
+      'DIBUAT OLEH': m.createdBy ?? '',
+    };
+    const ds = masterDetails(m.id);
+    if (ds.length === 0) {
+      rows.push(base);
+      continue;
+    }
+    for (const d of ds) {
+      rows.push({
+        ...base,
+        NAMA: d.nama ?? '',
+        DIVISI: d.divisi ?? '',
+        'DIVISI TUJUAN': d.divisiTujuan ?? '',
+        SHIFT: d.shift ?? '',
+        'JAM KERJA': Number(d.jamKerja ?? 0),
+        TIPE: d.tipe ?? '',
+        ALASAN: d.alasan ?? '',
+        'JAM PERBANTUAN': Number(d.jamPerbantuan ?? 0),
+        'JAM PENGURANGAN': penguranganJam(d),
+        TOTAL: Number(d.totalJam ?? 0),
+      });
+    }
+  }
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 12 }, // TANGGAL
+    { wch: 32 }, // JUDUL
+    { wch: 24 }, // KETERANGAN
+    { wch: 12 }, // SHIFT LAPORAN
+    { wch: 18 }, // DIBUAT OLEH
+    { wch: 22 }, // NAMA
+    { wch: 16 }, // DIVISI
+    { wch: 16 }, // DIVISI TUJUAN
+    { wch: 12 }, // SHIFT
+    { wch: 10 }, // JAM KERJA
+    { wch: 12 }, // TIPE
+    { wch: 26 }, // ALASAN
+    { wch: 14 }, // JAM PERBANTUAN
+    { wch: 15 }, // JAM PENGURANGAN
+    { wch: 10 }, // TOTAL
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Instruksi Perbantu');
+  XLSX.writeFile(
+    wb,
+    `instruksi-perbantu-${dayjs().format('YYYYMMDD-HHmm')}.xlsx`,
+  );
+  message.success(`${rows.length} baris diekspor ke Excel`);
+}
 function countTipe(id: unknown, tipe: Tipe): number {
   return masterDetails(id).filter((d) => String(d.tipe) === tipe).length;
 }
@@ -729,6 +801,9 @@ async function sinkronSemuaDivisi() {
             class="il-input"
             placeholder="Cari instruksi..."
           />
+          <button class="il-btn il-btn-ghost" @click="exportExcel">
+            <LucideDownload :size="13" /> Export Excel
+          </button>
           <button
             class="il-btn il-btn-ghost"
             :disabled="syncingAll"
