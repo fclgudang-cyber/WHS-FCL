@@ -217,6 +217,43 @@ function openExport() {
   exportOpen.value = true;
 }
 
+/** Kolom file import (urutan default juga dibaca oleh import-lembur.ts). */
+const IMPORT_HEADER = [
+  'TANGGAL',
+  'JUDUL INSTRUKSI',
+  'KETERANGAN',
+  'DIBUAT OLEH',
+  'NAMA',
+  'DIVISI',
+  'DIVISI TUJUAN',
+  'SHIFT',
+  'JAM KERJA',
+  'JAM LEMBUR',
+  'TOTAL JAM',
+];
+
+function downloadTemplate() {
+  const example = [
+    '2026-12-15',
+    'Packing Order',
+    'Contoh catatan (boleh dikosongkan)',
+    '',
+    'Akbar',
+    'MARKETPLACE',
+    '',
+    'Pagi',
+    8,
+    2,
+    10,
+  ];
+  const ws = XLSX.utils.aoa_to_sheet([IMPORT_HEADER, example]);
+  ws['!cols'] = IMPORT_HEADER.map(() => ({ wch: 18 }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Instruksi Lembur');
+  XLSX.writeFile(wb, 'template-import-instruksi-lembur.xlsx');
+  message.success('Template import berhasil diunduh');
+}
+
 function exportExcel() {
   const from = exportFrom.value;
   const to = exportTo.value;
@@ -429,6 +466,7 @@ async function simpan() {
         <div class="il-title">Instruksi Lembur</div>
         <div class="il-tools">
           <input v-model="search" type="text" class="il-input" placeholder="Cari instruksi..." />
+          <button class="il-btn il-btn-ghost" @click="downloadTemplate"><LucideDownload :size="13" /> Template</button>
           <button class="il-btn il-btn-ghost" @click="openExport"><LucideDownload :size="13" /> Export</button>
           <button class="il-btn il-btn-ghost" @click="importInput?.click()"><LucideUpload :size="13" /> Import</button>
           <input ref="importInput" type="file" accept=".xlsx,.xls,.xlsm,.csv" class="il-hidden" @change="importExcel" />
