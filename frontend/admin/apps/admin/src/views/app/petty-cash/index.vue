@@ -105,6 +105,15 @@ function toNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+// Input nominal memakai pemisah ribuan titik: 20000 -> "20.000".
+function formatRibuan(value: number | string | undefined): string {
+  const digits = String(value ?? '').replace(/[^\d]/g, '');
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function parseRibuan(value: string | undefined): string {
+  return String(value ?? '').replace(/\./g, '');
+}
+
 function fmtRp(n: number): string {
   return formatRp(n);
 }
@@ -1339,7 +1348,15 @@ onMounted(loadAll);
         </div>
         <div class="wh-pc-form-row">
           <a-form-item label="Saldo Awal (Rp) *" required>
-            <a-input-number v-model:value="periodForm.saldoAwal" :min="0" :precision="0" style="width: 100%" placeholder="15000000" />
+            <a-input-number
+              v-model:value="periodForm.saldoAwal"
+              :formatter="formatRibuan"
+              :min="0"
+              :parser="parseRibuan"
+              :precision="0"
+              style="width: 100%"
+              placeholder="15.000.000"
+            />
           </a-form-item>
           <a-form-item label="Status">
             <a-select v-model:value="periodForm.status" :options="[{ label: 'Aktif', value: 'Aktif' }, { label: 'Selesai', value: 'Selesai' }]" />
@@ -1402,7 +1419,15 @@ onMounted(loadAll);
           <a-textarea v-model:value="trxForm.keterangan" :rows="2" placeholder="Keterangan transaksi" />
         </a-form-item>
         <a-form-item label="Nominal (Rp) *" required>
-          <a-input-number v-model:value="trxForm.nominal" :min="0" :precision="0" style="width: 100%" placeholder="0" />
+          <a-input-number
+            v-model:value="trxForm.nominal"
+            :formatter="formatRibuan"
+            :min="0"
+            :parser="parseRibuan"
+            :precision="0"
+            style="width: 100%"
+            placeholder="20.000"
+          />
         </a-form-item>
         <a-form-item label="Bukti (link foto/struk)">
           <a-input v-model:value="trxForm.buktiUrl" placeholder="https://... (opsional)" />
