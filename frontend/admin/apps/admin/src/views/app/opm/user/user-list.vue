@@ -3,8 +3,14 @@ import type { VxeGridListeners, VxeGridProps } from '#/adapter/vxe-table';
 
 import { h, ref } from 'vue';
 
-import { useVbenDrawer, type VbenFormProps } from '@vben/common-ui';
-import { LucideFilePenLine, LucideInfo, LucideTrash2 } from '@vben/icons';
+import { useVbenDrawer, useVbenModal, type VbenFormProps } from '@vben/common-ui';
+import {
+  LucideFilePenLine,
+  LucideInfo,
+  LucideKeyRound,
+  LucideTrash2,
+} from '@vben/icons';
+
 import { message, Modal, notification } from 'ant-design-vue';
 import * as XLSX from 'xlsx';
 
@@ -27,6 +33,7 @@ import { router } from '#/router';
 import { getRandomColor } from '#/utils/color';
 import { useUserViewStore } from '#/views/app/opm/user/user-view.state';
 
+import EditPasswordModal from './detail/components/edit-password-modal.vue';
 import UserDrawer from './user-drawer.vue';
 
 const userViewStore = useUserViewStore();
@@ -230,7 +237,7 @@ const gridOptions: VxeGridProps<User> = {
       field: 'action',
       fixed: 'right',
       slots: { default: 'action' },
-      width: 120,
+      width: 160,
     },
   ],
 };
@@ -259,6 +266,15 @@ const [Drawer, drawerApi] = useVbenDrawer({
     }
   },
 });
+
+// Ganti password akun langsung dari kolom aksi.
+const [PasswordModal, passwordModalApi] = useVbenModal({
+  connectedComponent: EditPasswordModal,
+});
+
+function handleEditPassword(row: any) {
+  passwordModalApi.setData({ userId: row.id }).open();
+}
 
 /* Open the modal */
 function openDrawer(create: boolean, row?: any) {
@@ -520,6 +536,13 @@ function handleDetail(row: any) {
 
       <a-button
         type="link"
+        :icon="h(LucideKeyRound)"
+        :title="$t('page.user.button.editPassword')"
+        @click.stop="handleEditPassword(row)"
+      />
+
+      <a-button
+        type="link"
         :icon="h(LucideFilePenLine)"
         @click.stop="handleEdit(row)"
       />
@@ -538,6 +561,7 @@ function handleDetail(row: any) {
     </template>
   </Grid>
   <Drawer />
+  <PasswordModal />
 
   <a-modal
     v-model:open="importOpen"

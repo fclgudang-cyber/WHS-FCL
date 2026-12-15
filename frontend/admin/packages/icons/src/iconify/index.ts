@@ -78,6 +78,7 @@ export const LucideEye = createIconifyIcon('lucide:eye');
 export const LucideSend = createIconifyIcon('lucide:send');
 export const LucideZap = createIconifyIcon('lucide:zap');
 export const LucideCheck = createIconifyIcon('lucide:check');
+export const LucideKeyRound = createIconifyIcon('lucide:key-round');
 
 export const LucideCircleAlert = createIconifyIcon('lucide:circle-alert');
 
