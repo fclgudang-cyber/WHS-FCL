@@ -16,7 +16,6 @@ import { fclQuery, formatRp } from '#/api/warehouse';
 import { hasFeatureAccess } from '#/utils/access-scope';
 import {
   DIVISI_COLORS,
-  matchRosterDivisiKeyword,
   normalizeRosterRows,
   summarizeRosterDay,
 } from '#/utils/warehouse-roster';
@@ -45,7 +44,6 @@ const kasMasuk = ref(0);
 const kasKeluar = ref(0);
 const rosterSummary = ref<ReturnType<typeof summarizeRosterDay> | null>(null);
 const lemburTop = ref<Array<{ nama: string; divisi: string; totalJam: number; jumlah: number }>>([]);
-const laporanDivisi = ref<Array<{ divisi: string; total: number }>>([]);
 
 const lemburColumns = [
   { title: 'Nama', dataIndex: 'nama' },
@@ -55,18 +53,14 @@ const lemburColumns = [
 ];
 
 
-const maxLaporanTotal = computed(() =>
-  Math.max(1, ...laporanDivisi.value.map((d) => d.total)),
-);
 
 async function load() {
   loading.value = true;
   loadError.value = '';
   try {
-    const [kgData, tbData, lkData, lbData, rosterRaw] = await Promise.all([
+    const [kgData, tbData, lbData, rosterRaw] = await Promise.all([
       fclQuery<any>('kasgudang', { select: '*', order: 'createdAt.desc', limit: 200 }),
       fclQuery<any>('teambuilding', { select: '*', order: 'createdAt.desc', limit: 200 }),
-      fclQuery<any>('laporankerja', { select: '*', order: 'tanggal.desc', limit: 500 }),
       fclQuery<any>('lembur', { select: '*', order: 'createdAt.desc', limit: 500 }),
       fclQuery<any>('jadwalroster', { select: '*', limit: 2000 }),
     ]);
@@ -111,16 +105,6 @@ async function load() {
     lemburTop.value = Object.values(lemburMap)
       .sort((a, b) => b.totalJam - a.totalJam || b.jumlah - a.jumlah)
       .slice(0, 5);
-
-    // Laporan per divisi (dari tugas laporan bulan berjalan atau semuanya)
-    const divCount: Record<string, number> = {};
-    lkData.forEach((l) => {
-      const key = matchRosterDivisiKeyword(String(l.divisi || '').toLowerCase());
-      if (key) divCount[key] = (divCount[key] || 0) + 1;
-    });
-    laporanDivisi.value = Object.entries(divCount)
-      .map(([divisi, total]) => ({ divisi, total }))
-      .sort((a, b) => b.total - a.total);
 
   } catch (err: any) {
     console.error('[warehouse/dashboard] load gagal', err);
@@ -208,21 +192,6 @@ onMounted(load);
       </template>
       <div v-else-if="!loading" class="wh-empty">Roster bulan ini belum ada.</div>
     </Card>
-
-    <!-- Laporan per divisi -->
-    <Card title="Laporan Kerja per Divisi" :bordered="false" :loading="loading" class="mt-3">
-        <div v-if="!laporanDivisi.length" class="wh-empty">Belum ada laporan.</div>
-        <div v-for="d in laporanDivisi" :key="d.divisi" class="wh-bar-row">
-          <span class="wh-bar-label">{{ d.divisi }}</span>
-          <div class="wh-bar-track">
-            <div
-              class="wh-bar-fill"
-              :style="{ width: `${(d.total / maxLaporanTotal) * 100}%`, background: DIVISI_COLORS[d.divisi] || '#0d74f2' }"
-            ></div>
-          </div>
-          <span class="wh-bar-val">{{ d.total }}</span>
-        </div>
-      </Card>
 
     <!-- Top lembur -->
     <Card title="Top Lembur" :bordered="false" :loading="loading">
