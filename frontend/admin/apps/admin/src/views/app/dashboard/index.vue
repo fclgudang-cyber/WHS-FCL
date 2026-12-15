@@ -164,41 +164,53 @@ onMounted(load);
       </Card>
     </div>
 
-    <div class="wh-two-col">
-      <!-- Masuk hari ini -->
-      <Card title="Masuk Hari Ini (Roster)" :bordered="false" :loading="loading">
-        <template v-if="rosterSummary">
-          <div class="wh-masuk-total">
-            <span class="wh-masuk-num">{{ rosterSummary.total }}</span>
-            <span class="wh-masuk-unit">orang</span>
-            <span class="wh-shift-pill wh-pagi">🌅 Pagi {{ rosterSummary.pagi }}</span>
-            <span class="wh-shift-pill wh-malam">🌙 Malam {{ rosterSummary.malam }}</span>
-          </div>
-          <div class="wh-chip-row">
-            <span class="wh-chip wh-chip-off">OFF {{ rosterSummary.off }}</span>
-            <span class="wh-chip wh-chip-cuti">CUTI {{ rosterSummary.cuti }}</span>
-            <span class="wh-chip wh-chip-alfa">ALFA {{ rosterSummary.alfa }}</span>
-            <span class="wh-chip wh-chip-sakit">SAKIT {{ rosterSummary.sakit }}</span>
-            <span class="wh-chip wh-chip-ijin">IJIN {{ rosterSummary.ijin }}</span>
-          </div>
-          <div class="wh-chip-row">
-            <span
-              v-for="(s, div) in rosterSummary.perDivisi"
-              :key="div"
-              v-show="s.total > 0"
-              class="wh-chip wh-chip-div"
-            >
-              <span class="wh-dot" :style="{ background: DIVISI_COLORS[div] || '#64748b' }"></span>
-              <b>{{ div }}</b>: {{ s.total }}
-              <span class="wh-chip-sub">(P:{{ s.pagi }} M:{{ s.malam }})</span>
-            </span>
-          </div>
-        </template>
-        <div v-else-if="!loading" class="wh-empty">Roster bulan ini belum ada.</div>
-      </Card>
+    <!-- Masuk hari ini (roster) -->
+    <Card :bordered="false" :loading="loading" class="wh-roster-card">
+      <template #title>
+        <div class="wh-roster-title">
+          <LucideInbox :size="16" /> Total Masuk Hari Ini
+        </div>
+      </template>
+      <template #extra>
+        <a-button size="small" :loading="loading" @click="load">Refresh</a-button>
+      </template>
+      <template v-if="rosterSummary">
+        <div class="wh-roster-total">
+          <span class="wh-roster-total-label">Total:</span>
+          <span class="wh-roster-total-num">{{ rosterSummary.total }} Orang</span>
+          <span class="wh-shift-badge wh-shift-pagi">
+            Pagi: {{ rosterSummary.pagi }}
+          </span>
+          <span class="wh-shift-badge wh-shift-malam">
+            Malam: {{ rosterSummary.malam }}
+          </span>
+        </div>
+        <div class="wh-chip-row">
+          <span class="wh-chip wh-chip-off"><i class="wh-dot"></i> OFF : {{ rosterSummary.off }}</span>
+          <span class="wh-chip wh-chip-cuti"><i class="wh-dot"></i> CUTI : {{ rosterSummary.cuti }}</span>
+          <span class="wh-chip wh-chip-alfa"><i class="wh-dot"></i> ALFA : {{ rosterSummary.alfa }}</span>
+          <span class="wh-chip wh-chip-sakit"><i class="wh-dot"></i> SAKIT : {{ rosterSummary.sakit }}</span>
+          <span class="wh-chip wh-chip-ijin"><i class="wh-dot"></i> IJIN : {{ rosterSummary.ijin }}</span>
+        </div>
+        <div class="wh-div-grid">
+          <span
+            v-for="(s, div) in rosterSummary.perDivisi"
+            :key="div"
+            v-show="s.total > 0"
+            class="wh-div-chip"
+            :style="{ '--div-color': DIVISI_COLORS[div] || '#64748b' }"
+          >
+            <span class="wh-dot"></span>
+            <b>{{ div }}</b> : {{ s.total }}
+            <span class="wh-chip-sub">(P:{{ s.pagi }} M:{{ s.malam }})</span>
+          </span>
+        </div>
+      </template>
+      <div v-else-if="!loading" class="wh-empty">Roster bulan ini belum ada.</div>
+    </Card>
 
-      <!-- Laporan per divisi -->
-      <Card title="Laporan Kerja per Divisi" :bordered="false" :loading="loading">
+    <!-- Laporan per divisi -->
+    <Card title="Laporan Kerja per Divisi" :bordered="false" :loading="loading" class="mt-3">
         <div v-if="!laporanDivisi.length" class="wh-empty">Belum ada laporan.</div>
         <div v-for="d in laporanDivisi" :key="d.divisi" class="wh-bar-row">
           <span class="wh-bar-label">{{ d.divisi }}</span>
@@ -211,7 +223,6 @@ onMounted(load);
           <span class="wh-bar-val">{{ d.total }}</span>
         </div>
       </Card>
-    </div>
 
     <!-- Top lembur -->
     <Card title="Top Lembur" :bordered="false" :loading="loading">
@@ -253,33 +264,35 @@ onMounted(load);
 .wh-tone-amber .wh-stat-value { color: hsl(var(--warning)); }
 .wh-tone-red .wh-stat-value { color: hsl(var(--destructive)); }
 
-.wh-two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-@media (max-width: 1200px) {
-  .wh-two-col { grid-template-columns: 1fr; }
-  .wh-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.wh-masuk-total {
+.wh-roster-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.wh-roster-total {
+  display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  margin-bottom: 12px;
 }
-.wh-masuk-num { font-size: 40px; font-weight: 800; }
-.wh-masuk-unit { color: hsl(var(--muted-foreground)); font-size: 14px; }
-.wh-shift-pill {
-  font-size: 12px;
+.wh-roster-total-label {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+}
+.wh-roster-total-num {
+  font-size: 16px;
+  font-weight: 800;
+}
+.wh-shift-badge {
+  font-size: 11px;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
 }
-.wh-pagi { background: hsl(var(--warning) / 0.16); color: hsl(var(--warning)); }
-.wh-malam { background: hsl(var(--primary) / 0.16); color: hsl(var(--primary)); }
+.wh-shift-pagi { background: hsl(var(--warning) / 0.16); color: hsl(var(--warning)); }
+.wh-shift-malam { background: hsl(var(--primary) / 0.16); color: hsl(var(--primary)); }
 
 .wh-chip-row {
   display: flex;
@@ -300,9 +313,28 @@ onMounted(load);
 .wh-chip-off, .wh-chip-alfa { background: hsl(var(--destructive) / 0.14); color: hsl(var(--destructive)); }
 .wh-chip-cuti, .wh-chip-sakit { background: hsl(var(--warning) / 0.16); color: hsl(var(--warning)); }
 .wh-chip-ijin { background: hsl(var(--warning) / 0.16); color: hsl(var(--warning)); }
-.wh-chip-div { background: hsl(var(--muted)); }
+.wh-chip i.wh-dot { background: currentColor; }
 .wh-chip-sub { color: hsl(var(--muted-foreground)); font-size: 10px; }
 .wh-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+
+.wh-div-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.wh-div-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--div-color) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--div-color) 35%, transparent);
+  color: hsl(var(--foreground));
+}
+.wh-div-chip .wh-dot { background: var(--div-color); }
 
 .wh-bar-row {
   display: grid;
