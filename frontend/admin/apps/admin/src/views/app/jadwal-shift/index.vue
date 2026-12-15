@@ -17,6 +17,8 @@ import * as XLSX from 'xlsx';
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import FclCrud from '#/components/warehouse/warehouse-crud.vue';
 
+import { parseRosterSheet } from './import-roster';
+
 interface RosterRow {
   id: string;
   Bulan?: string;
@@ -331,15 +333,9 @@ async function importRoster(event: Event) {
   if (!file) return;
   try {
     const parsed = await readSheet(file);
-    // Satu karyawan = satu baris per bulan. Baris terakhir dalam file yang menang
-    // bila nama sama muncul lebih dari sekali.
-    const incoming = new Map<string, Record<string, string>>();
-    parsed.slice(1).filter((c) => c[0]).forEach((c) => {
-      const nama = c[0].trim();
-      const row: Record<string, string> = { Bulan: month.value, Nama: nama, Jabatan: c[1] ?? '', Divisi: c[2] ?? '' };
-      DAYS.value.forEach((d, i) => { row[String(d)] = c[3 + i] ?? ''; });
-      incoming.set(nama.toLowerCase(), row);
-    });
+    // Kolom dideteksi dari header (lihat import-roster.ts) agar hari tidak
+    // tertukar ketika file punya kolom tambahan atau urutan hari berbeda.
+    const incoming = parseRosterSheet(parsed, DAYS.value, month.value);
     if (!incoming.size) throw new Error('Tidak ada baris valid');
 
     // Upsert: perbarui baris yang sudah ada (mis. dari Sync Karyawan),
