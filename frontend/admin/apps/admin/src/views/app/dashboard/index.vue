@@ -90,12 +90,12 @@ async function load() {
     const now = new Date();
     const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const rosterRows = normalizeRosterRows(rosterRaw, curMonth);
+    // Divisi diambil langsung dari Jadwal Shift (kolom Divisi pada roster).
     const karMap: Record<string, string> = {};
-    // Divisi diambil dari laporan kerja harian
-    lkData.forEach((l) => {
-      const nama = String(l.pic || '').trim().toLowerCase();
-      const div = String(l.divisi || '').trim();
-      if (nama && div && !karMap[nama]) karMap[nama] = div;
+    (Array.isArray(rosterRaw) ? rosterRaw : []).forEach((r: any) => {
+      const nama = String(r?.Nama ?? r?.nama ?? '').trim().toLowerCase();
+      const div = String(r?.Divisi ?? r?.divisi ?? '').trim();
+      if (nama && div) karMap[nama] = div;
     });
     rosterSummary.value = summarizeRosterDay(rosterRows, now.getDate(), karMap);
 
