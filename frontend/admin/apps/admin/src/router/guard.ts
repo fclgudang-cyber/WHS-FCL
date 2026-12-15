@@ -19,11 +19,22 @@ const FORBIDDEN_PATH = '/403';
 
 /**
  * Whether `path` resolves to a route that was actually registered for this
- * user (and not to the global 404 fallback).
+ * user (and not to the global 404 fallback). Redirect-only routes (e.g. "/")
+ * are followed, because their target may have been filtered out.
  */
-function isRouteAccessible(router: Router, path: string): boolean {
+function isRouteAccessible(router: Router, path: string, depth = 0): boolean {
   const resolved = router.resolve(path);
-  return resolved.matched.some((record) => record.name !== 'FallbackNotFound');
+  if (resolved.matched.some((record) => record.name === 'FallbackNotFound')) {
+    return false;
+  }
+
+  const redirect = resolved.matched.at(-1)?.redirect;
+  if (typeof redirect === 'string' && depth < 5) {
+    return isRouteAccessible(router, redirect, depth + 1);
+  }
+
+  // A route without a component only redirects; it is not a page to land on.
+  return resolved.matched.some((record) => !!record.component);
 }
 
 /**

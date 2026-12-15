@@ -12,7 +12,9 @@ const { useVbenForm } = await import('#/adapter/form');
 const { default: PermissionCheckboxGroup } = await import(
   '#/adapter/component/PermissionCheckboxGroup/PermissionCheckboxGroup.vue'
 );
-const { ALL_PERMISSION_CODES } = await import('#/constants/permissions');
+const { ALL_PERMISSION_CODES, PERMISSION_GROUPS } = await import(
+  '#/constants/permissions'
+);
 
 let formApi: any;
 
@@ -45,6 +47,26 @@ function checkboxAt(
   return input as DOMWrapper<HTMLInputElement>;
 }
 
+/**
+ * Checkbox for one feature/group label. A group header and its first feature
+ * can share the same text ("Dashboard"), so `last` picks the feature checkbox
+ * inside the group grid.
+ */
+function checkboxByLabel(
+  wrapper: ReturnType<typeof mount>,
+  label: string,
+  last = true,
+): DOMWrapper<HTMLInputElement> {
+  const labels = wrapper
+    .findAll('label')
+    .filter((item) => item.text() === label);
+  const target = last ? labels.at(-1) : labels[0];
+  if (!target) {
+    throw new Error(`Checkbox "${label}" is missing`);
+  }
+  return target.find('input[type="checkbox"]') as DOMWrapper<HTMLInputElement>;
+}
+
 describe('position Hak Akses via VbenForm', () => {
   it('renders checkboxes and toggles when clicked', async () => {
     const wrapper = mount(Host, { global: { plugins: [Checkbox] } });
@@ -54,8 +76,7 @@ describe('position Hak Akses via VbenForm', () => {
     // select-all + one per group + one per feature code
     expect(inputs.length).toBeGreaterThan(ALL_PERMISSION_CODES.length);
 
-    // inputs[0] is the select-all checkbox, inputs[1] the first feature.
-    const feature = checkboxAt(inputs, 1);
+    const feature = checkboxByLabel(wrapper, 'Dashboard');
     expect(feature.element.checked).toBe(false);
 
     await feature.setValue(true);
@@ -84,14 +105,14 @@ describe('position Hak Akses via VbenForm', () => {
     // A group checkbox only toggles the codes of its own group.
     await selectAll.setValue(false);
     await nextTick();
-    const groupToggle = checkboxAt(
-      wrapper.findAll('input[type="checkbox"]'),
-      1,
-    );
+    const groupToggle = checkboxByLabel(wrapper, 'Dashboard', false);
     await groupToggle.setValue(true);
     await nextTick();
     const groupValues = await formApi.getValues();
-    expect(groupValues.permissions.length).toBeGreaterThan(0);
+    const dashboardCodes = PERMISSION_GROUPS.find(
+      (group) => group.label === 'Dashboard',
+    )?.items.map((item) => item.code);
+    expect(groupValues.permissions).toHaveLength(dashboardCodes?.length ?? 0);
     expect(groupValues.permissions.length).toBeLessThan(
       ALL_PERMISSION_CODES.length,
     );
@@ -126,7 +147,7 @@ describe('position Hak Akses via VbenForm', () => {
       global: { plugins: [Checkbox] },
     });
 
-    const dashboard = checkboxAt(wrapper.findAll('input[type="checkbox"]'), 1);
+    const dashboard = checkboxByLabel(wrapper, 'Dashboard');
     expect(dashboard.element.checked).toBe(true);
 
     await dashboard.setValue(false);

@@ -30,7 +30,19 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   {
     key: 'dashboard',
     label: 'Dashboard',
-    items: [{ code: 'warehouse:dashboard', label: 'Dashboard' }],
+    items: [
+      { code: 'warehouse:dashboard', label: 'Dashboard' },
+      {
+        code: 'warehouse:dashboard:saldoGudang',
+        label: 'Dashboard — Saldo Gudang',
+      },
+      {
+        code: 'warehouse:dashboard:saldoTeamBuilding',
+        label: 'Dashboard — Saldo Team Building',
+      },
+      { code: 'warehouse:dashboard:kasMasuk', label: 'Dashboard — Kas Masuk' },
+      { code: 'warehouse:dashboard:kasKeluar', label: 'Dashboard — Kas Keluar' },
+    ],
   },
   {
     key: 'inventory',

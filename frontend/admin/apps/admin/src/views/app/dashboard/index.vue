@@ -11,10 +11,12 @@ import {
   LucideTrendingUp,
   LucideWallet,
 } from '@vben/icons';
+import { useAccessStore } from '@vben/stores';
 
 import { Alert, Card, Table, notification } from 'ant-design-vue';
 
 import { fclQuery, formatRp } from '#/api/warehouse';
+import { hasFeatureAccess } from '#/utils/access-scope';
 import {
   DIVISI_COLORS,
   matchRosterDivisiKeyword,
@@ -25,6 +27,32 @@ import {
 const router = useRouter();
 const loading = ref(true);
 const loadError = ref('');
+
+// ── Hak akses widget dashboard ────────────────────────────────────────────────
+const accessStore = useAccessStore();
+const MASKED_NOMINAL = '*****';
+const can = (code: string) =>
+  hasFeatureAccess(accessStore.accessCodes ?? [], code);
+const canSaldoGudang = computed(() =>
+  can('warehouse:dashboard:saldoGudang'),
+);
+const canSaldoTeamBuilding = computed(() =>
+  can('warehouse:dashboard:saldoTeamBuilding'),
+);
+const canKasMasuk = computed(() => can('warehouse:dashboard:kasMasuk'));
+const canKasKeluar = computed(() => can('warehouse:dashboard:kasKeluar'));
+
+/** Nominal riwayat transaksi disensor sesuai jenis transaksinya. */
+function historyNominal(row: any): string {
+  const tipe = String(row?.tipe ?? '');
+  let allowed = canSaldoTeamBuilding.value;
+  if (tipe.includes('Kas Masuk')) {
+    allowed = canKasMasuk.value;
+  } else if (tipe.includes('Kas Keluar')) {
+    allowed = canKasKeluar.value;
+  }
+  return allowed ? formatRp(Number(row?.nominal ?? 0)) : MASKED_NOMINAL;
+}
 
 const saldoGudang = ref(0);
 const saldoTB = ref(0);
@@ -169,19 +197,19 @@ onMounted(load);
     <div class="wh-stat-grid">
       <Card :bordered="false" class="wh-stat-card wh-tone-teal">
         <div class="wh-stat-label"><LucideInbox :size="16" /> Saldo Gudang</div>
-        <div class="wh-stat-value">{{ formatRp(saldoGudang) }}</div>
+        <div class="wh-stat-value">{{ canSaldoGudang ? formatRp(saldoGudang) : MASKED_NOMINAL }}</div>
       </Card>
       <Card :bordered="false" class="wh-stat-card wh-tone-green">
         <div class="wh-stat-label"><LucideWallet :size="16" /> Saldo Team Building</div>
-        <div class="wh-stat-value">{{ formatRp(saldoTB) }}</div>
+        <div class="wh-stat-value">{{ canSaldoTeamBuilding ? formatRp(saldoTB) : MASKED_NOMINAL }}</div>
       </Card>
       <Card :bordered="false" class="wh-stat-card wh-tone-amber">
         <div class="wh-stat-label"><LucideTrendingUp :size="16" /> Kas Masuk</div>
-        <div class="wh-stat-value">{{ formatRp(kasMasuk) }}</div>
+        <div class="wh-stat-value">{{ canKasMasuk ? formatRp(kasMasuk) : MASKED_NOMINAL }}</div>
       </Card>
       <Card :bordered="false" class="wh-stat-card wh-tone-red">
         <div class="wh-stat-label"><LucideTrendingDown :size="16" /> Kas Keluar</div>
-        <div class="wh-stat-value">{{ formatRp(kasKeluar) }}</div>
+        <div class="wh-stat-value">{{ canKasKeluar ? formatRp(kasKeluar) : MASKED_NOMINAL }}</div>
       </Card>
     </div>
 
@@ -257,7 +285,7 @@ onMounted(load);
         >
           <template #bodyCell="{ column, record }">
             <span v-if="column.dataIndex === 'nominal'" :class="record.nominal >= 0 ? 'wh-plus' : 'wh-minus'">
-              {{ formatRp(record.nominal) }}
+              {{ historyNominal(record) }}
             </span>
           </template>
         </Table>

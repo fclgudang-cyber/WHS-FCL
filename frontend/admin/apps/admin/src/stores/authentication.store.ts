@@ -22,6 +22,7 @@ import { queryClient } from '#/plugins/vue-query';
 import { router } from '#/router';
 import { setCaptchaHeaders } from '#/transport/rest';
 import { globalSSEClient } from '#/transport/sse';
+import { setPositionAccessActive } from '#/utils/access-scope';
 
 type RefreshTokenFunc = () => Promise<string> | string;
 
@@ -199,6 +200,7 @@ export const useAuthStore = defineStore('auth', () => {
     // Stop the scheduled refresh
     _stopRefreshTimer();
 
+    setPositionAccessActive(false);
     resetAllStores();
 
     // resetAllStores may restore the token from persistence, so it must be cleared again
@@ -301,6 +303,7 @@ export const useAuthStore = defineStore('auth', () => {
       accessStore.setRefreshToken(null);
       accessStore.setIsAccessChecked(false);
       accessStore.setAccessCodes([]);
+      setPositionAccessActive(false);
 
       if (preferences.app.loginExpiredMode === 'modal' && wasAccessChecked) {
         accessStore.setLoginExpired(true);
@@ -488,6 +491,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     const effective = positionCodes ?? roleCodes;
     accessStore.setAccessCodes([...effective]);
+    // Akun dengan Position berisi Hak Akses memakai mode ketat untuk widget
+    // ber-sub-kode; akun tanpa Position tetap kompatibel (role).
+    setPositionAccessActive(positionCodes !== null);
   }
 
   async function prepareAccess() {
