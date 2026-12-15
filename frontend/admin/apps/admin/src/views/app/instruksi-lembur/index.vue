@@ -8,6 +8,7 @@ import {
   LucidePlus,
   LucideRefreshCw,
   LucideTrash2,
+  LucideUpload,
 } from '@vben/icons';
 
 import { Modal, message, notification } from 'ant-design-vue';
@@ -422,15 +423,16 @@ async function simpan() {
 </script>
 
 <template>
-  <Page auto-content-height>
+  <Page auto-content-height content-class="!p-2">
     <div class="il-page">
       <div class="il-head">
         <div class="il-title">Instruksi Lembur</div>
         <div class="il-tools">
           <input v-model="search" type="text" class="il-input" placeholder="Cari instruksi..." />
           <button class="il-btn il-btn-ghost" @click="openExport"><LucideDownload :size="13" /> Export</button>
-          <button class="il-btn il-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Import</button>
+          <button class="il-btn il-btn-ghost" @click="importInput?.click()"><LucideUpload :size="13" /> Import</button>
           <input ref="importInput" type="file" accept=".xlsx,.xls,.xlsm,.csv" class="il-hidden" @change="importExcel" />
+          <button class="il-btn il-btn-icon" :disabled="loading" title="Muat ulang" @click="load()"><LucideRefreshCw :size="13" /></button>
           <button class="il-btn il-btn-primary" @click="bukaBaru"><LucidePlus :size="13" /> Instruksi Baru</button>
         </div>
       </div>
@@ -555,6 +557,8 @@ select.il-input { padding-right: 4px; }
 .il-btn-primary { background: #f59e0b; }
 .il-btn-ghost { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
 .il-btn-red { background: #dc2626; }
+.il-btn-icon { padding: 7px 9px; background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
+.il-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .il-card { border: 1px solid hsl(var(--border)); border-radius: 8px; overflow: hidden; }
 .il-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .il-table th { background: hsl(var(--muted)); text-align: left; padding: 9px 10px; font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); }
