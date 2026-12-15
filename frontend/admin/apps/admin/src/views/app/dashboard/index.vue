@@ -1,11 +1,8 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
 
-import { useRouter } from 'vue-router';
-
 import { Page } from '@vben/common-ui';
 import {
-  LucideCoins,
   LucideInbox,
   LucideTrendingDown,
   LucideTrendingUp,
@@ -24,7 +21,6 @@ import {
   summarizeRosterDay,
 } from '#/utils/warehouse-roster';
 
-const router = useRouter();
 const loading = ref(true);
 const loadError = ref('');
 
@@ -181,10 +177,6 @@ onMounted(load);
 
 <template>
   <Page auto-content-height>
-    <template #extra>
-      <a-button size="small" @click="load" :loading="loading">Refresh</a-button>
-    </template>
-
     <Alert
       v-if="loadError"
       class="mb-3"
@@ -291,19 +283,6 @@ onMounted(load);
         </Table>
       </Card>
     </div>
-
-    <!-- Akses cepat ke fitur FCL lainnya (masih iframe) -->
-    <Card title="Modul FCL Lainnya" :bordered="false" class="mt-3">
-      <div class="wh-quick">
-        <a-button type="link" @click="router.push('/warehouse/inventory/stock')">Stock Barang</a-button>
-        <a-button type="link" @click="router.push('/warehouse/inventory/order')">Order</a-button>
-        <a-button type="link" @click="router.push('/warehouse/inventory/inbound')">Inbound</a-button>
-        <a-button type="link" @click="router.push('/warehouse/finance/kasGudang')">Kas Gudang</a-button>
-        <a-button type="link" @click="router.push('/warehouse/finance/pettyCash')">Petty Cash</a-button>
-        <a-button type="link" @click="router.push('/opm/laporanKerja')">Laporan Kerja</a-button>
-        <a-button type="link" @click="router.push('/opm/jadwalShift')">Jadwal Shift</a-button>
-      </div>
-    </Card>
   </Page>
 </template>
 
@@ -400,8 +379,34 @@ onMounted(load);
 
 .wh-empty { color: hsl(var(--muted-foreground)); padding: 16px 0; text-align: center; }
 
-.wh-quick { display: flex; flex-wrap: wrap; gap: 4px; }
-
 .wh-plus { color: hsl(var(--success)); }
 .wh-minus { color: hsl(var(--destructive)); }
+
+/* Samakan tabel dengan tema aplikasi (header tidak hitam). */
+:deep(.ant-table) {
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+:deep(.ant-table-thead > tr > th) {
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--muted-foreground)) !important;
+  border-bottom: 1px solid hsl(var(--border)) !important;
+  font-size: 11px;
+  font-weight: 700;
+}
+:deep(.ant-table-thead > tr > th::before) {
+  display: none;
+}
+:deep(.ant-table-tbody > tr > td) {
+  border-bottom: 1px solid hsl(var(--border));
+}
+:deep(.ant-table-tbody > tr:hover > td) {
+  background: hsl(var(--muted) / 0.5);
+}
+:deep(.ant-table-placeholder) {
+  background: transparent;
+}
+:deep(.ant-empty-description) {
+  color: hsl(var(--muted-foreground));
+}
 </style>
