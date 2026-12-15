@@ -45,6 +45,28 @@ class SessionStore(context: Context) {
     var linkedKaryawanUser by mutableStateOf(prefs.getString(KEY_LINK_USER, "") ?: "")
         private set
 
+    // ── Hak akses (disamakan dengan web) ────────────────────────────────────
+    /** Kode fitur efektif (Position bila dibatasi, selain itu kode role). */
+    var accessCodes by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** true bila akun punya Position dengan Hak Akses (mode ketat). */
+    var positionAccessActive by mutableStateOf(false)
+        private set
+
+    /** false sampai hak akses berhasil dimuat dari server. */
+    var accessLoaded by mutableStateOf(false)
+        private set
+
+    /** Akun tanpa Position tetap kompatibel (semua menu terbuka). */
+    fun can(code: String): Boolean = !positionAccessActive || accessCodes.contains(code)
+
+    fun setAccess(codes: Set<String>, strict: Boolean) {
+        accessCodes = codes
+        positionAccessActive = strict
+        accessLoaded = true
+    }
+
     val isLoggedIn: Boolean get() = token.isNotBlank() && baseUrl.isNotBlank()
 
     val operatorName: String
@@ -101,6 +123,9 @@ class SessionStore(context: Context) {
         refreshExpiresAt = 0L
         username = ""
         realname = ""
+        accessCodes = emptySet()
+        positionAccessActive = false
+        accessLoaded = false
         prefs.edit()
             .remove(KEY_TOKEN)
             .remove(KEY_REFRESH)

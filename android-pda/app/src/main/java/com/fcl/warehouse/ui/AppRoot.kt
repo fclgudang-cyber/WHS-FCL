@@ -86,6 +86,16 @@ enum class PdaScreen(val label: String) {
 @Composable
 fun AppRoot() {
     val store = App.container.store
+    // Muat hak akses saat aplikasi dibuka dalam keadaan sudah login.
+    LaunchedEffect(store.isLoggedIn) {
+        if (store.isLoggedIn && !store.accessLoaded) {
+            try {
+                App.container.api.loadMyAccess()
+            } catch (_: Exception) {
+                // Biarkan mode kompatibel (role) bila gagal.
+            }
+        }
+    }
     if (!store.isLoggedIn) {
         LoginScreen()
     } else {

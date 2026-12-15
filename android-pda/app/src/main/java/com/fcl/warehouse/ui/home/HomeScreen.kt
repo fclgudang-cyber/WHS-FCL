@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fcl.warehouse.App
 import com.fcl.warehouse.data.Karyawan
 import com.fcl.warehouse.data.dateLongId
 import com.fcl.warehouse.data.initials
@@ -63,8 +64,27 @@ import com.fcl.warehouse.ui.components.ResultBanner
 import com.fcl.warehouse.ui.components.SectionHead
 import com.fcl.warehouse.ui.theme.PdaColors
 
+private data class MenuEntry(
+    val screen: PdaScreen,
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val iconBg: Color,
+    val iconTint: Color,
+    /** Kode Hak Akses dari Position (sama dengan web). */
+    val code: String,
+)
+
 @Composable
 fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel()) {
+    val store = App.container.store
+    val menus = listOf(
+        MenuEntry(PdaScreen.Asset, "Asset SO", "Scan aset per divisi", Icons.Filled.QrCodeScanner, Color(0xFF0B1F3A), Color(0xFFBFDBFE), "warehouse:assetWarehouse"),
+        MenuEntry(PdaScreen.Stock, "Cek Stock", "Lokasi / SKU / barcode", Icons.Filled.Inventory2, Color(0xFF2563EB), Color.White, "warehouse:stock"),
+        MenuEntry(PdaScreen.Opname, "Stock Opname", "Hitung fisik barang", Icons.Filled.ListAlt, PdaColors.primarySoft, PdaColors.primary, "warehouse:stockOpname"),
+        MenuEntry(PdaScreen.Petty, "Petty Cash", "Periode, transaksi & bukti transfer", Icons.Filled.AccountBalanceWallet, Color(0xFF059669), Color.White, "warehouse:pettyCash"),
+    ).filter { store.can(it.code) }
+
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 28.dp),
@@ -95,50 +115,34 @@ fun HomeScreen(onNavigate: (PdaScreen) -> Unit, vm: HomeViewModel = viewModel())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Menu Cepat", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = PdaColors.text)
                 Spacer(Modifier.weight(1f))
-                Text("4 menu", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PdaColors.muted)
+                Text("${menus.size} menu", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PdaColors.muted)
             }
         }
-        item {
+
+        items(menus.chunked(2)) { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MenuTile(
-                    title = "Asset SO",
-                    subtitle = "Scan aset per divisi",
-                    icon = Icons.Filled.QrCodeScanner,
-                    iconBg = Color(0xFF0B1F3A),
-                    iconTint = Color(0xFFBFDBFE),
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigate(PdaScreen.Asset) },
-                )
-                MenuTile(
-                    title = "Cek Stock",
-                    subtitle = "Lokasi / SKU / barcode",
-                    icon = Icons.Filled.Inventory2,
-                    iconBg = Color(0xFF2563EB),
-                    iconTint = Color.White,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigate(PdaScreen.Stock) },
-                )
+                pair.forEach { menu ->
+                    MenuTile(
+                        title = menu.title,
+                        subtitle = menu.subtitle,
+                        icon = menu.icon,
+                        iconBg = menu.iconBg,
+                        iconTint = menu.iconTint,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(menu.screen) },
+                    )
+                }
+                // Jaga lebar kartu saat baris terakhir hanya berisi satu menu.
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MenuTile(
-                    title = "Stock Opname",
-                    subtitle = "Hitung fisik barang",
-                    icon = Icons.Filled.ListAlt,
-                    iconBg = PdaColors.primarySoft,
-                    iconTint = PdaColors.primary,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigate(PdaScreen.Opname) },
-                )
-                MenuTile(
-                    title = "Petty Cash",
-                    subtitle = "Periode, transaksi & bukti transfer",
-                    icon = Icons.Filled.AccountBalanceWallet,
-                    iconBg = Color(0xFF059669),
-                    iconTint = Color.White,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onNavigate(PdaScreen.Petty) },
+
+        if (menus.isEmpty()) {
+            item {
+                Text(
+                    "Tidak ada menu yang diizinkan untuk akun ini. Hubungi admin untuk Hak Akses Position Anda.",
+                    color = PdaColors.muted,
+                    fontSize = 12.sp,
                 )
             }
         }

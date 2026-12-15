@@ -169,10 +169,81 @@ class ApiClient(private val store: SessionStore, context: Context) {
         } catch (_: Exception) {
             // Profil gagal diambil tidak menggagalkan login.
         }
+        try {
+            loadMyAccess()
+        } catch (_: Exception) {
+            // Hak akses gagal dimuat tidak menggagalkan login.
+        }
         return UserSession(store.username, store.realname)
     }
 
     suspend fun me(): JSONObject = JSONObject(request("GET", "/admin/v1/me"))
+
+    /**
+     * Muat hak akses akun, sama seperti web:
+     * - tanpa Position / Position tanpa Hak Akses → kode role
+     * - Position berisi Hak Akses → kode Position + sys:access_backend
+     */
+    suspend fun loadMyAccess() {
+        val roleCodes = mutableSetOf<String>()
+        try {
+            val o = JSONObject(request("GET", "/admin/v1/perm-codes"))
+            val arr = o.optJSONArray("codes")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val c = arr.optString(i)
+                    if (c.isNotBlank()) roleCodes.add(c)
+                }
+            }
+        } catch (_: Exception) {
+            // Biarkan kosong; mode kompatibel tetap jalan.
+        }
+
+        var strict = false
+        var granted: MutableSet<String>? = null
+        try {
+            val me = me()
+            val ids = mutableSetOf<Long>()
+            me.optJSONArray("positionIds")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val id = arr.optLong(i)
+                    if (id > 0) ids.add(id)
+                }
+            }
+            if (me.has("positionId") && !me.isNull("positionId")) {
+                val id = me.optLong("positionId")
+                if (id > 0) ids.add(id)
+            }
+            if (ids.isNotEmpty()) {
+                val positions = query("sys_positions", select = "id,permissions", limit = 5000)
+                val codes = mutableSetOf<String>()
+                for (i in 0 until positions.length()) {
+                    val p = positions.optJSONObject(i) ?: continue
+                    if (!ids.contains(p.optLong("id"))) continue
+                    val raw = p.optString("permissions")
+                    if (raw.isBlank()) continue
+                    try {
+                        val arr = JSONArray(raw)
+                        for (j in 0 until arr.length()) {
+                            val c = arr.optString(j)
+                            if (c.isNotBlank()) codes.add(c)
+                        }
+                    } catch (_: Exception) {
+                        // permissions bukan JSON valid → abaikan.
+                    }
+                }
+                if (codes.isNotEmpty()) {
+                    codes.add("sys:access_backend")
+                    granted = codes
+                    strict = true
+                }
+            }
+        } catch (_: Exception) {
+            // Gagal memuat Position → pakai kode role.
+        }
+
+        store.setAccess(granted ?: roleCodes, strict)
+    }
 
     suspend fun logout() {
         try {

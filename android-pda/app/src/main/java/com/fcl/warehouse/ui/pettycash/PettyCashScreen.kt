@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fcl.warehouse.App
 import com.fcl.warehouse.data.PcPeriod
 import com.fcl.warehouse.data.PcTrx
 import com.fcl.warehouse.data.fmtRp
@@ -95,6 +96,12 @@ import com.fcl.warehouse.ui.components.SectionHead
 import com.fcl.warehouse.ui.components.StatTile
 import com.fcl.warehouse.ui.components.ViewHead
 import com.fcl.warehouse.ui.theme.PdaColors
+
+private const val MASKED_SALDO = "*********"
+
+/** Saldo hanya ditampilkan bila Hak Akses terkait dimiliki (sama dengan web). */
+private fun saldoAtauSensor(allowed: Boolean, value: String): String =
+    if (allowed) value else MASKED_SALDO
 
 @Composable
 fun PettyCashScreen(vm: PettyCashViewModel = viewModel()) {
@@ -486,7 +493,12 @@ private fun PeriodCard(
                 .padding(horizontal = 12.dp, vertical = 9.dp),
         ) {
             Text(
-                "Saldo awal: ${fmtRp(period.saldoAwal)}",
+                "Saldo awal: ${
+                    saldoAtauSensor(
+                        App.container.store.can("warehouse:pettyCash:lihatSaldoPeriode"),
+                        fmtRp(period.saldoAwal),
+                    )
+                }",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = PdaColors.text,
@@ -547,14 +559,26 @@ private fun BalanceCard(vm: PettyCashViewModel) {
             )
             .padding(18.dp),
     ) {
+        val canSisa = App.container.store.can("warehouse:pettyCash:sisaSaldo")
+        val canPeriode = App.container.store.can("warehouse:pettyCash:lihatSaldoPeriode")
         Text("SISA SALDO", color = Color(0xB9FFFFFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
-        Text(fmtRp(vm.sisaSaldo), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            saldoAtauSensor(canSisa, fmtRp(vm.sisaSaldo)),
+            color = Color.White,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x26FFFFFF)))
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BalanceMini("SALDO AWAL", fmtRp(vm.saldoAwal), Color.White, Modifier.weight(1f))
+            BalanceMini(
+                "SALDO AWAL",
+                saldoAtauSensor(canPeriode, fmtRp(vm.saldoAwal)),
+                Color.White,
+                Modifier.weight(1f),
+            )
             BalanceMini("PEMASUKAN", fmtRp(vm.totalMasuk), Color(0xFF86EFAC), Modifier.weight(1f))
             BalanceMini("KELUAR", fmtRp(vm.totalKeluar), Color(0xFFFCA5A5), Modifier.weight(1f))
         }
