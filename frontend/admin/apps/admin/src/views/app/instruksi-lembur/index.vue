@@ -3,13 +3,22 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import { useUserStore } from '@vben/stores';
-import { LucidePlus, LucideRefreshCw, LucideTrash2 } from '@vben/icons';
+import {
+  LucideDownload,
+  LucidePlus,
+  LucideRefreshCw,
+  LucideTrash2,
+} from '@vben/icons';
 
 import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 
 import { fclDelete, fclDeleteWhere, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import { sameDivisi, uniqueDivisions } from '#/utils/divisi';
+import { toNumber } from '#/utils/sheet';
+
+import { parseLemburSheet } from './import-lembur';
 
 interface Karyawan { id: string; nama?: string | null; divisi?: string | null; jabatan?: string | null }
 interface Roster { id: string; Bulan?: string; Nama?: string; Divisi?: string; Jabatan?: string; [key: string]: any }
@@ -44,6 +53,10 @@ const saving = ref(false);
 const detailOpen = ref(false);
 const detailRows = ref<any[]>([]);
 const detailTitle = ref('');
+const exportOpen = ref(false);
+const exportFrom = ref(dayjs().startOf('month').format('YYYY-MM-DD'));
+const exportTo = ref(dayjs().format('YYYY-MM-DD'));
+const importInput = ref<HTMLInputElement | null>(null);
 
 const form = reactive({
   tanggal: dayjs().format('YYYY-MM-DD'),
@@ -194,6 +207,154 @@ function masterDivisi(m: any): string {
   return uniqueDivisions(names).join(', ');
 }
 
+function masterDetails(id: unknown): any[] {
+  return details.value.filter((d) => String(d.instruksiId) === String(id));
+}
+
+// ── Export / Import Excel ────────────────────────────────────────────────────
+function openExport() {
+  exportOpen.value = true;
+}
+
+function exportExcel() {
+  const from = exportFrom.value;
+  const to = exportTo.value;
+  if (!from || !to) {
+    message.warning('Pilih tanggal dari dan sampai');
+    return;
+  }
+  if (dayjs(from).isAfter(dayjs(to), 'day')) {
+    message.warning('Tanggal "dari" harus sebelum "sampai"');
+    return;
+  }
+
+  const list = masters.value.filter((m) => {
+    const t = dayjs(String(m.tanggal ?? '').slice(0, 10));
+    return (
+      t.isValid() && !t.isBefore(from, 'day') && !t.isAfter(to, 'day')
+    );
+  });
+  if (list.length === 0) {
+    message.warning('Tidak ada instruksi pada rentang tanggal itu');
+    return;
+  }
+
+  const rows: Record<string, any>[] = [];
+  for (const m of list) {
+    const base = {
+      TANGGAL: String(m.tanggal ?? '').slice(0, 10),
+      'JUDUL INSTRUKSI': m.judul ?? '',
+      KETERANGAN: m.keterangan ?? '',
+      'DIBUAT OLEH': m.createdBy ?? '',
+    };
+    const ds = masterDetails(m.id);
+    if (ds.length === 0) {
+      rows.push(base);
+      continue;
+    }
+    for (const d of ds) {
+      rows.push({
+        ...base,
+        NAMA: d.nama ?? '',
+        DIVISI: d.divisi ?? '',
+        'DIVISI TUJUAN': d.divisiTujuan ?? '',
+        SHIFT: d.shift ?? '',
+        'JAM KERJA': toNumber(d.jamKerja),
+        'JAM LEMBUR': toNumber(d.jamLembur),
+        'TOTAL JAM': toNumber(d.totalJam),
+      });
+    }
+  }
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [
+    { wch: 12 }, { wch: 32 }, { wch: 24 }, { wch: 18 }, { wch: 22 },
+    { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 },
+    { wch: 10 },
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Instruksi Lembur');
+  XLSX.writeFile(wb, `instruksi-lembur-${from}-sampai-${to}.xlsx`);
+  message.success(`${rows.length} baris diekspor`);
+  exportOpen.value = false;
+}
+
+async function importExcel(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  try {
+    const name = file.name.toLowerCase();
+    const wb = name.endsWith('.csv')
+      ? XLSX.read(await file.text(), { type: 'string' })
+      : XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const sheetName = wb.SheetNames[0];
+    const ws = sheetName ? wb.Sheets[sheetName] : undefined;
+    if (!ws) throw new Error('File tidak punya sheet');
+
+    const aoa = XLSX.utils.sheet_to_json<any[]>(ws, {
+      header: 1,
+      defval: '',
+      raw: false,
+      blankrows: false,
+    });
+    const matrix = aoa.map((r) =>
+      (Array.isArray(r) ? r : []).map((c) =>
+        c === null || c === undefined ? '' : String(c).trim(),
+      ),
+    );
+
+    const { groups, skipped } = parseLemburSheet(matrix);
+
+    if (groups.length === 0) {
+      throw new Error(
+        skipped
+          ? `${skipped} baris tidak valid (tanggal/judul/nama wajib)`
+          : 'Tidak ada baris valid di file',
+      );
+    }
+
+    const now = dayjs().format('YYYY-MM-DDTHH:mm:ss');
+    let importedDetails = 0;
+    for (const group of groups) {
+      const inserted = await fclInsert<any>('instruksilembur', [
+        {
+          tanggal: group.tanggal,
+          judul: group.judul,
+          keterangan: group.keterangan,
+          createdBy: namaAkun(),
+          createdAt: now,
+        },
+      ]);
+      const masterId = Array.isArray(inserted)
+        ? inserted[0]?.id
+        : (inserted as any)?.id;
+      await fclInsert(
+        'instruksilemburdetail',
+        group.details.map((d) => ({
+          instruksiId: masterId,
+          tipe: 'Lembur',
+          ...d,
+        })),
+      );
+      importedDetails += group.details.length;
+    }
+
+    notification.success({
+      message: 'Import Instruksi Lembur',
+      description: `${groups.length} instruksi, ${importedDetails} karyawan diimpor${skipped ? `, ${skipped} baris dilewati` : ''}`,
+    });
+    await load();
+  } catch (err: any) {
+    notification.error({
+      message: 'Import Instruksi Lembur',
+      description: err?.message || 'Gagal mengimpor file',
+    });
+  } finally {
+    input.value = '';
+  }
+}
+
 function hapusInstruksi(m: any) {
   Modal.confirm({
     title: 'Hapus instruksi?',
@@ -237,7 +398,6 @@ async function simpan() {
     })));
     // Terapkan total jam ke kolom hari pada Jadwal Shift.
     if (form.terapkanKeJadwal) {
-      const monthKey = dayjs(form.tanggal).format('YYYY-MM');
       const dayKey = String(dayjs(form.tanggal).date());
       const rmap = rosterMap();
       for (const i of valid) {
@@ -268,6 +428,9 @@ async function simpan() {
         <div class="il-title">Instruksi Lembur</div>
         <div class="il-tools">
           <input v-model="search" type="text" class="il-input" placeholder="Cari instruksi..." />
+          <button class="il-btn il-btn-ghost" @click="openExport"><LucideDownload :size="13" /> Export</button>
+          <button class="il-btn il-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Import</button>
+          <input ref="importInput" type="file" accept=".xlsx,.xls,.xlsm,.csv" class="il-hidden" @change="importExcel" />
           <button class="il-btn il-btn-primary" @click="bukaBaru"><LucidePlus :size="13" /> Instruksi Baru</button>
         </div>
       </div>
@@ -341,6 +504,30 @@ async function simpan() {
       </div>
     </a-modal>
 
+    <!-- Modal: export Excel -->
+    <a-modal
+      v-model:open="exportOpen"
+      title="Export Instruksi Lembur"
+      ok-text="Export"
+      cancel-text="Batal"
+      @ok="exportExcel"
+    >
+      <div class="il-export-range">
+        <label class="il-f">
+          <span>DARI TANGGAL</span>
+          <input v-model="exportFrom" type="date" class="il-input" />
+        </label>
+        <label class="il-f">
+          <span>SAMPAI TANGGAL</span>
+          <input v-model="exportTo" type="date" class="il-input" />
+        </label>
+      </div>
+      <p class="il-export-hint">
+        Hanya instruksi pada rentang tanggal ini yang diekspor. File hasil
+        export bisa diimport kembali lewat tombol Import.
+      </p>
+    </a-modal>
+
     <!-- Modal: detail instruksi -->
     <a-modal v-model:open="detailOpen" :title="detailTitle" :footer="null" width="900px">
       <table class="il-table">
@@ -356,6 +543,9 @@ async function simpan() {
 
 <style scoped>
 .il-page { display: flex; flex-direction: column; gap: 12px; }
+.il-hidden { display: none; }
+.il-export-range { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.il-export-hint { margin: 12px 0 0; font-size: 10px; line-height: 1.5; color: hsl(var(--muted-foreground)); }
 .il-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .il-title { font-size: 16px; font-weight: 800; }
 .il-tools { display: flex; gap: 8px; }
