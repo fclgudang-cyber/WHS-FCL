@@ -12,7 +12,13 @@ import { useUserStore } from '@vben/stores';
 import { message, Modal, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 
-import { fclDelete, fclInsert, fclQuery, formatRp } from '#/api/warehouse';
+import {
+  fclDelete,
+  fclInsert,
+  fclPatch,
+  fclQuery,
+  formatRp,
+} from '#/api/warehouse';
 
 interface KasRow {
   id: string;
@@ -49,6 +55,7 @@ const rows = ref<KasRow[]>([]);
 const loading = ref(true);
 const saving = ref(false);
 const modalOpen = ref(false);
+const editingId = ref<null | string>(null);
 
 const form = reactive({
   tanggal: dayjs().format('YYYY-MM-DD') as string,
@@ -135,11 +142,32 @@ async function load() {
 onMounted(load);
 
 function openCreate() {
+  editingId.value = null;
   form.tanggal = dayjs().format('YYYY-MM-DD');
   form.tipe = props.defaultTipe || props.tipeOptions[0]?.value || '';
   form.keterangan = '';
   form.nominal = undefined;
   form.buktiUrl = '';
+  modalOpen.value = true;
+}
+
+/** Isi form dengan baris yang dipilih agar bisa diperbaiki. */
+function openEdit(row: KasRow) {
+  editingId.value = String(row.id);
+  const tanggal = String(row.tanggal ?? '').slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) {
+    form.tanggal = tanggal;
+  } else {
+    const parsed = dayjs(tanggal);
+    form.tanggal = parsed.isValid()
+      ? parsed.format('YYYY-MM-DD')
+      : dayjs().format('YYYY-MM-DD');
+  }
+  form.tipe = String(row.tipe ?? props.tipeOptions[0]?.value ?? '');
+  form.keterangan = String(row.keterangan ?? '');
+  const nominal = Number(row.nominal ?? 0);
+  form.nominal = Number.isFinite(nominal) && nominal > 0 ? nominal : undefined;
+  form.buktiUrl = String(row.buktiUrl ?? '');
   modalOpen.value = true;
 }
 
@@ -163,16 +191,24 @@ async function simpan() {
       tipe: form.tipe,
       keterangan: form.keterangan.trim(),
       nominal: String(form.nominal),
-      createdBy: namaAkun(),
-      createdAt: dayjs().format('YYYY-MM-DDTHH:mm:ss'),
     };
     if (props.hasBukti) {
       payload.buktiUrl = form.buktiUrl.trim();
     }
-    await fclInsert(props.table, [payload]);
+    await (editingId.value
+      ? fclPatch(props.table, editingId.value, payload)
+      : fclInsert(props.table, [
+          {
+            ...payload,
+            createdBy: namaAkun(),
+            createdAt: dayjs().format('YYYY-MM-DDTHH:mm:ss'),
+          },
+        ]));
     notification.success({
       message: props.title,
-      description: 'Transaksi tersimpan',
+      description: editingId.value
+        ? 'Transaksi diperbarui'
+        : 'Transaksi tersimpan',
     });
     modalOpen.value = false;
     await load();
@@ -269,7 +305,10 @@ function hapus(row: KasRow) {
                 <span v-else>-</span>
               </td>
               <td>{{ row.createdBy || '-' }}</td>
-              <td class="c">
+              <td class="c kt-actions">
+                <button class="kt-btn kt-btn-ghost" @click="openEdit(row)">
+                  Edit
+                </button>
                 <button class="kt-btn kt-btn-danger" @click="hapus(row)">
                   Hapus
                 </button>
@@ -287,7 +326,7 @@ function hapus(row: KasRow) {
 
     <a-modal
       v-model:open="modalOpen"
-      :title="`Tambah Transaksi ${title}`"
+      :title="`${editingId ? 'Edit' : 'Tambah'} Transaksi ${title}`"
       :confirm-loading="saving"
       ok-text="Simpan"
       cancel-text="Batal"
@@ -394,6 +433,20 @@ function hapus(row: KasRow) {
 }
 .kt-btn-primary:hover {
   background: #ea6a0d;
+}
+.kt-btn-ghost {
+  background: hsl(var(--muted));
+  border: 1px solid hsl(var(--border));
+  color: hsl(var(--foreground));
+  padding: 6px 14px;
+}
+.kt-btn-ghost:hover {
+  background: hsl(var(--muted) / 0.7);
+}
+.kt-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
 }
 .kt-btn-danger {
   background: #ef4444;
