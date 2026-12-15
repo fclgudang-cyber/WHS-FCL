@@ -38,17 +38,6 @@ const canSaldoTeamBuilding = computed(() =>
 const canKasMasuk = computed(() => can('warehouse:dashboard:kasMasuk'));
 const canKasKeluar = computed(() => can('warehouse:dashboard:kasKeluar'));
 
-/** Nominal riwayat transaksi disensor sesuai jenis transaksinya. */
-function historyNominal(row: any): string {
-  const tipe = String(row?.tipe ?? '');
-  let allowed = canSaldoTeamBuilding.value;
-  if (tipe.includes('Kas Masuk')) {
-    allowed = canKasMasuk.value;
-  } else if (tipe.includes('Kas Keluar')) {
-    allowed = canKasKeluar.value;
-  }
-  return allowed ? formatRp(Number(row?.nominal ?? 0)) : MASKED_NOMINAL;
-}
 
 const saldoGudang = ref(0);
 const saldoTB = ref(0);
@@ -56,7 +45,6 @@ const kasMasuk = ref(0);
 const kasKeluar = ref(0);
 const rosterSummary = ref<ReturnType<typeof summarizeRosterDay> | null>(null);
 const lemburTop = ref<Array<{ nama: string; divisi: string; totalJam: number; jumlah: number }>>([]);
-const recentHistory = ref<Array<any>>([]);
 const laporanDivisi = ref<Array<{ divisi: string; total: number }>>([]);
 
 const lemburColumns = [
@@ -66,13 +54,6 @@ const lemburColumns = [
   { title: 'Jml Lembur', dataIndex: 'jumlah', align: 'right' as const },
 ];
 
-const historyColumns = [
-  { title: 'Tanggal', dataIndex: 'tanggal', width: 110 },
-  { title: 'Tipe', dataIndex: 'tipe', width: 130 },
-  { title: 'Keterangan', dataIndex: 'keterangan', ellipsis: true },
-  { title: 'Nominal', dataIndex: 'nominal', width: 150, align: 'right' as const },
-  { title: 'Kategori', dataIndex: 'kategori', width: 130 },
-];
 
 const maxLaporanTotal = computed(() =>
   Math.max(1, ...laporanDivisi.value.map((d) => d.total)),
@@ -141,28 +122,6 @@ async function load() {
       .map(([divisi, total]) => ({ divisi, total }))
       .sort((a, b) => b.total - a.total);
 
-    // Riwayat transaksi gabungan
-    const history: any[] = [];
-    kgData.forEach((k) => {
-      history.push({
-        tanggal: k.tanggal,
-        tipe: k.tipe === 'IN' ? 'Kas Masuk' : 'Kas Keluar',
-        keterangan: k.keterangan,
-        nominal: Number(k.nominal || 0),
-        kategori: 'Kas Gudang',
-      });
-    });
-    tbData.forEach((t) => {
-      history.push({
-        tanggal: t.tanggal,
-        tipe: t.tipe === 'Pemasukan' ? 'TB Masuk' : 'TB Keluar',
-        keterangan: t.keterangan,
-        nominal: Number(t.nominal || 0),
-        kategori: 'Team Building',
-      });
-    });
-    history.sort((a, b) => new Date(b.tanggal || 0).getTime() - new Date(a.tanggal || 0).getTime());
-    recentHistory.value = history.slice(0, 10);
   } catch (err: any) {
     console.error('[warehouse/dashboard] load gagal', err);
     loadError.value = err?.message || 'Gagal memuat data dashboard';
@@ -254,35 +213,16 @@ onMounted(load);
       </Card>
     </div>
 
-    <div class="wh-two-col">
-      <!-- Top lembur -->
-      <Card title="Top Lembur" :bordered="false" :loading="loading">
-        <Table
-          :columns="lemburColumns"
-          :data-source="lemburTop"
-          :pagination="false"
-          :row-key="(r: any) => r.nama"
-          size="small"
-        />
-      </Card>
-
-      <!-- Riwayat transaksi -->
-      <Card title="Transaksi Terakhir" :bordered="false" :loading="loading">
-        <Table
-          :columns="historyColumns"
-          :data-source="recentHistory"
-          :pagination="false"
-          :row-key="(r: any) => `${r.tanggal}-${r.tipe}-${r.keterangan}`"
-          size="small"
-        >
-          <template #bodyCell="{ column, record }">
-            <span v-if="column.dataIndex === 'nominal'" :class="record.nominal >= 0 ? 'wh-plus' : 'wh-minus'">
-              {{ historyNominal(record) }}
-            </span>
-          </template>
-        </Table>
-      </Card>
-    </div>
+    <!-- Top lembur -->
+    <Card title="Top Lembur" :bordered="false" :loading="loading">
+      <Table
+        :columns="lemburColumns"
+        :data-source="lemburTop"
+        :pagination="false"
+        :row-key="(r: any) => r.nama"
+        size="small"
+      />
+    </Card>
   </Page>
 </template>
 
