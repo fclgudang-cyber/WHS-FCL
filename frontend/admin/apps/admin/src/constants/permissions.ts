@@ -60,7 +60,6 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { code: 'warehouse:bookingMobil', label: 'Booking Mobil' },
       { code: 'warehouse:assetWarehouse', label: 'Asset Warehouse' },
       { code: 'warehouse:analisis', label: 'Analisis Stock' },
-      { code: 'warehouse:pda', label: 'Mode PDA' },
     ],
   },
   {
