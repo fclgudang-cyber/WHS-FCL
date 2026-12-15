@@ -193,6 +193,20 @@ const tampilQty = computed(() => tampilQtyUntuk(form.divisi));
 const tampilTotalOrder = computed(() => !adalahDistributor(form.divisi));
 const fieldLabel = (name: string) => formFields.find((f) => f.name === name)?.label ?? name;
 const groupAngka = ['totalTeamLeader', 'totalStaff', 'totalAdmin', 'totalPHL', 'jamKerjaPHL', 'perbantuan', 'jamPerbantuan', 'pengurangan', 'jamPengurangan', 'totalPekerjaLembur', 'jamLembur'];
+
+// Field yang dihitung otomatis (Jadwal Shift / Instruksi Perbantu) dan tidak
+// boleh diedit manual.
+const lockedFields = [
+  'totalTeamLeader',
+  'totalStaff',
+  'totalAdmin',
+  'totalPekerjaLembur',
+  'jamLembur',
+  'perbantuan',
+  'jamPerbantuan',
+  'pengurangan',
+  'jamPengurangan',
+];
 const groupOrder = ['totalOrder', 'totalQty', 'sisaOrder'];
 
 // Ambil data PIC, shift, jumlah peran & lembur dari roster Jadwal Shift.
@@ -653,7 +667,7 @@ function exportExcel() {
         <div class="lk-checks">
           <label><input type="checkbox" v-model="autoHitung" /> Auto-hitung dari jumlah PIC &amp; Lembur</label>
           <label><input type="checkbox" v-model="soreReload" /> Sore/Reload</label>
-          <span class="lk-lock-hint">TOTAL TEAM LEADER, TOTAL STAFF, TOTAL ADMIN, TOTAL PEKERJA LEMBUR &amp; LAMA LEMBUR terkunci mengikuti Jadwal Shift — field lain bisa diedit manual.</span>
+          <span class="lk-lock-hint">TOTAL TEAM LEADER, TOTAL STAFF, TOTAL ADMIN, TOTAL PEKERJA LEMBUR &amp; LAMA LEMBUR terkunci mengikuti Jadwal Shift. ORANG/JAM PERBANTUAN &amp; ORANG/JAM PENGURANGAN terkunci mengikuti Instruksi Perbantu. Field lain bisa diedit manual.</span>
         </div>
 
         <div class="lk-info">
@@ -669,11 +683,11 @@ function exportExcel() {
 
         <div class="lk-grid2">
           <label v-for="name in groupAngka" :key="name" class="lk-f">
-            <span>{{ fieldLabel(name) }} <i v-if="['totalTeamLeader', 'totalStaff', 'totalAdmin', 'totalPekerjaLembur', 'jamLembur'].includes(name)">🔒</i></span>
+            <span>{{ fieldLabel(name) }} <i v-if="lockedFields.includes(name)">🔒</i></span>
             <a-input-number
               v-model:value="form[name]"
               :min="0"
-              :disabled="['totalTeamLeader', 'totalStaff', 'totalAdmin', 'totalPekerjaLembur', 'jamLembur'].includes(name)"
+              :disabled="lockedFields.includes(name)"
               style="width: 100%"
             />
           </label>
