@@ -186,6 +186,14 @@ function lihatDetail(m: any) {
   detailOpen.value = true;
 }
 
+/** Divisi unik dari karyawan pada satu instruksi. */
+function masterDivisi(m: any): string {
+  const names = details.value
+    .filter((d) => String(d.instruksiId) === String(m.id))
+    .map((d) => d.divisi);
+  return uniqueDivisions(names).join(', ');
+}
+
 function hapusInstruksi(m: any) {
   Modal.confirm({
     title: 'Hapus instruksi?',
@@ -265,20 +273,21 @@ async function simpan() {
       </div>
       <div class="il-card">
         <table class="il-table">
-          <thead><tr><th>TANGGAL</th><th>JUDUL INSTRUKSI</th><th>KETERANGAN</th><th>DIBUAT OLEH</th><th>KARYAWAN</th><th>AKSI</th></tr></thead>
+          <thead><tr><th>TANGGAL</th><th>JUDUL INSTRUKSI</th><th>KETERANGAN</th><th>DIBUAT OLEH</th><th>DIVISI</th><th>KARYAWAN</th><th>AKSI</th></tr></thead>
           <tbody>
             <tr v-for="m in filteredMasters" :key="m.id">
               <td>{{ String(m.tanggal || '').slice(0, 10) }}</td>
               <td><b>{{ m.judul || '-' }}</b></td>
               <td>{{ m.keterangan || '-' }}</td>
               <td>{{ m.createdBy || '-' }}</td>
+              <td>{{ masterDivisi(m) || '-' }}</td>
               <td>{{ details.filter((d) => String(d.instruksiId) === String(m.id)).length }}</td>
               <td>
                 <button class="il-btn il-btn-ghost" @click="lihatDetail(m)">Detail</button>
                 <button class="il-btn il-btn-red" @click="hapusInstruksi(m)">Hapus</button>
               </td>
             </tr>
-            <tr v-if="!filteredMasters.length"><td colspan="6" class="il-empty">{{ loading ? 'Memuat...' : 'Belum ada instruksi lembur.' }}</td></tr>
+            <tr v-if="!filteredMasters.length"><td colspan="7" class="il-empty">{{ loading ? 'Memuat...' : 'Belum ada instruksi lembur.' }}</td></tr>
           </tbody>
         </table>
       </div>
