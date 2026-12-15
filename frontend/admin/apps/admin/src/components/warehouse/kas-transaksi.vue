@@ -11,6 +11,7 @@ import { useUserStore } from '@vben/stores';
 
 import { message, Modal, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import * as XLSX from 'xlsx';
 
 import {
   fclDelete,
@@ -19,6 +20,12 @@ import {
   fclQuery,
   formatRp,
 } from '#/api/warehouse';
+
+import {
+  kasTemplateExample,
+  kasTemplateHeader,
+  parseKasSheet,
+} from './kas-import';
 
 interface KasRow {
   id: string;
@@ -56,6 +63,7 @@ const loading = ref(true);
 const saving = ref(false);
 const modalOpen = ref(false);
 const editingId = ref<null | string>(null);
+const importInput = ref<HTMLInputElement | null>(null);
 
 const form = reactive({
   tanggal: dayjs().format('YYYY-MM-DD') as string,
@@ -171,6 +179,94 @@ function openEdit(row: KasRow) {
   modalOpen.value = true;
 }
 
+const TEMPLATE_EXAMPLE_NOTE = 'Baris contoh boleh dihapus sebelum import.';
+
+function downloadTemplate() {
+  const header = kasTemplateHeader(props.hasBukti);
+  const example = kasTemplateExample(props.tipeOptions, props.hasBukti);
+  const ws = XLSX.utils.aoa_to_sheet([header, example]);
+  ws['!cols'] = header.map(() => ({ wch: 22 }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, props.title.slice(0, 31));
+  XLSX.writeFile(wb, `template-${props.table}.xlsx`);
+  message.success(`Template diunduh. ${TEMPLATE_EXAMPLE_NOTE}`);
+}
+
+async function importExcel(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  try {
+    const name = file.name.toLowerCase();
+    const wb = name.endsWith('.csv')
+      ? XLSX.read(await file.text(), { type: 'string' })
+      : XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const firstSheet = wb.SheetNames[0];
+    const ws = firstSheet ? wb.Sheets[firstSheet] : undefined;
+    if (!ws) throw new Error('File tidak punya sheet');
+
+    const aoa = XLSX.utils.sheet_to_json<any[]>(ws, {
+      header: 1,
+      defval: '',
+      raw: false,
+      blankrows: false,
+    });
+    const parsed = aoa.map((r) =>
+      (Array.isArray(r) ? r : []).map((c) =>
+        c === null || c === undefined ? '' : String(c).trim(),
+      ),
+    );
+
+    const { rows: imported, skipped } = parseKasSheet(
+      parsed,
+      props.tipeOptions,
+      props.hasBukti,
+    );
+
+    if (imported.length === 0) {
+      notification.warning({
+        message: props.title,
+        description: skipped
+          ? `${skipped} baris tidak valid (tanggal/tipe/nominal).`
+          : 'Tidak ada baris valid di file.',
+      });
+      return;
+    }
+
+    const by = namaAkun();
+    const now = dayjs().format('YYYY-MM-DDTHH:mm:ss');
+    // Kirim bertahap agar request tidak terlalu besar.
+    const BATCH = 200;
+    for (let i = 0; i < imported.length; i += BATCH) {
+      await fclInsert(
+        props.table,
+        imported.slice(i, i + BATCH).map((row) => ({
+          tanggal: row.tanggal,
+          tipe: row.tipe,
+          keterangan: row.keterangan,
+          nominal: row.nominal,
+          ...(props.hasBukti ? { buktiUrl: row.buktiUrl ?? '' } : {}),
+          createdBy: by,
+          createdAt: now,
+        })),
+      );
+    }
+
+    notification.success({
+      message: props.title,
+      description: `${imported.length} baris diimpor${skipped ? `, ${skipped} baris dilewati` : ''}`,
+    });
+    await load();
+  } catch (error: any) {
+    notification.error({
+      message: props.title,
+      description: error?.message || 'Gagal mengimpor file',
+    });
+  } finally {
+    input.value = '';
+  }
+}
+
 async function simpan() {
   if (!form.tanggal) {
     message.warning('Tanggal wajib diisi');
@@ -268,6 +364,19 @@ function hapus(row: KasRow) {
               <b>{{ formatRp(totalMasuk - totalKeluar) }}</b>
             </span>
           </div>
+          <button class="kt-btn kt-btn-ghost" @click="downloadTemplate">
+            Template Excel
+          </button>
+          <button class="kt-btn kt-btn-ghost" @click="importInput?.click()">
+            Import Excel
+          </button>
+          <input
+            ref="importInput"
+            class="kt-hidden"
+            type="file"
+            accept=".xlsx,.xls,.xlsm,.csv"
+            @change="importExcel"
+          />
           <button class="kt-btn kt-btn-primary" @click="openCreate">
             + Tambah Transaksi
           </button>
@@ -442,6 +551,9 @@ function hapus(row: KasRow) {
 }
 .kt-btn-ghost:hover {
   background: hsl(var(--muted) / 0.7);
+}
+.kt-hidden {
+  display: none;
 }
 .kt-actions {
   display: flex;
