@@ -22,6 +22,7 @@ import {
 
 import { Modal, message, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import QRCode from 'qrcode';
 
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import { sendWaMessages } from '#/utils/wa-gateway';
@@ -353,37 +354,77 @@ function openPrintModal() {
   printOpen.value = true;
 }
 
-function labelHtml(a: AssetRow): string {
-  const nama = escHtml(String(a.nama ?? '').toUpperCase() || '-');
-  const code = escHtml(a.code ?? '-');
-  const meta = escHtml(`${a.kategori || '-'} · ${a.divisi || '-'}`);
-  const sub = escHtml(`Qty ${num(a.qty)} · ${String(a.tanggalMasuk ?? '').slice(0, 10)}`);
-  return `<div class="label"><div class="nama">${nama}</div><div class="kode">${code}</div><div class="meta">${meta}<br/>${sub}</div></div>`;
+function formatTanggal(v: unknown): string {
+  const s = String(v ?? '').slice(0, 10);
+  if (!s) return '-';
+  const d = dayjs(s);
+  return d.isValid() ? d.format('DD MMM YYYY') : s;
 }
 
-function printLabels(items: AssetRow[]) {
+async function labelHtml(a: AssetRow): Promise<string> {
+  const nama = escHtml(String(a.nama ?? '').toUpperCase() || '-');
+  const code = escHtml(a.code ?? '-');
+  const kategori = escHtml(a.kategori || '-');
+  const divisi = escHtml(a.divisi || '-');
+  const tanggal = escHtml(formatTanggal(a.tanggalMasuk));
+  let qr = '';
+  try {
+    const dataUrl = await QRCode.toDataURL(String(a.code ?? '-'), { margin: 1, width: 160, errorCorrectionLevel: 'M' });
+    qr = `<img src="${dataUrl}" alt="${code}" />`;
+  } catch {
+    qr = `<span class="qr-fallback">${code}</span>`;
+  }
+  const row = (k: string, v: string) =>
+    `<div class="row"><span class="k">${k}</span><span class="sep">:</span><span class="v">${v}</span></div>`;
+  return `<div class="label">
+    <div class="head">${nama}</div>
+    <div class="body">
+      <div class="qr">${qr}</div>
+      <div class="info">
+        ${row('KODE ASSET', code)}
+        ${row('KATEGORI', kategori)}
+        ${row('DIVISI', divisi)}
+        ${row('TANGGAL', tanggal)}
+      </div>
+    </div>
+    <div class="foot">${code}</div>
+  </div>`;
+}
+
+async function printLabels(items: AssetRow[]) {
   if (!items.length) return;
-  const w = window.open('', '_blank', 'width=520,height=640');
+  // Buka jendela lebih dulu (sinkron di klik) agar tidak diblokir popup blocker;
+  // QR code dibuat async setelahnya.
+  const w = window.open('', '_blank', 'width=560,height=720');
   if (!w) { message.warning('Popup diblokir browser'); return; }
   const title = items.length === 1 ? `Label ${items[0]?.code ?? ''}` : `Label ${items.length} Asset`;
+  const labels = (await Promise.all(items.map((a) => labelHtml(a)))).join('');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>
   *{box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;margin:12px;background:#fff;color:#111}
-  .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .label{border:2px solid #111;border-radius:8px;padding:12px;text-align:center;page-break-inside:avoid;break-inside:avoid}
-  .kode{font-family:monospace;font-size:20px;font-weight:800;margin:6px 0;word-break:break-all}
-  .nama{font-size:12px;font-weight:700;text-transform:uppercase}
-  .meta{font-size:10px;color:#444;margin-top:6px}
-  @media print{body{margin:0}.wrap{gap:4mm}.label{border-width:1px}}
-  @media (max-width:520px){.wrap{grid-template-columns:1fr}}
-  </style></head><body><div class="wrap">${items.map(labelHtml).join('')}</div></body></html>`);
+  body{font-family:'Segoe UI',Arial,sans-serif;margin:10px;background:#fff;color:#111}
+  .label{width:100%;max-width:480px;margin:0 auto 10px;border:2px solid #111;page-break-inside:avoid;break-inside:avoid}
+  .head{border-bottom:2px solid #111;text-align:center;font-weight:800;font-size:15px;padding:6px 8px;text-transform:uppercase;letter-spacing:.02em}
+  .body{display:flex}
+  .qr{width:120px;flex:0 0 120px;border-right:2px solid #111;display:flex;align-items:center;justify-content:center;padding:8px}
+  .qr img{width:100%;height:auto;display:block;image-rendering:pixelated}
+  .qr-fallback{font-family:monospace;font-size:9px;word-break:break-all;text-align:center}
+  .info{flex:1;min-width:0;display:flex;flex-direction:column}
+  .row{flex:1;display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:10px;border-bottom:1px solid #111;min-height:24px}
+  .row:last-child{border-bottom:none}
+  .row .k{flex:0 0 78px;font-weight:800;color:#333;letter-spacing:.02em}
+  .row .sep{font-weight:800}
+  .row .v{font-weight:700;word-break:break-all;text-align:left}
+  .foot{border-top:2px solid #111;text-align:center;font-weight:800;font-size:12px;padding:4px 8px;font-family:monospace;letter-spacing:.02em}
+  @media print{body{margin:0}.label{margin:0 0 4mm;max-width:none;border-width:1px}.head,.body .qr,.row,.foot{border-width:1px}}
+  @page{margin:6mm}
+  </style></head><body>${labels}</body></html>`);
   w.document.close();
   w.focus();
   setTimeout(() => { try { w.print(); } catch { /* abaikan */ } }, 300);
 }
 
 function printLabel(a: AssetRow) {
-  printLabels([a]);
+  void printLabels([a]);
 }
 
 function doPrintFromCodes() {
@@ -394,7 +435,7 @@ function doPrintFromCodes() {
       : 'Tempel minimal 1 kode asset');
     return;
   }
-  printLabels(found);
+  void printLabels(found);
   printOpen.value = false;
   if (missing.length) {
     notification.warning({
