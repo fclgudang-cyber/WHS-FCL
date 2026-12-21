@@ -19,6 +19,10 @@ import (
 
 const defaultJadwalSheetTab = "Template Export Sistem"
 
+// Versi minimal skrip Apps Script yang aman: tidak menghapus/menulis area rumus
+// "Template Export Sistem" dan menolak eksekusi tanpa e.postData (tombol Run).
+const jadwalSheetMinVersion = 3
+
 var bulanSingkatID = []string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"}
 
 type jadwalSheetConfig struct {
@@ -38,15 +42,17 @@ type jadwalSheetPayload struct {
 }
 
 type jadwalSheetResponse struct {
-	OK      bool       `json:"ok"`
-	Pong    bool       `json:"pong"`
-	Version int        `json:"version"`
-	Sheet   string     `json:"sheet"`
-	Title   string     `json:"title"`
-	Count   int        `json:"count"`
-	Month   string     `json:"month"`
-	Message string     `json:"message"`
-	Rows    [][]string `json:"rows"`
+	OK       bool       `json:"ok"`
+	Pong     bool       `json:"pong"`
+	Version  int        `json:"version"`
+	Sheet    string     `json:"sheet"`
+	Template string     `json:"template"`
+	Title    string     `json:"title"`
+	Count    int        `json:"count"`
+	Skipped  int        `json:"skipped"`
+	Month    string     `json:"month"`
+	Message  string     `json:"message"`
+	Rows     [][]string `json:"rows"`
 }
 
 func loadJadwalSheetConfig() (jadwalSheetConfig, error) {
@@ -159,6 +165,9 @@ func syncJadwalSheet(month string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if _, err := ensureJadwalSheetVersion(cfg); err != nil {
+		return nil, err
+	}
 	roster, err := queryAll(`select * from "jadwalroster" where "Bulan" = $1 order by id`, month)
 	if err != nil {
 		return nil, fmt.Errorf("gagal membaca jadwal roster: %v", err)
@@ -178,13 +187,19 @@ func syncJadwalSheet(month string) (map[string]any, error) {
 	}
 	sheet := strings.TrimSpace(res.Sheet)
 	if sheet == "" {
-		sheet = cfg.SheetName
+		sheet = sourceSheet
+	}
+	template := strings.TrimSpace(res.Template)
+	if template == "" {
+		template = cfg.SheetName
 	}
 	return map[string]any{
 		"ok":          true,
 		"month":       month,
 		"sheet":       sheet,
-		"count":       len(rows),
+		"template":    template,
+		"count":       res.Count,
+		"skipped":     res.Skipped,
 		"bulanExport": bulanExport,
 		"sourceSheet": sourceSheet,
 	}, nil
@@ -206,13 +221,31 @@ func handleJadwalSheetSync(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// pullJadwalSheet mengambil isi tab tujuan (default "Template Export Sistem")
-// dari Google Sheet dan mengembalikan barisnya ke frontend.
+// ensureJadwalSheetVersion melakukan ping dan menolak skrip Apps Script lama
+// yang belum mengenal pengaman anti-hapus-rumus (versi < 3).
+func ensureJadwalSheetVersion(cfg jadwalSheetConfig) (jadwalSheetResponse, error) {
+	ping, err := callJadwalSheet(cfg, jadwalSheetPayload{
+		Action:    "ping",
+		Secret:    cfg.Secret,
+		SheetName: cfg.SheetName,
+	})
+	if err != nil {
+		return ping, err
+	}
+	if ping.Version < jadwalSheetMinVersion {
+		return ping, fmt.Errorf(
+			"skrip Apps Script di spreadsheet masih versi lama (v%d, minimal v%d); buka Setelan Sheet, salin ulang skrip terbaru, lalu Deploy ulang Web App",
+			ping.Version, jadwalSheetMinVersion,
+		)
+	}
+	return ping, nil
+}
+
+// pullJadwalSheet mengambil isi tab "Template Export Sistem" (nilai terhitung
+// untuk bulan terpilih) dari Google Sheet dan mengembalikan barisnya ke frontend.
 //
 // Sebelum action "pull", lakukan ping untuk memastikan skrip Apps Script yang
-// terpasang sudah versi terbaru. Skrip lama tidak mengenal action "pull"
-// sehingga akan memperlakukannya sebagai sinkronisasi kosong dan menghapus
-// isi tab.
+// terpasang sudah versi terbaru dan tidak menulis/menghapus area rumus.
 func pullJadwalSheet(month string) (map[string]any, error) {
 	month = strings.TrimSpace(month)
 	if month == "" {
@@ -225,16 +258,8 @@ func pullJadwalSheet(month string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ping, err := callJadwalSheet(cfg, jadwalSheetPayload{
-		Action:    "ping",
-		Secret:    cfg.Secret,
-		SheetName: cfg.SheetName,
-	})
-	if err != nil {
+	if _, err := ensureJadwalSheetVersion(cfg); err != nil {
 		return nil, err
-	}
-	if ping.Version < 2 {
-		return nil, fmt.Errorf("skrip Apps Script di spreadsheet masih versi lama; buka Setelan Sheet, salin ulang skrip terbaru, lalu Deploy ulang Web App")
 	}
 	res, err := callJadwalSheet(cfg, jadwalSheetPayload{
 		Action:    "pull",
@@ -297,8 +322,9 @@ func handleJadwalSheetTest(w http.ResponseWriter, _ *http.Request) {
 		sheet = cfg.SheetName
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":    true,
-		"sheet": sheet,
-		"title": strings.TrimSpace(res.Title),
+		"ok":      true,
+		"sheet":   sheet,
+		"title":   strings.TrimSpace(res.Title),
+		"version": res.Version,
 	})
 }

@@ -159,8 +159,13 @@ export async function fclDeleteWhere(table: string, filters: FclFilter[]): Promi
 export interface FclJadwalSheetSyncResult {
   ok: boolean;
   month: string;
+  /** Nama tab bulanan tujuan, mis. "Jadwal Des 2026". */
   sheet: string;
+  /** Nama tab template (rumus tidak diubah). */
+  template?: string;
   count: number;
+  /** Jumlah nama roster yang tidak ditemukan di tab bulanan. */
+  skipped?: number;
   bulanExport: string;
   sourceSheet: string;
 }
@@ -191,7 +196,7 @@ export async function fclJadwalSheetPull(month: string): Promise<FclJadwalSheetP
 }
 
 /** Tes koneksi Apps Script Web App (tidak menulis data). */
-export async function fclJadwalSheetTest(): Promise<{ ok: boolean; sheet: string; title: string }> {
+export async function fclJadwalSheetTest(): Promise<{ ok: boolean; sheet: string; title: string; version?: number }> {
   return fclFetch('/api/jadwal-shift/sheet-test', {
     method: 'POST',
     body: '{}',

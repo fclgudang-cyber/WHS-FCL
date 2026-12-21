@@ -240,10 +240,15 @@ async function syncSheet() {
   sheetSyncing.value = true;
   try {
     const res = await fclJadwalSheetSync(month.value);
-    const info = `${dayjs().format('HH:mm:ss')} · ${res.count} karyawan → tab "${res.sheet}" (${res.bulanExport})`;
+    const skipped = res.skipped ?? 0;
+    const parts = [`${dayjs().format('HH:mm:ss')} · ${res.count} karyawan → tab "${res.sheet}" (${res.bulanExport})`];
+    if (skipped > 0) parts.push(`${skipped} nama tidak ada di tab bulanan`);
+    const info = parts.join(' · ');
     sheetLastSync.value = `Sinkron terakhir: ${info}`;
     sheetStatusOk.value = true;
-    sheetStatus.value = `Sinkron berhasil: ${res.count} karyawan ditulis ke tab "${res.sheet}".`;
+    sheetStatus.value = `Sinkron berhasil: ${res.count} karyawan ditulis ke tab "${res.sheet}"${
+      skipped > 0 ? `, ${skipped} nama tidak ditemukan (dilewati)` : ''
+    }. Rumus tab "${res.template || DEFAULT_GOOGLE_SHEET_TAB}" tidak diubah.`;
     notification.success({ message: 'Sinkron Google Sheet', description: info });
   } catch (err: any) {
     sheetStatusOk.value = false;
@@ -827,7 +832,7 @@ onBeforeUnmount(() => {
     </a-modal>
 
     <!-- ── Modal sinkron Google Sheet ── -->
-    <a-modal v-model:open="sheetOpen" title="Sinkron ke Google Sheet" width="780px" :footer="null">
+    <a-modal v-model:open="sheetOpen" title="Sinkron Google Sheet" width="780px" :footer="null">
       <div class="js-sheet-modal">
         <ol class="js-sheet-steps">
           <li>Buka spreadsheet <b>Jadwal Warehouse FCL</b>, lalu menu <b>Ekstensi (Extensions) → Apps Script</b>.</li>
@@ -845,6 +850,12 @@ onBeforeUnmount(() => {
             <b>Who has access: Anyone</b>, klik <b>Deploy</b>, lalu salin URL yang berakhiran <code>/exec</code>.
             Bila skrip pernah dipasang sebelumnya, tempel ulang skrip ini lalu <b>Deploy ulang</b> (New deployment /
             kelola deployment) dan perbarui URL di bawah bila berubah.
+          </li>
+          <li>
+            Jangan klik <b>Run</b> pada fungsi <code>doPost</code>: skrip versi ini menolak eksekusi tanpa data
+            Web App dan tidak mengubah sheet. Bila rumus tab <b>Template Export Sistem</b> sudah terlanjur terhapus,
+            pilih fungsi <code>repairTemplate</code> di editor Apps Script lalu klik <b>Run</b> sekali untuk
+            memulihkan rumus A2:AH.
           </li>
           <li>Tempel URL Web App tersebut di bawah, lalu klik <b>Simpan &amp; Tes</b>.</li>
         </ol>
@@ -878,9 +889,12 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="sheetStatus" class="js-sheet-status" :class="{ 'js-sheet-err': !sheetStatusOk }">{{ sheetStatus }}</div>
           <p class="js-hint js-sheet-note">
-            Data Jadwal Shift diambil dari tab <b>{{ sheetName || DEFAULT_GOOGLE_SHEET_TAB }}</b> otomatis saat halaman
-            dibuka atau bulan diganti, dan lewat tombol <b>Ambil dari Google Sheet</b>. Tombol
-            <b>Sinkron Google Sheet</b> mengirim data lokal ke tab tersebut secara manual (setelah edit/Import).
+            Tab <b>{{ sheetName || DEFAULT_GOOGLE_SHEET_TAB }}</b> berisi rumus (A2:AH mengacu ke tab
+            <b>Database</b>) dan tidak pernah ditulis/dihapus oleh aplikasi. <b>Ambil dari Google Sheet</b> membaca
+            nilai terhitung tab tersebut untuk bulan terpilih (otomatis juga saat halaman dibuka/ganti bulan;
+            hanya <code>AL12</code> tanggal yang diatur). <b>Sinkron Google Sheet</b> bersifat manual dan menulis data
+            ke tab bulanan <b>Jadwal &lt;Bln&gt; &lt;Thn&gt;</b> (mis. Jadwal Des 2026), lalu mengatur <code>AL12</code>
+            agar rumus Template menghitung ulang — rumus tidak terhapus.
           </p>
         </div>
       </div>
