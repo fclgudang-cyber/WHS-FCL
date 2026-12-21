@@ -1,6 +1,7 @@
 package fcl
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -26,6 +27,16 @@ func TestSheetMonthInfo(t *testing.T) {
 	}
 	if _, _, err := sheetMonthInfo("12-2026"); err == nil {
 		t.Fatal("expected error for invalid month format")
+	}
+}
+
+func TestAppsScriptHTMLMessage(t *testing.T) {
+	msg := appsScriptHTMLMessage(200, []byte(`<!DOCTYPE html><html><head><title>Error</title></head><body>Script function not found: doPost</body></html>`))
+	if !strings.Contains(msg, "halaman HTML") || !strings.Contains(msg, "Script function not found") {
+		t.Fatalf("unexpected message: %q", msg)
+	}
+	if msg := appsScriptHTMLMessage(200, []byte(`{"ok":true}`)); msg != "" {
+		t.Fatalf("JSON must not be treated as HTML: %q", msg)
 	}
 }
 

@@ -847,9 +847,15 @@ onBeforeUnmount(() => {
           </li>
           <li>
             Klik <b>Deploy → New deployment</b>, pilih tipe <b>Web app</b>, isi <b>Execute as: Me</b> dan
-            <b>Who has access: Anyone</b>, klik <b>Deploy</b>, lalu salin URL yang berakhiran <code>/exec</code>.
-            Bila skrip pernah dipasang sebelumnya, tempel ulang skrip ini lalu <b>Deploy ulang</b> (New deployment /
-            kelola deployment) dan perbarui URL di bawah bila berubah.
+            <b>Who has access: Anyone</b> (bukan “Anyone with Google account”), klik <b>Deploy</b>, lalu salin URL
+            yang berakhiran <code>/exec</code>. Bila skrip pernah dipasang sebelumnya, tempel ulang skrip ini lalu
+            <b>Deploy ulang</b> (Manage deployments → Edit → <b>New version</b> → Deploy) dan perbarui URL di bawah
+            bila berubah.
+          </li>
+          <li>
+            Buka URL <code>/exec</code> itu sekali di browser (login sebagai pemilik spreadsheet). Bila Google meminta
+            izin, klik <b>Allow/Setujui</b>. Tanpa langkah ini server FCL akan menerima halaman login HTML dan tes
+            gagal.
           </li>
           <li>
             Jangan klik <b>Run</b> pada fungsi <code>doPost</code>: skrip versi ini menolak eksekusi tanpa data

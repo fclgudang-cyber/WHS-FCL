@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"strings"
@@ -108,6 +109,50 @@ func snippetBytes(raw []byte, limit int) string {
 	return s[:limit] + "..."
 }
 
+// appsScriptHTMLMessage menjelaskan balasan HTML dari Apps Script (biasanya
+// halaman login/izin atau "Script function not found") dengan langkah perbaikan.
+func appsScriptHTMLMessage(status int, raw []byte) string {
+	text := strings.TrimSpace(string(raw))
+	lower := strings.ToLower(text)
+	if !strings.Contains(lower, "<html") && !strings.Contains(lower, "<!doctype html") {
+		return ""
+	}
+	title := ""
+	if i := strings.Index(lower, "<title>"); i >= 0 {
+		rest := text[i+len("<title>"):]
+		if j := strings.Index(strings.ToLower(rest), "</title>"); j >= 0 {
+			title = strings.TrimSpace(html.UnescapeString(rest[:j]))
+			if len(title) > 160 {
+				title = title[:160] + "..."
+			}
+		}
+	}
+	detail := ""
+	for _, marker := range []string{
+		"Script function not found",
+		"Authorization is required",
+		"Authorization required",
+		"You need permission",
+		"Sorry, unable to open",
+		"The script completed but did not return anything",
+		"Sign in",
+	} {
+		if strings.Contains(lower, strings.ToLower(marker)) {
+			detail = marker
+			break
+		}
+	}
+	msg := fmt.Sprintf("Web App Apps Script membalas halaman HTML (HTTP %d), bukan JSON", status)
+	if title != "" {
+		msg += fmt.Sprintf(": %q", title)
+	}
+	if detail != "" {
+		msg += fmt.Sprintf(" — terdeteksi: %s", detail)
+	}
+	msg += ". Pastikan URL berakhiran /exec, deployment bertipe Web app dengan Execute as: Me dan Who has access: Anyone, buka URL /exec di browser sebagai pemilik untuk menyetujui izin, lalu Deploy ulang versi terbaru (Manage deployments → Edit → New version)."
+	return msg
+}
+
 // callJadwalSheet mengirim payload ke Apps Script Web App dan membaca JSON
 // balasannya. Content-Type text/plain dipakai agar tidak memicu preflight.
 func callJadwalSheet(cfg jadwalSheetConfig, payload jadwalSheetPayload) (jadwalSheetResponse, error) {
@@ -137,10 +182,16 @@ func callJadwalSheet(cfg jadwalSheetConfig, payload jadwalSheetPayload) (jadwalS
 		return out, fmt.Errorf("gagal membaca respons Apps Script: %v", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		if msg := appsScriptHTMLMessage(resp.StatusCode, raw); msg != "" {
+			return out, fmt.Errorf("%s", msg)
+		}
 		return out, fmt.Errorf("Apps Script membalas HTTP %d: %s", resp.StatusCode, snippetBytes(raw, 300))
 	}
+	if msg := appsScriptHTMLMessage(resp.StatusCode, raw); msg != "" {
+		return out, fmt.Errorf("%s", msg)
+	}
 	if err := json.Unmarshal(bytes.TrimSpace(raw), &out); err != nil {
-		return out, fmt.Errorf("respons Apps Script bukan JSON: %s", snippetBytes(raw, 300))
+		return out, fmt.Errorf("respons Apps Script bukan JSON (HTTP %d): %s", resp.StatusCode, snippetBytes(raw, 300))
 	}
 	if !out.OK {
 		msg := strings.TrimSpace(out.Message)
