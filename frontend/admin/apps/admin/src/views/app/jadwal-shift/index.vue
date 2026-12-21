@@ -9,6 +9,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
 import {
+  LucideCloudDownload,
   LucideCloudUpload,
   LucideCopy,
   LucideDownload,
@@ -23,7 +24,9 @@ import * as XLSX from 'xlsx';
 
 import {
   fclDelete,
+  fclDeleteWhere,
   fclInsert,
+  fclJadwalSheetPull,
   fclJadwalSheetSync,
   fclJadwalSheetTest,
   fclPatch,
@@ -71,14 +74,13 @@ const sheetSavedUrl = ref('');
 const sheetConfigured = computed(() => !!sheetSavedUrl.value.trim());
 const sheetSaving = ref(false);
 const sheetSyncing = ref(false);
+const sheetPulling = ref(false);
 const sheetScriptCopied = ref(false);
 const sheetStatus = ref('');
 const sheetStatusOk = ref(true);
 const sheetLastSync = ref('');
 const sheetScript = buildAppsScriptSource();
-let sheetSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let sheetCopyTimer: ReturnType<typeof setTimeout> | null = null;
-let sheetSyncPending = false;
 
 async function loadSheetConfig() {
   try {
@@ -104,30 +106,137 @@ async function openSheetSettings() {
   sheetOpen.value = true;
 }
 
-function scheduleSheetSync(delay = 1200) {
-  if (!sheetConfigured.value) return;
-  if (sheetSyncTimer) clearTimeout(sheetSyncTimer);
-  sheetSyncTimer = setTimeout(() => {
-    sheetSyncTimer = null;
-    void syncSheet(true);
-  }, delay);
+// Kode jadwal pendek dari template (P/P1/S/OFF) → nama shift aplikasi.
+function mapShiftCode(raw: string): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  const up = value.toUpperCase();
+  const map: Record<string, string> = {
+    P: 'PAGI',
+    'P-KT': 'PAGI',
+    P1: 'PAGI',
+    'P1-KT': 'PAGI',
+    S: 'MALAM',
+    S2: 'MALAM',
+    OFF: 'OFF',
+  };
+  return map[up] ?? up;
 }
 
-async function syncSheet(silent = false) {
+// Ambil data Jadwal Shift dari Google Sheet (tab "Template Export Sistem").
+// Data lokal bulan terpilih diganti dengan isi sheet; job/kelas tetap dari
+// master Karyawan atau data lokal sebelumnya.
+async function pullFromSheet(silent = false): Promise<boolean> {
   if (!sheetConfigured.value) {
     if (!silent) {
       notification.warning({
-        message: 'Sinkron Google Sheet',
+        message: 'Ambil dari Google Sheet',
         description: 'Atur URL Web App Apps Script terlebih dahulu.',
       });
       await openSheetSettings();
     }
+    return false;
+  }
+  if (sheetPulling.value) return false;
+  sheetPulling.value = true;
+  try {
+    const res = await fclJadwalSheetPull(month.value);
+    const incoming = Array.isArray(res.rows) ? res.rows : [];
+    if (!incoming.length) {
+      throw new Error(`Tab "${res.sheet}" belum berisi data jadwal`);
+    }
+    const masterByName = new Map<string, KaryawanRow>();
+    if (!karyawanList.value.length) {
+      try {
+        karyawanList.value = await fclQuery<KaryawanRow>('karyawan', {
+          select: '*',
+          order: 'nama.asc',
+          limit: 2000,
+        });
+      } catch {
+        // lanjut tanpa master Karyawan
+      }
+    }
+    karyawanList.value.forEach((k) => {
+      const key = normalizeRosterName(k.nama);
+      if (key) masterByName.set(key, k);
+    });
+    let existingForMonth: RosterRow[] = [];
+    try {
+      existingForMonth = await fclQuery<RosterRow>('jadwalroster', {
+        filters: [{ col: 'Bulan', value: month.value }],
+        limit: 10000,
+      });
+    } catch {
+      existingForMonth = rows.value.filter((r) => String(r.Bulan ?? '').startsWith(month.value));
+    }
+    const existingJabatan = new Map<string, string>();
+    existingForMonth.forEach((r) => {
+      existingJabatan.set(normalizeRosterName(r.Nama), String(r.Jabatan ?? '').trim());
+    });
+    const totalDays = dayjs(`${month.value}-01`).daysInMonth();
+    const payload: Record<string, string>[] = [];
+    for (const item of incoming) {
+      const short = String(item?.[0] ?? '').trim();
+      const fullRaw = String(item?.[1] ?? '').trim() || short;
+      if (!fullRaw) continue;
+      const key = normalizeRosterName(fullRaw);
+      const master = masterByName.get(key);
+      const nama = String(master?.nama ?? '').trim() || fullRaw;
+      const divisi = String(item?.[2] ?? '').trim() || String(master?.divisi ?? '').trim();
+      const jabatan = String(master?.jabatan ?? '').trim() || existingJabatan.get(key) || '';
+      const row: Record<string, string> = {
+        Bulan: month.value,
+        Nama: nama,
+        Jabatan: jabatan,
+        Divisi: divisi,
+      };
+      for (let d = 1; d <= totalDays; d++) {
+        row[String(d)] = mapShiftCode(String(item?.[2 + d] ?? ''));
+      }
+      payload.push(row);
+    }
+    if (!payload.length) throw new Error('Tidak ada baris valid di tab Google Sheet');
+
+    const oldIds = existingForMonth.map((r) => String(r.id));
+    for (let i = 0; i < payload.length; i += 40) {
+      await fclInsert('jadwalroster', payload.slice(i, i + 40));
+    }
+    if (oldIds.length) {
+      await fclDeleteWhere('jadwalroster', [{ col: 'id', op: 'in', value: oldIds.join(',') }]);
+    }
+    await load(true, false);
+    const info = `${dayjs().format('HH:mm:ss')} · ${payload.length} karyawan ← tab "${res.sheet}"`;
+    sheetLastSync.value = `Terakhir diambil: ${info}`;
+    sheetStatusOk.value = true;
+    sheetStatus.value = `Berhasil mengambil ${payload.length} karyawan dari tab "${res.sheet}".`;
+    if (!silent) {
+      notification.success({ message: 'Ambil dari Google Sheet', description: info });
+    }
+    return true;
+  } catch (err: any) {
+    sheetStatusOk.value = false;
+    sheetStatus.value = `Gagal mengambil dari Google Sheet: ${err?.message || err}`;
+    notification.error({
+      message: 'Ambil dari Google Sheet',
+      description: err?.message || String(err),
+    });
+    return false;
+  } finally {
+    sheetPulling.value = false;
+  }
+}
+
+async function syncSheet() {
+  if (!sheetConfigured.value) {
+    notification.warning({
+      message: 'Sinkron Google Sheet',
+      description: 'Atur URL Web App Apps Script terlebih dahulu.',
+    });
+    await openSheetSettings();
     return;
   }
-  if (sheetSyncing.value) {
-    sheetSyncPending = true;
-    return;
-  }
+  if (sheetSyncing.value) return;
   sheetSyncing.value = true;
   try {
     const res = await fclJadwalSheetSync(month.value);
@@ -135,9 +244,7 @@ async function syncSheet(silent = false) {
     sheetLastSync.value = `Sinkron terakhir: ${info}`;
     sheetStatusOk.value = true;
     sheetStatus.value = `Sinkron berhasil: ${res.count} karyawan ditulis ke tab "${res.sheet}".`;
-    if (!silent) {
-      notification.success({ message: 'Sinkron Google Sheet', description: info });
-    }
+    notification.success({ message: 'Sinkron Google Sheet', description: info });
   } catch (err: any) {
     sheetStatusOk.value = false;
     sheetStatus.value = `Sinkron gagal: ${err?.message || err}`;
@@ -147,10 +254,6 @@ async function syncSheet(silent = false) {
     });
   } finally {
     sheetSyncing.value = false;
-    if (sheetSyncPending) {
-      sheetSyncPending = false;
-      scheduleSheetSync(300);
-    }
   }
 }
 
@@ -417,7 +520,6 @@ async function syncKaryawan() {
     description: `${res.updated} baris diperbarui, ${res.added} ditambahkan, ${res.removed} dihapus (tidak ada di master)`,
   });
   await load(false, false);
-  scheduleSheetSync(300);
 }
 
 async function load(silent = false, doSync = true) {
@@ -442,7 +544,6 @@ async function updateCell(row: RosterRow, day: number, value: string) {
   try {
     await fclPatch('jadwalroster', row.id, { [String(day)]: value });
     row[String(day)] = value;
-    scheduleSheetSync();
   } catch (err: any) {
     notification.error({ message: 'Gagal simpan', description: err?.message || String(err) });
   }
@@ -456,7 +557,6 @@ function removeRow(row: RosterRow) {
     onOk: async () => {
       await fclDelete('jadwalroster', row.id);
       await load(true);
-      scheduleSheetSync(300);
     },
   });
 }
@@ -570,7 +670,6 @@ async function importRoster(event: Event) {
       description: `${parts.join(', ')}. Sel kosong di file tidak mengosongkan jadwal yang sudah ada.`,
     });
     await load(true);
-    scheduleSheetSync(300);
   } catch (err: any) {
     notification.error({ message: 'Import Roster', description: err?.message || 'Gagal membaca file (Excel/CSV)' });
   } finally {
@@ -602,13 +701,21 @@ const shiftFields = computed<any[]>(() => [
   { name: 'toleransiMenit', label: 'Toleransi (menit)', type: 'number', min: 0 },
 ]);
 
-watch(month, () => load());
+// Data Jadwal Shift diambil dari Google Sheet saat halaman dibuka/ganti bulan.
+async function initMonth() {
+  rows.value = rows.value.filter((r) => String(r.Bulan ?? '').startsWith(month.value));
+  if (!sheetConfigured.value) await loadSheetConfig();
+  if (sheetConfigured.value && (await pullFromSheet(true))) return;
+  await load();
+}
+
+watch(month, () => {
+  void initMonth();
+});
 onMounted(() => {
-  void load();
-  void loadSheetConfig();
+  void initMonth();
 });
 onBeforeUnmount(() => {
-  if (sheetSyncTimer) clearTimeout(sheetSyncTimer);
   if (sheetCopyTimer) clearTimeout(sheetCopyTimer);
 });
 </script>
@@ -630,7 +737,8 @@ onBeforeUnmount(() => {
         <button class="js-btn js-btn-ghost" :disabled="syncing" @click="syncKaryawan"><LucideRefreshCw :size="13" /> {{ syncing ? 'Sinkron...' : 'Sync Karyawan' }}</button>
         <button class="js-btn js-btn-ghost" @click="settingsOpen = true">Setelan Jam</button>
         <button class="js-btn js-btn-ghost" @click="openSheetSettings"><LucideSheet :size="13" /> Setelan Sheet</button>
-        <button class="js-btn js-btn-primary" :disabled="sheetSyncing" @click="syncSheet(false)"><LucideCloudUpload :size="13" /> {{ sheetSyncing ? 'Sinkron...' : 'Sinkron Google Sheet' }}</button>
+        <button class="js-btn js-btn-primary" :disabled="sheetPulling" @click="pullFromSheet(false)"><LucideCloudDownload :size="13" /> {{ sheetPulling ? 'Mengambil...' : 'Ambil dari Google Sheet' }}</button>
+        <button class="js-btn js-btn-ghost" :disabled="sheetSyncing" @click="syncSheet"><LucideCloudUpload :size="13" /> {{ sheetSyncing ? 'Sinkron...' : 'Sinkron Google Sheet' }}</button>
         <div class="js-spacer"></div>
         <input ref="importInput" type="file" accept=".csv,text/csv,.xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="js-hidden" @change="importRoster" />
         <button class="js-btn js-btn-ghost" @click="downloadTemplate"><LucideDownload :size="13" /> Template Excel</button>
@@ -735,6 +843,8 @@ onBeforeUnmount(() => {
           <li>
             Klik <b>Deploy → New deployment</b>, pilih tipe <b>Web app</b>, isi <b>Execute as: Me</b> dan
             <b>Who has access: Anyone</b>, klik <b>Deploy</b>, lalu salin URL yang berakhiran <code>/exec</code>.
+            Bila skrip pernah dipasang sebelumnya, tempel ulang skrip ini lalu <b>Deploy ulang</b> (New deployment /
+            kelola deployment) dan perbarui URL di bawah bila berubah.
           </li>
           <li>Tempel URL Web App tersebut di bawah, lalu klik <b>Simpan &amp; Tes</b>.</li>
         </ol>
@@ -758,15 +868,19 @@ onBeforeUnmount(() => {
             <button class="js-btn js-btn-primary" :disabled="sheetSaving" @click="saveSheetConfig(true)">
               <LucideCloudUpload :size="13" /> {{ sheetSaving ? 'Menyimpan...' : 'Simpan & Tes' }}
             </button>
-            <button class="js-btn js-btn-accent" :disabled="sheetSyncing || !sheetConfigured" @click="syncSheet(false)">
+            <button class="js-btn js-btn-primary" :disabled="sheetPulling" @click="pullFromSheet(false)">
+              <LucideCloudDownload :size="13" /> {{ sheetPulling ? 'Mengambil...' : 'Ambil dari Google Sheet' }}
+            </button>
+            <button class="js-btn js-btn-accent" :disabled="sheetSyncing || !sheetConfigured" @click="syncSheet">
               <LucideSheet :size="13" /> {{ sheetSyncing ? 'Menyinkronkan...' : 'Sinkron Sekarang' }}
             </button>
             <span v-if="sheetLastSync" class="js-sheet-meta">{{ sheetLastSync }}</span>
           </div>
           <div v-if="sheetStatus" class="js-sheet-status" :class="{ 'js-sheet-err': !sheetStatusOk }">{{ sheetStatus }}</div>
           <p class="js-hint js-sheet-note">
-            Data bulan yang dipilih ditulis ke tab tujuan setiap klik <b>Sinkron Google Sheet</b>, setelah Import Excel, edit sel,
-            hapus baris, dan Sync Karyawan. Tab default: <b>{{ DEFAULT_GOOGLE_SHEET_TAB }}</b>.
+            Data Jadwal Shift diambil dari tab <b>{{ sheetName || DEFAULT_GOOGLE_SHEET_TAB }}</b> otomatis saat halaman
+            dibuka atau bulan diganti, dan lewat tombol <b>Ambil dari Google Sheet</b>. Tombol
+            <b>Sinkron Google Sheet</b> mengirim data lokal ke tab tersebut secara manual (setelah edit/Import).
           </p>
         </div>
       </div>

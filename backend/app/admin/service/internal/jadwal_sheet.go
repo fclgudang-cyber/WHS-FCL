@@ -38,13 +38,15 @@ type jadwalSheetPayload struct {
 }
 
 type jadwalSheetResponse struct {
-	OK      bool   `json:"ok"`
-	Pong    bool   `json:"pong"`
-	Sheet   string `json:"sheet"`
-	Title   string `json:"title"`
-	Count   int    `json:"count"`
-	Month   string `json:"month"`
-	Message string `json:"message"`
+	OK      bool       `json:"ok"`
+	Pong    bool       `json:"pong"`
+	Version int        `json:"version"`
+	Sheet   string     `json:"sheet"`
+	Title   string     `json:"title"`
+	Count   int        `json:"count"`
+	Month   string     `json:"month"`
+	Message string     `json:"message"`
+	Rows    [][]string `json:"rows"`
 }
 
 func loadJadwalSheetConfig() (jadwalSheetConfig, error) {
@@ -197,6 +199,77 @@ func handleJadwalSheetSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := syncJadwalSheet(req.Month)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// pullJadwalSheet mengambil isi tab tujuan (default "Template Export Sistem")
+// dari Google Sheet dan mengembalikan barisnya ke frontend.
+//
+// Sebelum action "pull", lakukan ping untuk memastikan skrip Apps Script yang
+// terpasang sudah versi terbaru. Skrip lama tidak mengenal action "pull"
+// sehingga akan memperlakukannya sebagai sinkronisasi kosong dan menghapus
+// isi tab.
+func pullJadwalSheet(month string) (map[string]any, error) {
+	month = strings.TrimSpace(month)
+	if month == "" {
+		month = time.Now().Format("2006-01")
+	}
+	if _, _, err := sheetMonthInfo(month); err != nil {
+		return nil, err
+	}
+	cfg, err := loadJadwalSheetConfig()
+	if err != nil {
+		return nil, err
+	}
+	ping, err := callJadwalSheet(cfg, jadwalSheetPayload{
+		Action:    "ping",
+		Secret:    cfg.Secret,
+		SheetName: cfg.SheetName,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if ping.Version < 2 {
+		return nil, fmt.Errorf("skrip Apps Script di spreadsheet masih versi lama; buka Setelan Sheet, salin ulang skrip terbaru, lalu Deploy ulang Web App")
+	}
+	res, err := callJadwalSheet(cfg, jadwalSheetPayload{
+		Action:    "pull",
+		Secret:    cfg.Secret,
+		SheetName: cfg.SheetName,
+		Month:     month,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(res.Rows) == 0 {
+		return nil, fmt.Errorf("tab %q belum berisi data jadwal", cfg.SheetName)
+	}
+	sheet := strings.TrimSpace(res.Sheet)
+	if sheet == "" {
+		sheet = cfg.SheetName
+	}
+	return map[string]any{
+		"ok":    true,
+		"month": month,
+		"sheet": sheet,
+		"count": len(res.Rows),
+		"rows":  res.Rows,
+	}, nil
+}
+
+func handleJadwalSheetPull(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Month string `json:"month"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
+		writeError(w, fmt.Errorf("body permintaan tidak valid"))
+		return
+	}
+	out, err := pullJadwalSheet(req.Month)
 	if err != nil {
 		writeError(w, err)
 		return

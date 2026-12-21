@@ -41,6 +41,8 @@ func router(w http.ResponseWriter, r *http.Request) {
 		handleWaWebhook(w, r)
 	case p == "/api/jadwal-shift/sheet-sync" && r.Method == http.MethodPost:
 		handleJadwalSheetSync(w, r)
+	case p == "/api/jadwal-shift/sheet-pull" && r.Method == http.MethodPost:
+		handleJadwalSheetPull(w, r)
 	case p == "/api/jadwal-shift/sheet-test" && r.Method == http.MethodPost:
 		handleJadwalSheetTest(w, r)
 	case p == "/api/file/upload" && r.Method == http.MethodPost:

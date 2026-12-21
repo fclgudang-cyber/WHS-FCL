@@ -173,6 +173,23 @@ export async function fclJadwalSheetSync(month: string): Promise<FclJadwalSheetS
   });
 }
 
+export interface FclJadwalSheetPullResult {
+  ok: boolean;
+  month: string;
+  sheet: string;
+  count: number;
+  /** Baris: [Nama jadwal pendek, Nama lengkap, Divisi, hari 1..31]. */
+  rows: string[][];
+}
+
+/** Ambil data roster bulan terpilih dari Google Sheet (tab tujuan). */
+export async function fclJadwalSheetPull(month: string): Promise<FclJadwalSheetPullResult> {
+  return fclFetch<FclJadwalSheetPullResult>('/api/jadwal-shift/sheet-pull', {
+    method: 'POST',
+    body: JSON.stringify({ month }),
+  });
+}
+
 /** Tes koneksi Apps Script Web App (tidak menulis data). */
 export async function fclJadwalSheetTest(): Promise<{ ok: boolean; sheet: string; title: string }> {
   return fclFetch('/api/jadwal-shift/sheet-test', {
