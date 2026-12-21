@@ -1,0 +1,231 @@
+// jadwal_sheet.go — sinkronisasi Jadwal Shift (roster bulanan) ke Google Sheet
+// lewat Google Apps Script Web App yang terpasang di spreadsheet tujuan.
+//
+// Kenapa Apps Script: kredensial Google OAuth yang ada di server hanya punya
+// scope drive.file (tidak bisa menulis ke spreadsheet milik user), dan Google
+// Sheets API belum diaktifkan di project tersebut. Web App URL + secret
+// disimpan di tabel FCL `jadwal_sheet` agar berlaku untuk semua user/browser.
+package fcl
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+const defaultJadwalSheetTab = "Template Export Sistem"
+
+var bulanSingkatID = []string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"}
+
+type jadwalSheetConfig struct {
+	WebAppURL string
+	Secret    string
+	SheetName string
+}
+
+type jadwalSheetPayload struct {
+	Action      string     `json:"action"`
+	Secret      string     `json:"secret,omitempty"`
+	SheetName   string     `json:"sheetName"`
+	Month       string     `json:"month,omitempty"`
+	BulanExport string     `json:"bulanExport,omitempty"`
+	SourceSheet string     `json:"sourceSheet,omitempty"`
+	Rows        [][]string `json:"rows,omitempty"`
+}
+
+type jadwalSheetResponse struct {
+	OK      bool   `json:"ok"`
+	Pong    bool   `json:"pong"`
+	Sheet   string `json:"sheet"`
+	Title   string `json:"title"`
+	Count   int    `json:"count"`
+	Month   string `json:"month"`
+	Message string `json:"message"`
+}
+
+func loadJadwalSheetConfig() (jadwalSheetConfig, error) {
+	cfg := jadwalSheetConfig{SheetName: defaultJadwalSheetTab}
+	row, err := queryOne(`select * from "jadwal_sheet" order by id limit 1`)
+	if err != nil {
+		return cfg, err
+	}
+	if row == nil {
+		return cfg, nil
+	}
+	cfg.WebAppURL = strings.TrimSpace(str(row["webappUrl"]))
+	cfg.Secret = strings.TrimSpace(str(row["secret"]))
+	if name := strings.TrimSpace(str(row["sheetName"])); name != "" {
+		cfg.SheetName = name
+	}
+	return cfg, nil
+}
+
+// sheetMonthInfo mengubah "2026-12" menjadi label bulan Indonesia:
+// "01 Des 2026" (Bulan Export) dan "Jadwal Des 2026" (Sheet sumber).
+func sheetMonthInfo(month string) (bulanExport, sourceSheet string, err error) {
+	month = strings.TrimSpace(month)
+	t, perr := time.Parse("2006-01", month)
+	if perr != nil {
+		return "", "", fmt.Errorf("format bulan harus YYYY-MM (contoh 2026-12)")
+	}
+	label := bulanSingkatID[int(t.Month())-1] + " " + t.Format("2006")
+	return "01 " + label, "Jadwal " + label, nil
+}
+
+// buildJadwalSheetRows menyusun baris untuk Apps Script:
+// [Nama lengkap, Divisi, nilai hari 1..31]. Pemetaan nama pendek (kolom A)
+// dilakukan di Apps Script memakai tabel AN:AO pada tab tujuan.
+func buildJadwalSheetRows(roster []map[string]any) [][]string {
+	rows := make([][]string, 0, len(roster))
+	for _, r := range roster {
+		row := make([]string, 0, 33)
+		row = append(row, strings.TrimSpace(str(r["Nama"])), strings.TrimSpace(str(r["Divisi"])))
+		for d := 1; d <= 31; d++ {
+			row = append(row, strings.TrimSpace(str(r[fmt.Sprintf("%d", d)])))
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func snippetBytes(raw []byte, limit int) string {
+	s := strings.TrimSpace(string(raw))
+	if len(s) <= limit {
+		return s
+	}
+	return s[:limit] + "..."
+}
+
+// callJadwalSheet mengirim payload ke Apps Script Web App dan membaca JSON
+// balasannya. Content-Type text/plain dipakai agar tidak memicu preflight.
+func callJadwalSheet(cfg jadwalSheetConfig, payload jadwalSheetPayload) (jadwalSheetResponse, error) {
+	var out jadwalSheetResponse
+	if cfg.WebAppURL == "" {
+		return out, fmt.Errorf("URL Web App Apps Script belum diisi; buka Setelan Google Sheet di halaman Jadwal Shift")
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return out, err
+	}
+	req, err := http.NewRequest(http.MethodPost, cfg.WebAppURL, bytes.NewReader(body))
+	if err != nil {
+		return out, fmt.Errorf("URL Web App tidak valid: %v", err)
+	}
+	req.Header.Set("Content-Type", "text/plain;charset=utf-8")
+	req.Header.Set("Accept", "application/json")
+
+	client := &http.Client{Timeout: 90 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return out, fmt.Errorf("gagal menghubungi Apps Script: %v", err)
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return out, fmt.Errorf("gagal membaca respons Apps Script: %v", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return out, fmt.Errorf("Apps Script membalas HTTP %d: %s", resp.StatusCode, snippetBytes(raw, 300))
+	}
+	if err := json.Unmarshal(bytes.TrimSpace(raw), &out); err != nil {
+		return out, fmt.Errorf("respons Apps Script bukan JSON: %s", snippetBytes(raw, 300))
+	}
+	if !out.OK {
+		msg := strings.TrimSpace(out.Message)
+		if msg == "" {
+			msg = "tidak diketahui"
+		}
+		return out, fmt.Errorf("Apps Script menolak: %s", msg)
+	}
+	return out, nil
+}
+
+func syncJadwalSheet(month string) (map[string]any, error) {
+	month = strings.TrimSpace(month)
+	if month == "" {
+		month = time.Now().Format("2006-01")
+	}
+	bulanExport, sourceSheet, err := sheetMonthInfo(month)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := loadJadwalSheetConfig()
+	if err != nil {
+		return nil, err
+	}
+	roster, err := queryAll(`select * from "jadwalroster" where "Bulan" = $1 order by id`, month)
+	if err != nil {
+		return nil, fmt.Errorf("gagal membaca jadwal roster: %v", err)
+	}
+	rows := buildJadwalSheetRows(roster)
+	res, err := callJadwalSheet(cfg, jadwalSheetPayload{
+		Action:      "sync",
+		Secret:      cfg.Secret,
+		SheetName:   cfg.SheetName,
+		Month:       month,
+		BulanExport: bulanExport,
+		SourceSheet: sourceSheet,
+		Rows:        rows,
+	})
+	if err != nil {
+		return nil, err
+	}
+	sheet := strings.TrimSpace(res.Sheet)
+	if sheet == "" {
+		sheet = cfg.SheetName
+	}
+	return map[string]any{
+		"ok":          true,
+		"month":       month,
+		"sheet":       sheet,
+		"count":       len(rows),
+		"bulanExport": bulanExport,
+		"sourceSheet": sourceSheet,
+	}, nil
+}
+
+func handleJadwalSheetSync(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Month string `json:"month"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
+		writeError(w, fmt.Errorf("body permintaan tidak valid"))
+		return
+	}
+	out, err := syncJadwalSheet(req.Month)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func handleJadwalSheetTest(w http.ResponseWriter, _ *http.Request) {
+	cfg, err := loadJadwalSheetConfig()
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	res, err := callJadwalSheet(cfg, jadwalSheetPayload{
+		Action:    "ping",
+		Secret:    cfg.Secret,
+		SheetName: cfg.SheetName,
+	})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	sheet := strings.TrimSpace(res.Sheet)
+	if sheet == "" {
+		sheet = cfg.SheetName
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":    true,
+		"sheet": sheet,
+		"title": strings.TrimSpace(res.Title),
+	})
+}

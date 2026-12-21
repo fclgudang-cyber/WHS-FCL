@@ -39,6 +39,10 @@ func router(w http.ResponseWriter, r *http.Request) {
 		handleWaProxy(w, r)
 	case p == "/api/wa-webhook":
 		handleWaWebhook(w, r)
+	case p == "/api/jadwal-shift/sheet-sync" && r.Method == http.MethodPost:
+		handleJadwalSheetSync(w, r)
+	case p == "/api/jadwal-shift/sheet-test" && r.Method == http.MethodPost:
+		handleJadwalSheetTest(w, r)
 	case p == "/api/file/upload" && r.Method == http.MethodPost:
 		handleFileUpload(w, r)
 	case strings.HasPrefix(p, "/api/files/pettycash/"):
@@ -127,6 +131,17 @@ func Init(dsn string) error {
 	}
 	if _, err := db.Exec(`alter table instruksiperbantualasan add column if not exists alasan text`); err != nil {
 		return err
+	}
+	// Konfigurasi sinkronisasi Jadwal Shift ke Google Sheet (Apps Script Web App).
+	if err := ensureFclTable("jadwal_sheet"); err != nil {
+		return err
+	}
+	for _, col := range []string{"webappUrl", "secret", "sheetName"} {
+		if _, err := db.Exec(fmt.Sprintf(
+			`alter table jadwal_sheet add column if not exists %s text`, quoteIdent(col),
+		)); err != nil {
+			return err
+		}
 	}
 	// Kolom tabel log webhook dibuat eksplisit karena penulisannya dilakukan
 	// langsung lewat db.Exec (bukan prepareRow yang menambah kolom otomatis).

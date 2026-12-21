@@ -80,6 +80,9 @@ export const LucideZap = createIconifyIcon('lucide:zap');
 export const LucideCheck = createIconifyIcon('lucide:check');
 export const LucideKeyRound = createIconifyIcon('lucide:key-round');
 export const LucideUpload = createIconifyIcon('lucide:upload');
+export const LucideSheet = createIconifyIcon('lucide:sheet');
+export const LucideCopy = createIconifyIcon('lucide:copy');
+export const LucideCloudUpload = createIconifyIcon('lucide:cloud-upload');
 
 export const LucideCircleAlert = createIconifyIcon('lucide:circle-alert');
 

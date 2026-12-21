@@ -155,3 +155,28 @@ export async function fclDeleteWhere(table: string, filters: FclFilter[]): Promi
     method: 'DELETE',
   });
 }
+
+export interface FclJadwalSheetSyncResult {
+  ok: boolean;
+  month: string;
+  sheet: string;
+  count: number;
+  bulanExport: string;
+  sourceSheet: string;
+}
+
+/** Sinkronkan roster bulan terpilih ke Google Sheet (via Apps Script Web App). */
+export async function fclJadwalSheetSync(month: string): Promise<FclJadwalSheetSyncResult> {
+  return fclFetch<FclJadwalSheetSyncResult>('/api/jadwal-shift/sheet-sync', {
+    method: 'POST',
+    body: JSON.stringify({ month }),
+  });
+}
+
+/** Tes koneksi Apps Script Web App (tidak menulis data). */
+export async function fclJadwalSheetTest(): Promise<{ ok: boolean; sheet: string; title: string }> {
+  return fclFetch('/api/jadwal-shift/sheet-test', {
+    method: 'POST',
+    body: '{}',
+  });
+}

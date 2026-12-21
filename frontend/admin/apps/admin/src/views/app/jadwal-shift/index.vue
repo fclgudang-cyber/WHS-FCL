@@ -5,18 +5,33 @@
  * legenda shift, ringkasan harian, grid karyawan × hari dengan sel berwarna,
  * klik sel untuk ganti shift. Semua warna memakai token tema + warna shift.
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { Page } from '@vben/common-ui';
-import { LucideDownload, LucidePlus, LucideRefreshCw } from '@vben/icons';
+import {
+  LucideCloudUpload,
+  LucideCopy,
+  LucideDownload,
+  LucidePlus,
+  LucideRefreshCw,
+  LucideSheet,
+} from '@vben/icons';
 
 import { Modal, notification } from 'ant-design-vue';
 import dayjs from 'dayjs';
 import * as XLSX from 'xlsx';
 
-import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
+import {
+  fclDelete,
+  fclInsert,
+  fclJadwalSheetSync,
+  fclJadwalSheetTest,
+  fclPatch,
+  fclQuery,
+} from '#/api/warehouse';
 import FclCrud from '#/components/warehouse/warehouse-crud.vue';
 
+import { DEFAULT_GOOGLE_SHEET_TAB, buildAppsScriptSource } from './google-sheet';
 import { buildRosterPatch, normalizeRosterName, parseRosterSheet } from './import-roster';
 
 interface RosterRow {
@@ -45,6 +60,176 @@ const karyawanList = ref<KaryawanRow[]>([]);
 const syncing = ref(false);
 const settingsOpen = ref(false);
 const importInput = ref<HTMLInputElement | null>(null);
+
+// ── Sinkron Google Sheet (Apps Script Web App) ──
+const sheetOpen = ref(false);
+const sheetUrl = ref('');
+const sheetSecret = ref('');
+const sheetName = ref(DEFAULT_GOOGLE_SHEET_TAB);
+const sheetConfigId = ref<number | string | null>(null);
+const sheetSavedUrl = ref('');
+const sheetConfigured = computed(() => !!sheetSavedUrl.value.trim());
+const sheetSaving = ref(false);
+const sheetSyncing = ref(false);
+const sheetScriptCopied = ref(false);
+const sheetStatus = ref('');
+const sheetStatusOk = ref(true);
+const sheetLastSync = ref('');
+const sheetScript = buildAppsScriptSource();
+let sheetSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let sheetCopyTimer: ReturnType<typeof setTimeout> | null = null;
+let sheetSyncPending = false;
+
+async function loadSheetConfig() {
+  try {
+    const list = await fclQuery<any>('jadwal_sheet', { select: '*', order: 'id.asc', limit: 1 });
+    const row = list[0];
+    if (!row) {
+      sheetConfigId.value = null;
+      sheetSavedUrl.value = '';
+      return;
+    }
+    sheetConfigId.value = row.id ?? null;
+    sheetUrl.value = String(row.webappUrl ?? '').trim();
+    sheetSecret.value = String(row.secret ?? '').trim();
+    sheetName.value = String(row.sheetName ?? '').trim() || DEFAULT_GOOGLE_SHEET_TAB;
+    sheetSavedUrl.value = sheetUrl.value;
+  } catch (err) {
+    console.warn('[jadwal-shift] loadSheetConfig', err);
+  }
+}
+
+async function openSheetSettings() {
+  await loadSheetConfig();
+  sheetOpen.value = true;
+}
+
+function scheduleSheetSync(delay = 1200) {
+  if (!sheetConfigured.value) return;
+  if (sheetSyncTimer) clearTimeout(sheetSyncTimer);
+  sheetSyncTimer = setTimeout(() => {
+    sheetSyncTimer = null;
+    void syncSheet(true);
+  }, delay);
+}
+
+async function syncSheet(silent = false) {
+  if (!sheetConfigured.value) {
+    if (!silent) {
+      notification.warning({
+        message: 'Sinkron Google Sheet',
+        description: 'Atur URL Web App Apps Script terlebih dahulu.',
+      });
+      await openSheetSettings();
+    }
+    return;
+  }
+  if (sheetSyncing.value) {
+    sheetSyncPending = true;
+    return;
+  }
+  sheetSyncing.value = true;
+  try {
+    const res = await fclJadwalSheetSync(month.value);
+    const info = `${dayjs().format('HH:mm:ss')} · ${res.count} karyawan → tab "${res.sheet}" (${res.bulanExport})`;
+    sheetLastSync.value = `Sinkron terakhir: ${info}`;
+    sheetStatusOk.value = true;
+    sheetStatus.value = `Sinkron berhasil: ${res.count} karyawan ditulis ke tab "${res.sheet}".`;
+    if (!silent) {
+      notification.success({ message: 'Sinkron Google Sheet', description: info });
+    }
+  } catch (err: any) {
+    sheetStatusOk.value = false;
+    sheetStatus.value = `Sinkron gagal: ${err?.message || err}`;
+    notification.error({
+      message: 'Sinkron Google Sheet',
+      description: err?.message || String(err),
+    });
+  } finally {
+    sheetSyncing.value = false;
+    if (sheetSyncPending) {
+      sheetSyncPending = false;
+      scheduleSheetSync(300);
+    }
+  }
+}
+
+async function saveSheetConfig(test = true) {
+  const url = sheetUrl.value.trim();
+  if (!/^https?:\/\//i.test(url)) {
+    sheetStatusOk.value = false;
+    sheetStatus.value = 'URL Web App Apps Script harus diawali https://';
+    notification.error({ message: 'Setelan Google Sheet', description: sheetStatus.value });
+    return;
+  }
+  const name = sheetName.value.trim() || DEFAULT_GOOGLE_SHEET_TAB;
+  const secret = sheetSecret.value.trim();
+  const payload = { webappUrl: url, secret, sheetName: name };
+  sheetSaving.value = true;
+  sheetStatus.value = '';
+  try {
+    if (sheetConfigId.value !== null && sheetConfigId.value !== undefined) {
+      await fclPatch('jadwal_sheet', sheetConfigId.value, payload);
+    } else {
+      const created = (await fclInsert('jadwal_sheet', [payload])) as any;
+      const row = Array.isArray(created) ? created[0] : created;
+      sheetConfigId.value = row?.id ?? null;
+    }
+    sheetUrl.value = url;
+    sheetSecret.value = secret;
+    sheetName.value = name;
+    sheetSavedUrl.value = url;
+    if (test) {
+      try {
+        const res = await fclJadwalSheetTest();
+        sheetStatusOk.value = true;
+        sheetStatus.value = `Koneksi berhasil ke tab "${res.sheet || name}" (${res.title || 'Spreadsheet'}).`;
+        notification.success({ message: 'Setelan Google Sheet', description: sheetStatus.value });
+      } catch (err: any) {
+        sheetStatusOk.value = false;
+        sheetStatus.value = `Setelan tersimpan, tetapi tes gagal: ${err?.message || err}`;
+        notification.warning({ message: 'Setelan Google Sheet', description: sheetStatus.value });
+      }
+    } else {
+      sheetStatusOk.value = true;
+      sheetStatus.value = 'Setelan tersimpan.';
+      notification.success({ message: 'Setelan Google Sheet', description: sheetStatus.value });
+    }
+  } catch (err: any) {
+    sheetStatusOk.value = false;
+    sheetStatus.value = `Gagal menyimpan: ${err?.message || err}`;
+    notification.error({ message: 'Setelan Google Sheet', description: sheetStatus.value });
+  } finally {
+    sheetSaving.value = false;
+  }
+}
+
+async function copyScript() {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(sheetScript);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = sheetScript;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    sheetScriptCopied.value = true;
+    if (sheetCopyTimer) clearTimeout(sheetCopyTimer);
+    sheetCopyTimer = setTimeout(() => {
+      sheetScriptCopied.value = false;
+    }, 2000);
+  } catch (err: any) {
+    notification.error({
+      message: 'Salin Skrip Apps Script',
+      description: err?.message || 'Clipboard tidak tersedia; salin manual dari kotak skrip.',
+    });
+  }
+}
 
 const SHIFTS = ['', 'PAGI', 'MALAM', 'SETENGAH HARI', 'SPLIT', 'SD', 'STD', 'IJIN', 'CUTI', 'SAKIT', 'ALFA', 'OFF', 'LIBUR'];
 
@@ -232,6 +417,7 @@ async function syncKaryawan() {
     description: `${res.updated} baris diperbarui, ${res.added} ditambahkan, ${res.removed} dihapus (tidak ada di master)`,
   });
   await load(false, false);
+  scheduleSheetSync(300);
 }
 
 async function load(silent = false, doSync = true) {
@@ -256,6 +442,7 @@ async function updateCell(row: RosterRow, day: number, value: string) {
   try {
     await fclPatch('jadwalroster', row.id, { [String(day)]: value });
     row[String(day)] = value;
+    scheduleSheetSync();
   } catch (err: any) {
     notification.error({ message: 'Gagal simpan', description: err?.message || String(err) });
   }
@@ -266,7 +453,11 @@ function removeRow(row: RosterRow) {
     title: `Hapus ${row.Nama}?`,
     content: 'Baris roster ini akan dihapus permanen.',
     okText: 'Hapus', okType: 'danger',
-    onOk: async () => { await fclDelete('jadwalroster', row.id); await load(true); },
+    onOk: async () => {
+      await fclDelete('jadwalroster', row.id);
+      await load(true);
+      scheduleSheetSync(300);
+    },
   });
 }
 
@@ -379,6 +570,7 @@ async function importRoster(event: Event) {
       description: `${parts.join(', ')}. Sel kosong di file tidak mengosongkan jadwal yang sudah ada.`,
     });
     await load(true);
+    scheduleSheetSync(300);
   } catch (err: any) {
     notification.error({ message: 'Import Roster', description: err?.message || 'Gagal membaca file (Excel/CSV)' });
   } finally {
@@ -411,7 +603,14 @@ const shiftFields = computed<any[]>(() => [
 ]);
 
 watch(month, () => load());
-onMounted(() => load());
+onMounted(() => {
+  void load();
+  void loadSheetConfig();
+});
+onBeforeUnmount(() => {
+  if (sheetSyncTimer) clearTimeout(sheetSyncTimer);
+  if (sheetCopyTimer) clearTimeout(sheetCopyTimer);
+});
 </script>
 
 <template>
@@ -430,6 +629,8 @@ onMounted(() => load());
         <button class="js-btn js-btn-ghost" @click="load()"><LucideRefreshCw :size="13" /> Refresh</button>
         <button class="js-btn js-btn-ghost" :disabled="syncing" @click="syncKaryawan"><LucideRefreshCw :size="13" /> {{ syncing ? 'Sinkron...' : 'Sync Karyawan' }}</button>
         <button class="js-btn js-btn-ghost" @click="settingsOpen = true">Setelan Jam</button>
+        <button class="js-btn js-btn-ghost" @click="openSheetSettings"><LucideSheet :size="13" /> Setelan Sheet</button>
+        <button class="js-btn js-btn-primary" :disabled="sheetSyncing" @click="syncSheet(false)"><LucideCloudUpload :size="13" /> {{ sheetSyncing ? 'Sinkron...' : 'Sinkron Google Sheet' }}</button>
         <div class="js-spacer"></div>
         <input ref="importInput" type="file" accept=".csv,text/csv,.xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="js-hidden" @change="importRoster" />
         <button class="js-btn js-btn-ghost" @click="downloadTemplate"><LucideDownload :size="13" /> Template Excel</button>
@@ -516,6 +717,60 @@ onMounted(() => load());
         form-title-edit="Edit Jadwal"
       />
     </a-modal>
+
+    <!-- ── Modal sinkron Google Sheet ── -->
+    <a-modal v-model:open="sheetOpen" title="Sinkron ke Google Sheet" width="780px" :footer="null">
+      <div class="js-sheet-modal">
+        <ol class="js-sheet-steps">
+          <li>Buka spreadsheet <b>Jadwal Warehouse FCL</b>, lalu menu <b>Ekstensi (Extensions) → Apps Script</b>.</li>
+          <li>
+            Hapus isi editor, tempel skrip di bawah ini, lalu simpan (Ctrl+S).
+            <div class="js-sheet-copy-row">
+              <button class="js-btn js-btn-primary" @click="copyScript">
+                <LucideCopy :size="13" /> {{ sheetScriptCopied ? 'Skrip Tersalin' : 'Salin Skrip Apps Script' }}
+              </button>
+            </div>
+            <pre class="js-code">{{ sheetScript }}</pre>
+          </li>
+          <li>
+            Klik <b>Deploy → New deployment</b>, pilih tipe <b>Web app</b>, isi <b>Execute as: Me</b> dan
+            <b>Who has access: Anyone</b>, klik <b>Deploy</b>, lalu salin URL yang berakhiran <code>/exec</code>.
+          </li>
+          <li>Tempel URL Web App tersebut di bawah, lalu klik <b>Simpan &amp; Tes</b>.</li>
+        </ol>
+
+        <div class="js-sheet-form">
+          <div class="js-field">
+            <label>URL WEB APP APPS SCRIPT</label>
+            <input v-model="sheetUrl" class="js-input js-sheet-url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="js-sheet-row">
+            <div class="js-field">
+              <label>TAB TUJUAN</label>
+              <input v-model="sheetName" class="js-input" :placeholder="DEFAULT_GOOGLE_SHEET_TAB" />
+            </div>
+            <div class="js-field">
+              <label>SECRET (OPSIONAL)</label>
+              <input v-model="sheetSecret" class="js-input" placeholder="samakan dengan SECRET di skrip" />
+            </div>
+          </div>
+          <div class="js-sheet-actions">
+            <button class="js-btn js-btn-primary" :disabled="sheetSaving" @click="saveSheetConfig(true)">
+              <LucideCloudUpload :size="13" /> {{ sheetSaving ? 'Menyimpan...' : 'Simpan & Tes' }}
+            </button>
+            <button class="js-btn js-btn-accent" :disabled="sheetSyncing || !sheetConfigured" @click="syncSheet(false)">
+              <LucideSheet :size="13" /> {{ sheetSyncing ? 'Menyinkronkan...' : 'Sinkron Sekarang' }}
+            </button>
+            <span v-if="sheetLastSync" class="js-sheet-meta">{{ sheetLastSync }}</span>
+          </div>
+          <div v-if="sheetStatus" class="js-sheet-status" :class="{ 'js-sheet-err': !sheetStatusOk }">{{ sheetStatus }}</div>
+          <p class="js-hint js-sheet-note">
+            Data bulan yang dipilih ditulis ke tab tujuan setiap klik <b>Sinkron Google Sheet</b>, setelah Import Excel, edit sel,
+            hapus baris, dan Sync Karyawan. Tab default: <b>{{ DEFAULT_GOOGLE_SHEET_TAB }}</b>.
+          </p>
+        </div>
+      </div>
+    </a-modal>
   </Page>
 </template>
 
@@ -578,4 +833,21 @@ onMounted(() => load());
 .js-empty { text-align: center; color: hsl(var(--muted-foreground)); padding: 24px 8px; }
 .js-add { align-self: flex-start; }
 .js-form { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+
+/* Sinkron Google Sheet */
+.js-sheet-modal { display: flex; flex-direction: column; gap: 12px; }
+.js-sheet-steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: hsl(var(--foreground)); }
+.js-sheet-steps li { line-height: 1.5; }
+.js-sheet-steps code { background: hsl(var(--muted)); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+.js-sheet-copy-row { margin: 6px 0; }
+.js-code { max-height: 180px; overflow: auto; background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 8px 10px; font-size: 10px; line-height: 1.45; white-space: pre; color: hsl(var(--foreground)); margin: 0; }
+.js-sheet-form { display: flex; flex-direction: column; gap: 10px; }
+.js-sheet-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.js-sheet-row .js-field { flex: 1; min-width: 220px; }
+.js-sheet-url { width: 100%; box-sizing: border-box; }
+.js-sheet-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.js-sheet-meta { font-size: 10px; color: hsl(var(--muted-foreground)); margin-left: auto; }
+.js-sheet-status { font-size: 11px; font-weight: 700; color: hsl(var(--success)); }
+.js-sheet-err { color: hsl(var(--destructive)); }
+.js-sheet-note { margin: 0; }
 </style>
