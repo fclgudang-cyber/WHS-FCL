@@ -395,29 +395,36 @@ async function printLabels(items: AssetRow[]) {
   if (!items.length) return;
   // Buka jendela lebih dulu (sinkron di klik) agar tidak diblokir popup blocker;
   // QR code dibuat async setelahnya.
-  const w = window.open('', '_blank', 'width=560,height=720');
+  const w = window.open('', '_blank', 'width=1280,height=860');
   if (!w) { message.warning('Popup diblokir browser'); return; }
   const title = items.length === 1 ? `Label ${items[0]?.code ?? ''}` : `Label ${items.length} Asset`;
   const labels = (await Promise.all(items.map((a) => labelHtml(a)))).join('');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>
   *{box-sizing:border-box}
-  body{font-family:'Segoe UI',Arial,sans-serif;margin:10px;background:#fff;color:#111}
-  .label{width:100%;max-width:480px;margin:0 auto 10px;border:2px solid #111;page-break-inside:avoid;break-inside:avoid}
-  .head{border-bottom:2px solid #111;text-align:center;font-weight:800;font-size:15px;padding:6px 8px;text-transform:uppercase;letter-spacing:.02em}
-  .body{display:flex}
-  .qr{width:120px;flex:0 0 120px;border-right:2px solid #111;display:flex;align-items:center;justify-content:center;padding:8px}
+  body{font-family:'Segoe UI',Arial,sans-serif;margin:8px;background:#fff;color:#111}
+  /* Tersusun 5 kolom, kertas A4 landscape saat dicetak. */
+  .sheet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3mm}
+  .label{display:flex;flex-direction:column;border:1.5px solid #111;background:#fff;overflow:hidden;page-break-inside:avoid;break-inside:avoid}
+  .head{border-bottom:1px solid #111;text-align:center;font-weight:800;font-size:6.5pt;line-height:1.25;padding:1px 3px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .body{display:flex;flex:1;min-height:0}
+  .qr{flex:0 0 34%;border-right:1px solid #111;display:flex;align-items:center;justify-content:center;padding:2px}
   .qr img{width:100%;height:auto;display:block;image-rendering:pixelated}
-  .qr-fallback{font-family:monospace;font-size:9px;word-break:break-all;text-align:center}
+  .qr-fallback{font-family:monospace;font-size:5pt;word-break:break-all;text-align:center}
   .info{flex:1;min-width:0;display:flex;flex-direction:column}
-  .row{flex:1;display:flex;align-items:center;gap:6px;padding:4px 8px;font-size:10px;border-bottom:1px solid #111;min-height:24px}
+  .row{flex:1;display:flex;align-items:center;gap:2px;padding:0 2px;font-size:5.5pt;line-height:1.35;border-bottom:1px solid #111;min-height:9px}
   .row:last-child{border-bottom:none}
-  .row .k{flex:0 0 78px;font-weight:800;color:#333;letter-spacing:.02em}
-  .row .sep{font-weight:800}
-  .row .v{font-weight:700;word-break:break-all;text-align:left}
-  .foot{border-top:2px solid #111;text-align:center;font-weight:800;font-size:12px;padding:4px 8px;font-family:monospace;letter-spacing:.02em}
-  @media print{body{margin:0}.label{margin:0 0 4mm;max-width:none;border-width:1px}.head,.body .qr,.row,.foot{border-width:1px}}
-  @page{margin:6mm}
-  </style></head><body>${labels}</body></html>`);
+  .row .k{flex:0 0 auto;font-weight:800;letter-spacing:.01em}
+  .row .sep{flex:0 0 auto;font-weight:800}
+  .row .v{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foot{border-top:1px solid #111;text-align:center;font-weight:800;font-size:6pt;padding:1px 3px;font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media print{
+    @page{size:A4 landscape;margin:5mm}
+    body{margin:0}
+    .sheet{gap:2mm}
+    .label{border-width:1px}
+  }
+  @media screen and (max-width:900px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style></head><body><div class="sheet">${labels}</div></body></html>`);
   w.document.close();
   w.focus();
   setTimeout(() => { try { w.print(); } catch { /* abaikan */ } }, 300);
