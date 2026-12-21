@@ -706,11 +706,10 @@ const shiftFields = computed<any[]>(() => [
   { name: 'toleransiMenit', label: 'Toleransi (menit)', type: 'number', min: 0 },
 ]);
 
-// Data Jadwal Shift diambil dari Google Sheet saat halaman dibuka/ganti bulan.
+// Saat halaman dibuka/ganti bulan hanya muat data lokal (database).
+// Google Sheet tidak diambil otomatis; tarik data hanya lewat tombol "Ambil dari Google Sheet".
 async function initMonth() {
   rows.value = rows.value.filter((r) => String(r.Bulan ?? '').startsWith(month.value));
-  if (!sheetConfigured.value) await loadSheetConfig();
-  if (sheetConfigured.value && (await pullFromSheet(true))) return;
   await load();
 }
 
@@ -719,6 +718,7 @@ watch(month, () => {
 });
 onMounted(() => {
   void initMonth();
+  void loadSheetConfig();
 });
 onBeforeUnmount(() => {
   if (sheetCopyTimer) clearTimeout(sheetCopyTimer);
@@ -896,11 +896,12 @@ onBeforeUnmount(() => {
           <div v-if="sheetStatus" class="js-sheet-status" :class="{ 'js-sheet-err': !sheetStatusOk }">{{ sheetStatus }}</div>
           <p class="js-hint js-sheet-note">
             Tab <b>{{ sheetName || DEFAULT_GOOGLE_SHEET_TAB }}</b> berisi rumus (A2:AH mengacu ke tab
-            <b>Database</b>) dan tidak pernah ditulis/dihapus oleh aplikasi. <b>Ambil dari Google Sheet</b> membaca
-            nilai terhitung tab tersebut untuk bulan terpilih (otomatis juga saat halaman dibuka/ganti bulan;
-            hanya <code>AL12</code> tanggal yang diatur). <b>Sinkron Google Sheet</b> bersifat manual dan menulis data
-            ke tab bulanan <b>Jadwal &lt;Bln&gt; &lt;Thn&gt;</b> (mis. Jadwal Des 2026), lalu mengatur <code>AL12</code>
-            agar rumus Template menghitung ulang — rumus tidak terhapus.
+            <b>Database</b>) dan tidak pernah ditulis/dihapus oleh aplikasi. <b>Ambil dari Google Sheet</b>
+            bersifat manual: membaca nilai terhitung tab tersebut untuk bulan terpilih (hanya <code>AL12</code>
+            tanggal yang diatur), dan tidak berjalan otomatis saat halaman dibuka/ganti bulan.
+            <b>Sinkron Google Sheet</b> juga manual: menulis data ke tab bulanan
+            <b>Jadwal &lt;Bln&gt; &lt;Thn&gt;</b> (mis. Jadwal Des 2026), lalu mengatur <code>AL12</code> agar rumus
+            Template menghitung ulang — rumus tidak terhapus.
           </p>
         </div>
       </div>
