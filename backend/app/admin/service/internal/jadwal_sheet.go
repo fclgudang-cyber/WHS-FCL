@@ -22,7 +22,7 @@ const defaultJadwalSheetTab = "Template Export Sistem"
 
 // Versi minimal skrip Apps Script yang aman: tidak menghapus/menulis area rumus
 // "Template Export Sistem" dan menolak eksekusi tanpa e.postData (tombol Run).
-const jadwalSheetMinVersion = 3
+const jadwalSheetMinVersion = 4
 
 var bulanSingkatID = []string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"}
 

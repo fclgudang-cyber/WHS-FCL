@@ -4,9 +4,10 @@
  *
  * Alur:
  *  - Ambil (pull): aplikasi → backend FCL (/api/jadwal-shift/sheet-pull) →
- *    Web App action "pull": set AL12 ke tanggal 1 bulan terpilih (supaya rumus
- *    Template & Database menghitung bulan itu), lalu baca NILAI A2:AH dari tab
- *    "Template Export Sistem". Rumus tidak diubah/dihapus.
+ *    Web App action "pull": AL12 diisi SEMENTARA dengan tanggal 1 bulan
+ *    terpilih (supaya rumus Template & Database menghitung bulan itu), nilai
+ *    A2:AH dibaca, lalu AL12 DIKEMBALIKAN ke nilai aslinya. Google Sheet tidak
+ *    berubah (rumus tidak diubah/dihapus, AL12 kembali seperti semula).
  *  - Sinkron (sync): aplikasi → backend FCL (/api/jadwal-shift/sheet-sync) →
  *    Web App action "sync": tulis data ke tab bulanan "Jadwal <Bln> <Thn>"
  *    (mis. "Jadwal Des 2026"), lalu set AL12 di tab "Template Export Sistem".
@@ -33,7 +34,7 @@ export function buildAppsScriptSource(): string {
   return String.raw`const SPREADSHEET_ID = '1LNgEPRVA51tQQ8dENzoCmHzIATUy52FiXfUwrBshy0A';
 const SECRET = ''; // opsional: isi bila kolom Secret di aplikasi juga diisi
 const DEFAULT_TAB = 'Template Export Sistem';
-const VERSION = 3; // versi skrip; aplikasi menolak tarik/sinkron bila versi lama
+const VERSION = 4; // versi skrip; aplikasi menolak tarik/sinkron bila versi lama
 const DATA_COLS = 34; // A..AH: Nama Jadwal, Nama, Divisi, tanggal 1..31
 const MONTH_DAYS = 31; // tab bulanan C..AG = tanggal 1..31
 const MONTH_FIRST_ROW = 6; // baris data pertama tab bulanan
@@ -78,36 +79,70 @@ function doPost(e) {
 }
 
 // Baca nilai terhitung tab Template Export Sistem untuk bulan terpilih.
-// Hanya AL12 (sel tanggal, bukan rumus) yang diubah; rumus A2:AH utuh.
+// AL12 hanya diubah SEMENTARA lalu selalu dikembalikan: pull tidak boleh
+// meninggalkan perubahan apa pun di Google Sheet.
 function pullFromTemplate_(ss, tpl, body) {
   var m = parseMonth_(body.month);
   if (!m) {
-    return { ok: false, version: VERSION, message: 'Format bulan harus YYYY-MM (contoh 2026-12)' };
+    return { ok: false, version: VERSION, message: 'Format bulan harus YYYY-MM (contoh: 2026-12)' };
   }
-  tpl.getRange('AL12').setValue(new Date(m.year, m.mon - 1, 1));
-  SpreadsheetApp.flush();
-  var lastRow = Math.min(Math.max(tpl.getLastRow(), 2), 1000);
-  var data = tpl.getRange(2, 1, lastRow - 1, DATA_COLS).getValues();
-  var pulled = [];
-  for (var p = 0; p < data.length; p++) {
-    var pr = data[p] || [];
-    var pShort = String(pr[0] == null ? '' : pr[0]).trim();
-    var pFull = String(pr[1] == null ? '' : pr[1]).trim();
-    if (!pShort && !pFull) continue;
-    var pRow = [pShort, pFull, String(pr[2] == null ? '' : pr[2]).trim()];
-    for (var pd = 3; pd < DATA_COLS; pd++) {
-      pRow.push(String(pr[pd] == null ? '' : pr[pd]).trim());
+  return withTemplateMonth_(tpl, m, function () {
+    var lastRow = Math.min(Math.max(tpl.getLastRow(), 2), 1000);
+    var data = tpl.getRange(2, 1, lastRow - 1, DATA_COLS).getValues();
+    var pulled = [];
+    for (var p = 0; p < data.length; p++) {
+      var pr = data[p] || [];
+      var pShort = String(pr[0] == null ? '' : pr[0]).trim();
+      var pFull = String(pr[1] == null ? '' : pr[1]).trim();
+      if (!pShort && !pFull) continue;
+      var pRow = [pShort, pFull, String(pr[2] == null ? '' : pr[2]).trim()];
+      for (var pd = 3; pd < DATA_COLS; pd++) {
+        pRow.push(String(pr[pd] == null ? '' : pr[pd]).trim());
+      }
+      pulled.push(pRow);
     }
-    pulled.push(pRow);
+    return {
+      ok: true,
+      version: VERSION,
+      sheet: tpl.getName(),
+      month: body.month || '',
+      readonly: true,
+      count: pulled.length,
+      rows: pulled,
+    };
+  });
+}
+
+// Jalankan fn() dengan AL12 = tanggal 1 bulan m, lalu SELALU kembalikan
+// nilai + format AL12 yang asli (termasuk bila fn() error). Bila AL12 sudah
+// menunjukkan bulan yang sama, sel tidak disentuh sama sekali.
+function withTemplateMonth_(tpl, m, fn) {
+  var cell = tpl.getRange('AL12');
+  var originalValue = cell.getValue();
+  var originalFormat = cell.getNumberFormat();
+  var originalFormula = typeof cell.getFormula === 'function' ? cell.getFormula() : '';
+  var isSameMonth = originalValue instanceof Date &&
+    originalValue.getFullYear() === m.year && originalValue.getMonth() === m.mon - 1;
+  var changed = false;
+  if (!isSameMonth) {
+    cell.setValue(new Date(m.year, m.mon - 1, 1));
+    changed = true;
+    SpreadsheetApp.flush();
   }
-  return {
-    ok: true,
-    version: VERSION,
-    sheet: tpl.getName(),
-    month: body.month || '',
-    count: pulled.length,
-    rows: pulled,
-  };
+  try {
+    return fn();
+  } finally {
+    if (changed) {
+      // Kembalikan persis seperti semula (rumus, nilai, dan format).
+      if (originalFormula) {
+        cell.setFormula(originalFormula);
+      } else {
+        cell.setValue(originalValue);
+        cell.setNumberFormat(originalFormat);
+      }
+      SpreadsheetApp.flush();
+    }
+  }
 }
 
 // Tulis roster ke tab bulanan "Jadwal <Bln> <Thn>". Tab Template Export

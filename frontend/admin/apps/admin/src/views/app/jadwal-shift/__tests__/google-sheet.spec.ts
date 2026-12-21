@@ -64,8 +64,9 @@ describe('apps script jadwal shift', () => {
     expect(getActiveSpreadsheet).not.toHaveBeenCalled();
   });
 
-  it('pull hanya mengubah AL12 lalu mengembalikan nilai tab Template', () => {
+  it('pull mengembalikan AL12 ke nilai asli sehingga tab Template tidak berubah', () => {
     const writes: string[] = [];
+    let al12: any = new Date(2026, 10, 15); // Nov 2026
     const templateRow1 = [
       'ARDIAZ',
       'Ardiaz Julian',
@@ -77,10 +78,15 @@ describe('apps script jadwal shift', () => {
       getName: () => 'Template Export Sistem',
       getRange(ref: any, col?: number, numRows?: number, numCols?: number) {
         if (typeof ref === 'string') {
+          expect(ref).toBe('AL12');
           return {
+            getValue: () => al12,
+            getNumberFormat: () => 'dd MMM yyyy',
             setValue: (v: any) => {
-              writes.push(`${ref}=${v instanceof Date ? v.toISOString() : v}`);
+              al12 = v;
+              writes.push(`AL12=${v instanceof Date ? v.toISOString() : v}`);
             },
+            setNumberFormat: (f: string) => writes.push(`AL12.format=${f}`),
             getValues: () => [['ARDIAZ', 'Ardiaz Julian']],
           };
         }
@@ -93,11 +99,23 @@ describe('apps script jadwal shift', () => {
     const res = post(api, { action: 'pull', month: '2026-12' });
 
     expect(res.ok, JSON.stringify(res)).toBe(true);
-    expect(res.version).toBe(3);
+    expect(res.version).toBe(4);
+    expect(res.readonly).toBe(true);
     expect(res.count).toBe(1);
     expect(res.rows[0]?.[0]).toBe('ARDIAZ');
     expect(res.rows[0]?.[3]).toBe('PAGI');
-    expect(writes).toEqual([`AL12=${new Date(2026, 11, 1).toISOString()}`]);
+    // Set tanggal 1 Des 2026 sebentar, lalu kembali ke 15 Nov 2026 + formatnya.
+    expect(writes).toEqual([
+      `AL12=${new Date(2026, 11, 1).toISOString()}`,
+      `AL12=${new Date(2026, 10, 15).toISOString()}`,
+      'AL12.format=dd MMM yyyy',
+    ]);
+
+    // Bila AL12 sudah bulan yang sama, sel tidak disentuh sama sekali.
+    al12 = new Date(2026, 11, 1);
+    writes.length = 0;
+    post(api, { action: 'pull', month: '2026-12' });
+    expect(writes).toEqual([]);
   });
 
   it('sync menulis ke tab bulanan, bukan area rumus Template', () => {
