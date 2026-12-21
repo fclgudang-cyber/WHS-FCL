@@ -175,12 +175,14 @@ async function pullFromSheet(silent = false): Promise<boolean> {
       existingJabatan.set(normalizeRosterName(r.Nama), String(r.Jabatan ?? '').trim());
     });
     const totalDays = dayjs(`${month.value}-01`).daysInMonth();
-    const payload: Record<string, string>[] = [];
+    // Nama ganda di sheet: baris terakhir menang (hindari unique Bulan+Nama).
+    const payloadByName = new Map<string, Record<string, string>>();
     for (const item of incoming) {
       const short = String(item?.[0] ?? '').trim();
       const fullRaw = String(item?.[1] ?? '').trim() || short;
       if (!fullRaw) continue;
       const key = normalizeRosterName(fullRaw);
+      if (!key) continue;
       const master = masterByName.get(key);
       const nama = String(master?.nama ?? '').trim() || fullRaw;
       const divisi = String(item?.[2] ?? '').trim() || String(master?.divisi ?? '').trim();
@@ -191,25 +193,52 @@ async function pullFromSheet(silent = false): Promise<boolean> {
         Jabatan: jabatan,
         Divisi: divisi,
       };
-      for (let d = 1; d <= totalDays; d++) {
-        row[String(d)] = mapShiftCode(String(item?.[2 + d] ?? ''));
+      // Selalu isi 31 kolom: hari di luar bulan terpilih dikosongkan agar
+      // sisa nilai bulan lain tidak tertinggal saat update.
+      for (let d = 1; d <= 31; d++) {
+        row[String(d)] = d <= totalDays ? mapShiftCode(String(item?.[2 + d] ?? '')) : '';
       }
-      payload.push(row);
+      payloadByName.set(key, row);
     }
+    const payload = [...payloadByName.values()];
     if (!payload.length) throw new Error('Tidak ada baris valid di tab Google Sheet');
 
-    const oldIds = existingForMonth.map((r) => String(r.id));
-    for (let i = 0; i < payload.length; i += 40) {
-      await fclInsert('jadwalroster', payload.slice(i, i + 40));
+    // Petakan baris lama per nama. Baris lama yang namanya tidak ada di sheet
+    // (atau duplikat) dihapus lebih dulu supaya update nama tidak bentrok
+    // dengan unique index (Bulan, Nama).
+    const existingByName = new Map<string, RosterRow>();
+    const staleIds: string[] = [];
+    existingForMonth.forEach((r) => {
+      const key = normalizeRosterName(r.Nama);
+      if (!key || existingByName.has(key) || !payloadByName.has(key)) {
+        staleIds.push(String(r.id));
+        return;
+      }
+      existingByName.set(key, r);
+    });
+    if (staleIds.length) {
+      await fclDeleteWhere('jadwalroster', [{ col: 'id', op: 'in', value: staleIds.join(',') }]);
     }
-    if (oldIds.length) {
-      await fclDeleteWhere('jadwalroster', [{ col: 'id', op: 'in', value: oldIds.join(',') }]);
+
+    const toInsert: Record<string, string>[] = [];
+    let updated = 0;
+    for (const row of payload) {
+      const found = existingByName.get(normalizeRosterName(row.Nama));
+      if (found) {
+        await fclPatch('jadwalroster', found.id, row);
+        updated++;
+      } else {
+        toInsert.push(row);
+      }
+    }
+    for (let i = 0; i < toInsert.length; i += 40) {
+      await fclInsert('jadwalroster', toInsert.slice(i, i + 40));
     }
     await load(true, false);
     const info = `${dayjs().format('HH:mm:ss')} · ${payload.length} karyawan ← tab "${res.sheet}"`;
     sheetLastSync.value = `Terakhir diambil: ${info}`;
     sheetStatusOk.value = true;
-    sheetStatus.value = `Berhasil mengambil ${payload.length} karyawan dari tab "${res.sheet}".`;
+    sheetStatus.value = `Berhasil mengambil ${payload.length} karyawan dari tab "${res.sheet}" (${updated} diperbarui, ${toInsert.length} ditambahkan, ${staleIds.length} dihapus).`;
     if (!silent) {
       notification.success({ message: 'Ambil dari Google Sheet', description: info });
     }
