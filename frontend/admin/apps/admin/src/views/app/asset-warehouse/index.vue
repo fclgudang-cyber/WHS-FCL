@@ -303,6 +303,7 @@ async function setAssetStatus(a: AssetRow, status: string) {
 // ── Print label (batch dari daftar kode) ────────────────────────────────────
 const printOpen = ref(false);
 const printCodes = ref('');
+const printFormat = ref<'a4' | 'thermal'>('a4');
 
 function escHtml(v: unknown): string {
   return String(v ?? '')
@@ -361,45 +362,57 @@ function formatTanggal(v: unknown): string {
   return d.isValid() ? d.format('DD MMM YYYY') : s;
 }
 
-async function labelHtml(a: AssetRow): Promise<string> {
+async function qrHtml(code: string): Promise<string> {
+  try {
+    const dataUrl = await QRCode.toDataURL(code, { margin: 1, width: 320, errorCorrectionLevel: 'M' });
+    return `<img src="${dataUrl}" alt="${escHtml(code)}" />`;
+  } catch {
+    return `<span class="qr-fallback">${escHtml(code)}</span>`;
+  }
+}
+
+function infoRows(a: AssetRow, rowClass = 'row'): string {
+  const rows: [string, string][] = [
+    ['KODE ASSET', escHtml(a.code ?? '-')],
+    ['KATEGORI', escHtml(a.kategori || '-')],
+    ['DIVISI', escHtml(a.divisi || '-')],
+    ['TANGGAL', escHtml(formatTanggal(a.tanggalMasuk))],
+  ];
+  return rows
+    .map(([k, v]) => `<div class="${rowClass}"><span class="k">${k}</span><span class="sep">:</span><span class="v">${v}</span></div>`)
+    .join('');
+}
+
+// A4 landscape: label kecil tersusun 5 kolom.
+async function a4LabelHtml(a: AssetRow): Promise<string> {
   const nama = escHtml(String(a.nama ?? '').toUpperCase() || '-');
   const code = escHtml(a.code ?? '-');
-  const kategori = escHtml(a.kategori || '-');
-  const divisi = escHtml(a.divisi || '-');
-  const tanggal = escHtml(formatTanggal(a.tanggalMasuk));
-  let qr = '';
-  try {
-    const dataUrl = await QRCode.toDataURL(String(a.code ?? '-'), { margin: 1, width: 160, errorCorrectionLevel: 'M' });
-    qr = `<img src="${dataUrl}" alt="${code}" />`;
-  } catch {
-    qr = `<span class="qr-fallback">${code}</span>`;
-  }
-  const row = (k: string, v: string) =>
-    `<div class="row"><span class="k">${k}</span><span class="sep">:</span><span class="v">${v}</span></div>`;
   return `<div class="label">
     <div class="head">${nama}</div>
     <div class="body">
-      <div class="qr">${qr}</div>
-      <div class="info">
-        ${row('KODE ASSET', code)}
-        ${row('KATEGORI', kategori)}
-        ${row('DIVISI', divisi)}
-        ${row('TANGGAL', tanggal)}
-      </div>
+      <div class="qr">${await qrHtml(String(a.code ?? '-'))}</div>
+      <div class="info">${infoRows(a)}</div>
     </div>
     <div class="foot">${code}</div>
   </div>`;
 }
 
-async function printLabels(items: AssetRow[]) {
-  if (!items.length) return;
-  // Buka jendela lebih dulu (sinkron di klik) agar tidak diblokir popup blocker;
-  // QR code dibuat async setelahnya.
-  const w = window.open('', '_blank', 'width=1280,height=860');
-  if (!w) { message.warning('Popup diblokir browser'); return; }
-  const title = items.length === 1 ? `Label ${items[0]?.code ?? ''}` : `Label ${items.length} Asset`;
-  const labels = (await Promise.all(items.map((a) => labelHtml(a)))).join('');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>
+// Thermal 100×150 mm: 1 label per halaman, potret. Bagian atas 2 baris
+// (nama + kode), lalu QR dan detail asset ke bawah.
+async function thermalLabelHtml(a: AssetRow): Promise<string> {
+  const nama = escHtml(String(a.nama ?? '').toUpperCase() || '-');
+  const code = escHtml(a.code ?? '-');
+  return `<div class="t-label">
+    <div class="t-head">
+      <div class="t-nama">${nama}</div>
+      <div class="t-kode">${code}</div>
+    </div>
+    <div class="t-qr">${await qrHtml(String(a.code ?? '-'))}</div>
+    <div class="t-info">${infoRows(a, 't-row')}</div>
+  </div>`;
+}
+
+const A4_STYLE = `
   *{box-sizing:border-box}
   body{font-family:'Segoe UI',Arial,sans-serif;margin:8px;background:#fff;color:#111}
   /* Tersusun 5 kolom, kertas A4 landscape saat dicetak. */
@@ -424,7 +437,45 @@ async function printLabels(items: AssetRow[]) {
     .label{border-width:1px}
   }
   @media screen and (max-width:900px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  </style></head><body><div class="sheet">${labels}</div></body></html>`);
+`;
+
+const THERMAL_STYLE = `
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:#111;font-family:'Segoe UI',Arial,sans-serif}
+  /* Presisi label thermal 100 mm x 150 mm, potret, 1 label per halaman. */
+  .t-label{width:100mm;height:150mm;padding:4mm;display:flex;flex-direction:column;gap:2mm;overflow:hidden;page-break-after:always;break-after:page}
+  .t-label:last-child{page-break-after:auto;break-after:auto}
+  .t-head{border:1.5px solid #111;display:flex;flex-direction:column}
+  .t-nama{text-align:center;font-weight:800;font-size:12pt;line-height:1.25;padding:1mm 2mm;border-bottom:1px solid #111;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-kode{text-align:center;font-family:monospace;font-weight:800;font-size:10pt;line-height:1.3;padding:1mm 2mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-qr{flex:1;min-height:0;border:1.5px solid #111;display:flex;align-items:center;justify-content:center;padding:2mm}
+  .t-qr img{max-width:100%;max-height:100%;width:auto;height:auto;display:block;image-rendering:pixelated}
+  .qr-fallback{font-family:monospace;font-size:8pt;word-break:break-all;text-align:center}
+  .t-info{border:1.5px solid #111;display:flex;flex-direction:column}
+  .t-row{display:flex;align-items:center;gap:1mm;padding:1.2mm 2mm;font-size:8.5pt;line-height:1.3;border-bottom:1px solid #111;min-height:7mm}
+  .t-row:last-child{border-bottom:none}
+  .t-row .k{flex:0 0 26mm;font-weight:800}
+  .t-row .sep{font-weight:800}
+  .t-row .v{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media print{
+    @page{size:100mm 150mm;margin:0}
+    body{margin:0}
+    .t-label{padding:3mm}
+  }
+`;
+
+async function printLabels(items: AssetRow[]) {
+  if (!items.length) return;
+  const thermal = printFormat.value === 'thermal';
+  // Buka jendela lebih dulu (sinkron di klik) agar tidak diblokir popup blocker;
+  // QR code dibuat async setelahnya.
+  const w = window.open('', '_blank', thermal ? 'width=520,height=760' : 'width=1280,height=860');
+  if (!w) { message.warning('Popup diblokir browser'); return; }
+  const title = items.length === 1 ? `Label ${items[0]?.code ?? ''}` : `Label ${items.length} Asset`;
+  const labels = (await Promise.all(items.map((a) => (thermal ? thermalLabelHtml(a) : a4LabelHtml(a))))).join('');
+  const body = thermal ? `<div class="t-sheet">${labels}</div>` : `<div class="sheet">${labels}</div>`;
+  const style = thermal ? THERMAL_STYLE : A4_STYLE;
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>${style}</style></head><body>${body}</body></html>`);
   w.document.close();
   w.focus();
   setTimeout(() => { try { w.print(); } catch { /* abaikan */ } }, 300);
@@ -1364,6 +1415,13 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
     <a-modal v-model:open="printOpen" title="Print Label Asset" ok-text="Print" cancel-text="Batal" width="560px" @ok="doPrintFromCodes">
       <div class="aw-form">
         <div class="aw-field">
+          <label>Format Kertas</label>
+          <div class="aw-formats">
+            <label class="aw-format"><input v-model="printFormat" type="radio" value="a4" /> A4 Landscape — tersusun 5 kolom</label>
+            <label class="aw-format"><input v-model="printFormat" type="radio" value="thermal" /> Thermal Label 100×150 mm — potret, 1 label per halaman</label>
+          </div>
+        </div>
+        <div class="aw-field">
           <label>Tempel kode asset (bisa banyak — pisahkan dengan enter, koma, atau spasi)</label>
           <textarea
             v-model="printCodes"
@@ -1576,6 +1634,9 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .aw-asset-fields { display: flex; flex-wrap: wrap; gap: 14px; }
 .aw-asset-fields > div { display: flex; flex-direction: column; gap: 2px; }
 .aw-print-input { height: auto; min-height: 150px; padding: 8px 10px; font-family: monospace; line-height: 1.6; resize: vertical; }
+.aw-formats { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid hsl(var(--border)); border-radius: 6px; background: hsl(var(--muted) / 0.4); }
+.aw-format { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: hsl(var(--foreground)); cursor: pointer; }
+.aw-format input { accent-color: hsl(var(--primary)); width: 15px; height: 15px; cursor: pointer; }
 .aw-print-info { display: flex; gap: 12px; align-items: center; font-size: 11px; color: hsl(var(--muted-foreground)); }
 .aw-print-info b { color: hsl(var(--foreground)); }
 .aw-print-missing { color: hsl(var(--destructive)); }
