@@ -299,99 +299,111 @@ async function setAssetStatus(a: AssetRow, status: string) {
   }
 }
 
-function printLabel(a: AssetRow) {
-  const w = window.open('', '_blank', 'width=420,height=300');
+// ── Print label (batch dari daftar kode) ────────────────────────────────────
+const printOpen = ref(false);
+const printCodes = ref('');
+
+function escHtml(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Kode asset bisa ditempel banyak sekaligus: pisahkan dengan enter, koma, titik koma, atau spasi.
+function parseAssetCodes(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const token of String(raw ?? '').split(/[\s,;]+/)) {
+    const code = token.trim();
+    if (!code) continue;
+    const key = code.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(code);
+  }
+  return out;
+}
+
+function matchAssetCodes(codes: string[]): { found: AssetRow[]; missing: string[] } {
+  const byCode = new Map<string, AssetRow[]>();
+  for (const a of assets.value) {
+    const key = norm(a.code);
+    if (!key) continue;
+    const list = byCode.get(key);
+    if (list) list.push(a);
+    else byCode.set(key, [a]);
+  }
+  const found: AssetRow[] = [];
+  const missing: string[] = [];
+  for (const code of codes) {
+    const hit = byCode.get(code.toLowerCase());
+    if (hit?.length) found.push(...hit);
+    else missing.push(code);
+  }
+  return { found, missing };
+}
+
+const printPreview = computed(() => matchAssetCodes(parseAssetCodes(printCodes.value)));
+
+function openPrintModal() {
+  printCodes.value = '';
+  printOpen.value = true;
+}
+
+function labelHtml(a: AssetRow): string {
+  const nama = escHtml(String(a.nama ?? '').toUpperCase() || '-');
+  const code = escHtml(a.code ?? '-');
+  const meta = escHtml(`${a.kategori || '-'} · ${a.divisi || '-'}`);
+  const sub = escHtml(`Qty ${num(a.qty)} · ${String(a.tanggalMasuk ?? '').slice(0, 10)}`);
+  return `<div class="label"><div class="nama">${nama}</div><div class="kode">${code}</div><div class="meta">${meta}<br/>${sub}</div></div>`;
+}
+
+function printLabels(items: AssetRow[]) {
+  if (!items.length) return;
+  const w = window.open('', '_blank', 'width=520,height=640');
   if (!w) { message.warning('Popup diblokir browser'); return; }
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Label ${a.code}</title><style>
-  body{font-family:'Segoe UI',Arial,sans-serif;margin:16px;text-align:center}
-  .box{border:2px solid #111;border-radius:8px;padding:18px;max-width:320px;margin:auto}
-  .kode{font-family:monospace;font-size:22px;font-weight:800;margin:8px 0}
-  .nama{font-size:14px;font-weight:700}.meta{font-size:11px;color:#444;margin-top:8px}
-  
-/* ── Stock Opname QR scanner ── */
-.so-label { color: hsl(var(--warning)); font-size: 12px; font-weight: 800; margin: 14px 16px 6px; border-bottom: 2px solid hsl(var(--warning)); display: inline-block; padding-bottom: 2px; }
-.so-filter { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 12px 16px; padding: 12px; background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); border-radius: 6px; }
-.so-filter-item { display: flex; flex-direction: column; gap: 4px; }
-.so-filter-item label { font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); }
-.so-filter-item .aw-input { width: 220px; height: 34px; }
-.so-laporan { margin-left: auto; }
-.so-progress-head { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; padding: 0 16px 6px; color: hsl(var(--foreground)); }
-.so-progress-head span { color: hsl(var(--muted-foreground)); }
-.so-progress-track { height: 6px; margin: 0 16px 12px; background: hsl(var(--muted)); border-radius: 999px; overflow: hidden; }
-.so-progress-fill { height: 100%; background: hsl(var(--success)); transition: width 0.3s; }
-
-.so-grid { display: grid; grid-template-columns: 340px 1fr; gap: 12px; padding: 0 16px 16px; }
-.so-scanner { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 12px; }
-.so-card-title { font-size: 12px; font-weight: 800; color: hsl(var(--foreground)); margin-bottom: 10px; }
-.so-video { width: 100%; height: 100%; object-fit: cover; }
-.so-link { background: hsl(var(--muted)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
-.so-manual { margin-top: 10px; }
-.so-manual label { display: block; font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); margin-bottom: 4px; }
-.so-manual-row { display: flex; gap: 6px; }
-
-.so-sudah, .so-belum { background: hsl(var(--card)); border: 1px solid hsl(var(--success)); border-radius: 6px; padding: 10px 12px; }
-.so-scanner { grid-column: 1; grid-row: 1 / span 2; }
-.so-sudah { grid-column: 2; grid-row: 1; }
-.so-belum { grid-column: 2; grid-row: 2; }
-.so-belum { border-color: hsl(var(--warning)); }
-.so-sudah .so-card-title { color: hsl(var(--success)); }
-.so-belum .so-card-title { color: hsl(var(--warning)); }
-.so-belum-wrap { max-height: 420px; overflow-y: auto; }
-.so-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-.so-table th { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 800; text-align: left; padding: 6px 8px; border-bottom: 1px solid hsl(var(--border)); }
-.so-table td { padding: 6px 8px; border-bottom: 1px solid hsl(var(--border)); color: hsl(var(--foreground)); white-space: nowrap; }
-.so-code { font-family: monospace; color: hsl(var(--primary)); font-weight: 700; }
-.so-status { background: hsl(var(--destructive) / 0.14); color: hsl(var(--destructive)); font-size: 9px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
-.so-undo { border: none; background: transparent; color: hsl(var(--destructive)); font-size: 16px; cursor: pointer; }
-@media (max-width: 1100px) { .so-grid { grid-template-columns: 1fr; } }
-
-
-/* ── Hasil Stock Opname ── */
-.hasil-panel { margin: 0 16px 12px; padding: 12px; background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); border-radius: 6px; }
-.hasil-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-.hasil-title { font-size: 12px; font-weight: 800; color: hsl(var(--foreground)); }
-.hasil-chips { display: flex; gap: 6px; }
-.hasil-table th, .hasil-table td { padding: 9px 12px; }
-.hasil-selisih, .hasil-status { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
-.hasil-ok { background: hsl(var(--success) / 0.14); color: hsl(var(--success)); }
-.hasil-bad { background: hsl(var(--destructive) / 0.14); color: hsl(var(--destructive)); }
-.hasil-selesai { background: hsl(var(--success) / 0.14); color: hsl(var(--success)); }
-.hasil-draft { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border)); }
-.hasil-aksi { display: flex; gap: 4px; }
-.hasil-detail-meta { font-size: 11px; color: hsl(var(--muted-foreground)); margin-bottom: 10px; }
-
-.hasil-detail-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-.hasil-detail-cards > div { background: hsl(var(--muted)); border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
-.hasil-detail-cards span { font-size: 9px; font-weight: 800; color: hsl(var(--muted-foreground)); }
-.hasil-detail-cards b { font-size: 15px; color: hsl(var(--foreground)); }
-.hasil-detail-note { font-size: 11px; color: hsl(var(--warning)); background: hsl(var(--warning) / 0.1); border: 1px solid hsl(var(--warning) / 0.3); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
-
-.so-start { margin: 0 16px 16px; padding: 40px 16px; text-align: center; background: hsl(var(--card)); border: 1px dashed hsl(var(--warning)); border-radius: 8px; }
-.so-start-icon { font-size: 34px; margin-bottom: 8px; }
-.so-start-title { font-size: 14px; font-weight: 800; color: hsl(var(--foreground)); }
-.so-start-desc { font-size: 11px; color: hsl(var(--muted-foreground)); margin: 6px 0 14px; }
-
-.hasil-detail-note-green { background: hsl(var(--success) / 0.1); border-color: hsl(var(--success) / 0.3); color: hsl(var(--success)); }
-.hasil-row-selisih { background: hsl(var(--destructive) / 0.08) !important; }
-.aw-muted { color: hsl(var(--muted-foreground)); }
-
-.hasil-row-new { background: hsl(var(--primary) / 0.08) !important; }
-.hasil-baru { font-size: 9px; font-weight: 800; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-radius: 4px; padding: 2px 6px; margin-left: 6px; }
-.hasil-detail-row td { background: hsl(var(--muted) / 0.4); }
-.hasil-detail-title { font-size: 10px; font-weight: 800; color: hsl(var(--muted-foreground)); text-transform: uppercase; margin-bottom: 8px; }
-
-.hasil-missing { margin-top: 12px; }
-.hasil-missing-title { font-size: 11px; font-weight: 800; color: hsl(var(--destructive)); margin-bottom: 6px; }
-.hasil-missing-wrap { max-height: 240px; overflow-y: auto; border: 1px solid hsl(var(--border)); border-radius: 6px; }
-.hasil-missing-inline { margin-top: 10px; }
-
-.hasil-head-actions { display: flex; gap: 6px; }
-.hasil-check { accent-color: hsl(var(--primary)); width: 15px; height: 15px; cursor: pointer; }
-.hasil-row-picked { background: hsl(var(--primary) / 0.06) !important; }
-</style></head><body><div class="box"><div class="nama">${String(a.nama ?? '').toUpperCase()}</div>
-  <div class="kode">${String(a.code ?? '-')}</div><div class="meta">${String(a.kategori ?? '-')} · ${String(a.divisi ?? '-')}<br/>Qty ${num(a.qty)} · ${String(a.tanggalMasuk ?? '')}</div></div></body></html>`);
-  w.document.close(); w.focus();
+  const title = items.length === 1 ? `Label ${items[0]?.code ?? ''}` : `Label ${items.length} Asset`;
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>
+  *{box-sizing:border-box}
+  body{font-family:'Segoe UI',Arial,sans-serif;margin:12px;background:#fff;color:#111}
+  .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .label{border:2px solid #111;border-radius:8px;padding:12px;text-align:center;page-break-inside:avoid;break-inside:avoid}
+  .kode{font-family:monospace;font-size:20px;font-weight:800;margin:6px 0;word-break:break-all}
+  .nama{font-size:12px;font-weight:700;text-transform:uppercase}
+  .meta{font-size:10px;color:#444;margin-top:6px}
+  @media print{body{margin:0}.wrap{gap:4mm}.label{border-width:1px}}
+  @media (max-width:520px){.wrap{grid-template-columns:1fr}}
+  </style></head><body><div class="wrap">${items.map(labelHtml).join('')}</div></body></html>`);
+  w.document.close();
+  w.focus();
   setTimeout(() => { try { w.print(); } catch { /* abaikan */ } }, 300);
+}
+
+function printLabel(a: AssetRow) {
+  printLabels([a]);
+}
+
+function doPrintFromCodes() {
+  const { found, missing } = printPreview.value;
+  if (!found.length) {
+    message.warning(missing.length
+      ? `Kode tidak ditemukan: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}`
+      : 'Tempel minimal 1 kode asset');
+    return;
+  }
+  printLabels(found);
+  printOpen.value = false;
+  if (missing.length) {
+    notification.warning({
+      message: 'Sebagian kode tidak ditemukan',
+      description: `${found.length} label dicetak · ${missing.length} kode dilewati: ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? '…' : ''}`,
+    });
+  } else {
+    notification.success({ message: 'Print Asset', description: `${found.length} label dikirim ke printer` });
+  }
 }
 
 // ── CSV ──────────────────────────────────────────────────────────────────────
@@ -988,7 +1000,7 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
           <button class="aw-btn aw-btn-ghost" @click="importInput?.click()"><LucidePlus :size="13" /> Impor</button>
           <button class="aw-btn aw-btn-ghost" @click="exportCsv"><LucideDownload :size="13" /> Export</button>
           <button class="aw-btn aw-btn-ghost" @click="reportOpen = true"><LucideFilePenLine :size="13" /> Laporan</button>
-          <button class="aw-btn aw-btn-accent" @click="assets[0] && printLabel(assets[0])"><LucidePrinter :size="13" /> Print</button>
+          <button class="aw-btn aw-btn-accent" @click="openPrintModal"><LucidePrinter :size="13" /> Print</button>
           <button class="aw-btn aw-btn-primary" @click="openAssetModal()"><LucidePlus :size="13" /> Tambah Asset</button>
         </div>
       </div>
@@ -1300,6 +1312,34 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
       </div>
     </a-modal>
 
+    <!-- ── Modal print label (banyak kode asset) ── -->
+    <a-modal v-model:open="printOpen" title="Print Label Asset" ok-text="Print" cancel-text="Batal" width="560px" @ok="doPrintFromCodes">
+      <div class="aw-form">
+        <div class="aw-field">
+          <label>Tempel kode asset (bisa banyak — pisahkan dengan enter, koma, atau spasi)</label>
+          <textarea
+            v-model="printCodes"
+            class="aw-input aw-print-input"
+            rows="8"
+            placeholder="Contoh:&#10;FCL-001&#10;FCL-002, FCL-003"
+            @keydown.ctrl.enter.prevent="doPrintFromCodes"
+          ></textarea>
+        </div>
+        <div class="aw-print-info">
+          <span><b>{{ printPreview.found.length }}</b> asset ditemukan</span>
+          <span v-if="printPreview.missing.length" class="aw-print-missing"><b>{{ printPreview.missing.length }}</b> kode tidak ditemukan</span>
+        </div>
+        <div v-if="printPreview.found.length" class="aw-print-preview">
+          <div v-for="a in printPreview.found" :key="a.id" class="aw-print-item">
+            <b>{{ a.code }}</b> — {{ a.nama }} <span class="aw-muted">({{ a.divisi || '-' }})</span>
+          </div>
+        </div>
+        <div v-if="printPreview.missing.length" class="aw-print-missing-list">
+          Tidak ditemukan: {{ printPreview.missing.join(', ') }}
+        </div>
+      </div>
+    </a-modal>
+
     <!-- ── Modal move ── -->
     <a-modal v-model:open="moveOpen" title="Pindah Asset" :confirm-loading="moveSaving" ok-text="Pindahkan" cancel-text="Batal" width="460px" @ok="saveMove">
       <div class="aw-form">
@@ -1487,6 +1527,14 @@ onMounted(async () => { await loadAll(); await loadTasks(); });
 .aw-asset-card { border-left: 3px solid hsl(var(--success)); background: hsl(var(--card)); border-radius: 4px; padding: 10px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .aw-asset-fields { display: flex; flex-wrap: wrap; gap: 14px; }
 .aw-asset-fields > div { display: flex; flex-direction: column; gap: 2px; }
+.aw-print-input { height: auto; min-height: 150px; padding: 8px 10px; font-family: monospace; line-height: 1.6; resize: vertical; }
+.aw-print-info { display: flex; gap: 12px; align-items: center; font-size: 11px; color: hsl(var(--muted-foreground)); }
+.aw-print-info b { color: hsl(var(--foreground)); }
+.aw-print-missing { color: hsl(var(--destructive)); }
+.aw-print-missing b { color: hsl(var(--destructive)); }
+.aw-print-preview { max-height: 200px; overflow-y: auto; border: 1px solid hsl(var(--border)); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.aw-print-item { font-size: 11px; color: hsl(var(--foreground)); }
+.aw-print-missing-list { font-size: 11px; color: hsl(var(--destructive)); word-break: break-word; }
 .aw-lbl { font-size: 9px; font-weight: 800; color: hsl(var(--muted-foreground)); }
 .aw-val { font-size: 11px; color: hsl(var(--foreground)); }
 .aw-code { font-family: monospace; color: hsl(var(--primary)); font-weight: 700; }
