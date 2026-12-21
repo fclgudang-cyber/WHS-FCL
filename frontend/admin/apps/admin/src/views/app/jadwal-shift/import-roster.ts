@@ -34,6 +34,15 @@ export function dayFromHeader(text: unknown): number | undefined {
   return candidates.at(-1);
 }
 
+/** Kunci pencocokan nama: rapikan spasi ganda/non-breaking dan huruf kecil. */
+export function normalizeRosterName(name: unknown): string {
+  return String(name ?? '')
+    .replaceAll('\u00A0', ' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
 /**
  * Ubah matrix sheet menjadi baris roster (key: nama lowercase).
  * Satu karyawan = satu baris; baris dengan nama sama yang muncul belakangan
@@ -60,14 +69,15 @@ export function parseRosterSheet(
   const jabCol = findCol(/JABATAN/i, 1);
   const divCol = findCol(/DIVISI/i, 2);
 
-  // Hari → indeks kolom. Dipakai hanya bila header memuat hampir sebulan penuh.
+  // Hari → indeks kolom. Dipakai bila header memuat nomor hari, termasuk
+  // file yang hanya berisi sebagian bulan (mis. tanggal 21-30).
   const dayCols = new Map<number, number>();
   header.forEach((h, i) => {
     if (i <= divCol) return;
     const day = dayFromHeader(h);
     if (day !== undefined && !dayCols.has(day)) dayCols.set(day, i);
   });
-  const useHeaderDays = dayCols.size >= 28;
+  const useHeaderDays = dayCols.size > 0;
 
   const incoming = new Map<string, Record<string, string>>();
   parsed
@@ -78,20 +88,47 @@ export function parseRosterSheet(
       const row: Record<string, string> = {
         Bulan: month,
         Nama: nama,
-        Jabatan: c[jabCol] ?? '',
-        Divisi: c[divCol] ?? '',
+        Jabatan: String(c[jabCol] ?? '').trim(),
+        Divisi: String(c[divCol] ?? '').trim(),
       };
       days.forEach((d, i) => {
         if (useHeaderDays) {
           const col = dayCols.get(d);
           // Hari yang tidak ditemukan di header tidak ditimpa.
-          if (col !== undefined) row[String(d)] = c[col] ?? '';
+          if (col !== undefined) row[String(d)] = String(c[col] ?? '').trim();
         } else {
-          row[String(d)] = c[divCol + 1 + i] ?? '';
+          row[String(d)] = String(c[divCol + 1 + i] ?? '').trim();
         }
       });
-      incoming.set(nama.toLowerCase(), row);
+      incoming.set(normalizeRosterName(nama), row);
     });
 
   return incoming;
+}
+
+/**
+ * Susun payload PATCH/INSERT dari hasil import.
+ *
+ * Aturan penting: sel kosong pada file **tidak** menghapus jadwal yang sudah
+ * ada. Contoh: import tanggal 21-30 tidak boleh mengosongkan tanggal 1-20.
+ * Nilai yang sama dengan data lama juga dilewati agar tidak ada update sia-sia.
+ */
+export function buildRosterPatch(
+  incoming: Record<string, string>,
+  existing?: Record<string, any>,
+): Record<string, string> {
+  const patch: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(incoming)) {
+    const value = String(raw ?? '').trim();
+    if (!value) continue;
+    if (
+      existing &&
+      String(existing[key] ?? '')
+        .trim()
+        .toLowerCase() === value.toLowerCase()
+    )
+      continue;
+    patch[key] = value;
+  }
+  return patch;
 }

@@ -17,7 +17,7 @@ import * as XLSX from 'xlsx';
 import { fclDelete, fclInsert, fclPatch, fclQuery } from '#/api/warehouse';
 import FclCrud from '#/components/warehouse/warehouse-crud.vue';
 
-import { parseRosterSheet } from './import-roster';
+import { buildRosterPatch, normalizeRosterName, parseRosterSheet } from './import-roster';
 
 interface RosterRow {
   id: string;
@@ -339,27 +339,45 @@ async function importRoster(event: Event) {
     if (!incoming.size) throw new Error('Tidak ada baris valid');
 
     // Upsert: perbarui baris yang sudah ada (mis. dari Sync Karyawan),
-    // hanya sisipkan baris benar-benar baru.
+    // hanya sisipkan baris benar-benar baru. Sel kosong pada file diabaikan
+    // sehingga jadwal tanggal lain (mis. 1-20) tidak ikut terhapus.
     const existing = new Map<string, RosterRow>();
-    rows.value.forEach((r) => existing.set(String(r.Nama ?? '').trim().toLowerCase(), r));
+    rows.value.forEach((r) => existing.set(normalizeRosterName(r.Nama), r));
 
-    let updated = 0, added = 0;
+    let updated = 0;
+    let unchanged = 0;
     const toInsert: Record<string, string>[] = [];
     for (const [key, row] of incoming) {
       const found = existing.get(key);
       if (found) {
-        await fclPatch('jadwalroster', found.id, row);
-        Object.assign(found, row);
+        const patch = buildRosterPatch(row, found);
+        if (Object.keys(patch).length === 0) {
+          unchanged++;
+          continue;
+        }
+        await fclPatch('jadwalroster', found.id, patch);
+        Object.assign(found, patch);
         updated++;
       } else {
-        toInsert.push(row);
+        const fresh = buildRosterPatch(row);
+        if (Object.keys(fresh).length) {
+          // Baris baru: hari yang tidak ada di file diisi kosong (bukan null).
+          DAYS.value.forEach((d) => {
+            if (fresh[String(d)] === undefined) fresh[String(d)] = '';
+          });
+          toInsert.push(fresh);
+        }
       }
     }
     if (toInsert.length) {
       await fclInsert('jadwalroster', toInsert);
-      added = toInsert.length;
     }
-    notification.success({ message: 'Import Roster', description: `${updated} baris diperbarui, ${added} baris ditambahkan` });
+    const parts = [`${updated} baris diperbarui`, `${toInsert.length} baris ditambahkan`];
+    if (unchanged) parts.push(`${unchanged} baris tidak berubah`);
+    notification.success({
+      message: 'Import Roster',
+      description: `${parts.join(', ')}. Sel kosong di file tidak mengosongkan jadwal yang sudah ada.`,
+    });
     await load(true);
   } catch (err: any) {
     notification.error({ message: 'Import Roster', description: err?.message || 'Gagal membaca file (Excel/CSV)' });

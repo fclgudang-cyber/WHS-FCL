@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayFromHeader, parseRosterSheet } from '../import-roster';
+import {
+  buildRosterPatch,
+  dayFromHeader,
+  normalizeRosterName,
+  parseRosterSheet,
+} from '../import-roster';
 
 const DAYS_31 = Array.from({ length: 31 }, (_, i) => i + 1);
 const MONTH = '2026-12';
@@ -130,5 +135,94 @@ describe('parseRosterSheet', () => {
     expect(incoming.size).toBe(1);
     expect(incoming.get('akbar')?.Jabatan).toBe('Leader');
     expect(incoming.get('akbar')?.['1']).toBe('Malam');
+  });
+
+  it('membaca file sebagian hari (21-30) memakai nomor hari di header', () => {
+    const days = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+    const header = [
+      'Nama Karyawan',
+      'Jabatan',
+      'Divisi',
+      ...days.map((d) => `Sen ${d}`),
+    ];
+    const data = days.map((d) => {
+      if (d === 21) return 'Pagi';
+      if (d === 30) return 'Malam';
+      return '';
+    });
+    const incoming = parseRosterSheet(
+      [header, ['Akbar', 'Staff', 'Gudang', ...data]],
+      DAYS_31,
+      MONTH,
+    );
+
+    const row = incoming.get('akbar');
+    expect(row?.['21']).toBe('Pagi');
+    expect(row?.['30']).toBe('Malam');
+    // Hari yang tidak ada di file tidak diberi nilai (tidak ikut dikosongkan).
+    expect(row?.['1']).toBeUndefined();
+    expect(row?.['20']).toBeUndefined();
+  });
+});
+
+describe('buildRosterPatch', () => {
+  it('tidak mengosongkan jadwal lama saat sel file kosong', () => {
+    const existing = {
+      id: '1',
+      Bulan: MONTH,
+      Nama: 'Akbar',
+      Jabatan: 'Staff',
+      Divisi: 'Gudang',
+      '1': 'Pagi',
+      '2': 'Malam',
+      '21': 'OFF',
+    };
+    const incoming = {
+      Bulan: MONTH,
+      Nama: 'Akbar',
+      Jabatan: 'Staff',
+      Divisi: 'Gudang',
+      '1': '',
+      '2': '',
+      '21': 'Pagi',
+      '22': 'Malam',
+    };
+
+    const patch = buildRosterPatch(incoming, existing);
+    expect(patch).toEqual({ '21': 'Pagi', '22': 'Malam' });
+  });
+
+  it('melewati update yang tidak mengubah data', () => {
+    const existing = { Bulan: MONTH, Nama: 'Akbar', '1': 'pagi' };
+    const patch = buildRosterPatch(
+      { Bulan: MONTH, Nama: 'Akbar', '1': 'PAGI' },
+      existing,
+    );
+    expect(patch).toEqual({});
+  });
+
+  it('baris baru memuat semua nilai yang tidak kosong', () => {
+    const patch = buildRosterPatch({
+      Bulan: MONTH,
+      Nama: 'Baru',
+      Jabatan: '',
+      Divisi: 'Gudang',
+      '21': 'Pagi',
+      '22': '',
+    });
+    expect(patch).toEqual({
+      Bulan: MONTH,
+      Nama: 'Baru',
+      Divisi: 'Gudang',
+      '21': 'Pagi',
+    });
+  });
+});
+
+describe('normalizeRosterName', () => {
+  it('merapikan spasi ganda dan non-breaking space', () => {
+    expect(normalizeRosterName('  Akbar\u00A0  Pratama  ')).toBe(
+      'akbar pratama',
+    );
   });
 });
