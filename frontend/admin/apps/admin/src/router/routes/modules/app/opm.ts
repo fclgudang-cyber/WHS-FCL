@@ -103,6 +103,17 @@ const opm: RouteRecordRaw[] = [
         component: () => import('#/views/app/lembur/index.vue'),
       },
       {
+        path: 'kebersihan',
+        name: 'FCLKebersihanMaintenance',
+        meta: {
+          order: 14,
+          icon: 'lucide:sparkles',
+          title: 'Kebersihan & Maintenance',
+          authority: ['warehouse:kebersihan', 'sys:platform_admin', 'sys:tenant_manager'],
+        },
+        component: () => import('#/views/app/kebersihan/index.vue'),
+      },
+      {
         path: 'users/detail/:id',
         name: 'UserDetail',
         meta: {

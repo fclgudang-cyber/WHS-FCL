@@ -59,6 +59,20 @@ func handleFileUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	name := fmt.Sprintf("%d-%d%s", time.Now().UnixNano(), len(data)%100000, contentTypeToExt(header.Header.Get("Content-Type")))
 
+	// Foto Report Kebersihan & Maintenance disimpan lokal di server.
+	if strings.EqualFold(strings.TrimSpace(r.FormValue("folder")), "kebersihan") {
+		url, err := saveKebersihanUpload(data, contentTypeToExt(header.Header.Get("Content-Type")))
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "message": "Gagal menyimpan foto: " + err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"success": true, "url": url, "fileName": header.Filename,
+			"size": len(data), "storage": "local",
+		})
+		return
+	}
+
 	// Jika kredensial Google Drive tersedia, unggah langsung ke folder Drive.
 	cfg := driveConfigFromEnv()
 	if strings.EqualFold(strings.TrimSpace(r.FormValue("folder")), "order") && cfg.OrderFolderID != "" {

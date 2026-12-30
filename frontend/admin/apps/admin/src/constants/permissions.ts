@@ -112,6 +112,26 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       },
       { code: 'warehouse:ijin', label: 'Ijin & Cuti' },
       { code: 'warehouse:lembur', label: 'Lembur' },
+      {
+        code: 'warehouse:kebersihan',
+        label: 'Kebersihan & Maintenance Warehouse',
+      },
+      {
+        code: 'warehouse:kebersihan:petugas',
+        label: 'Kebersihan — Petugas / Pelapor',
+      },
+      {
+        code: 'warehouse:kebersihan:teknisi',
+        label: 'Kebersihan — Teknisi',
+      },
+      {
+        code: 'warehouse:kebersihan:supervisor',
+        label: 'Kebersihan — Supervisor',
+      },
+      {
+        code: 'warehouse:kebersihan:admin',
+        label: 'Kebersihan — Admin (Pengaturan)',
+      },
       { code: 'sys:positions', label: 'Kelola Position' },
       { code: 'sys:users', label: 'Kelola Pengguna' },
     ],

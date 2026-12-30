@@ -27,6 +27,9 @@ func publicFclPath(path string) bool {
 		"/api/fingerprint-webhook", "/api/fingerprint-check", "/api/wa-webhook":
 		return true
 	}
+	if strings.HasPrefix(path, "/api/files/kebersihan/") {
+		return true
+	}
 	return false
 }
 

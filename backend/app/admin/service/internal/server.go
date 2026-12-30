@@ -49,6 +49,8 @@ func router(w http.ResponseWriter, r *http.Request) {
 		handleFileUpload(w, r)
 	case strings.HasPrefix(p, "/api/files/pettycash/"):
 		handleFileDownload(w, r)
+	case strings.HasPrefix(p, "/api/files/kebersihan/"):
+		handleKebersihanFileDownload(w, r)
 	case p == "/iclock/cdata":
 		handleADMS(w, r)
 	case strings.HasPrefix(p, "/api/tables/"):
@@ -160,6 +162,10 @@ func Init(dsn string) error {
 		)); err != nil {
 			return err
 		}
+	}
+	// Aplikasi Report Kebersihan & Maintenance Warehouse.
+	if err := initKebersihan(); err != nil {
+		return err
 	}
 	// absensi_log menyimpan satu baris per log absensi (ADMS maupun webhook),
 	// lengkap dengan nama/divisi yang sudah dipetakan ke master Karyawan.
