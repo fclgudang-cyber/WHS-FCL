@@ -406,11 +406,21 @@ export async function generateReportPdfBlob(report: any): Promise<Blob> {
   return doc.output('blob');
 }
 
+export interface RecapMonthlyRow {
+  label: string;
+  reports: number;
+  avgScore: number;
+  tickets: number;
+  done: number;
+  cost: number;
+}
+
 export async function generateRecapPdfBlob(
   title: string,
   periodLabel: string,
   reports: any[],
   tickets: any[] = [],
+  monthly: RecapMonthlyRow[] = [],
 ): Promise<Blob> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   drawBrandHeader(doc, title.toUpperCase(), 'REKAP', periodLabel);
@@ -422,6 +432,73 @@ export async function generateRecapPdfBlob(
   doc.text(`Jumlah laporan: ${reports.length}`, MARGIN, y + 5);
   doc.text(`Jumlah tiket maintenance: ${tickets.length}`, MARGIN, y + 10);
   y += 17;
+
+  if (monthly.length) {
+    y = sectionTitle(doc, 'Rekap Bulanan', y);
+    const mcols = [
+      { label: 'Bulan', w: 31 },
+      { label: 'Laporan', w: 22 },
+      { label: 'Rata-rata Skor', w: 32 },
+      { label: 'Tiket', w: 21 },
+      { label: 'Tiket Selesai', w: 30 },
+      { label: 'Total Biaya', w: CONTENT_W - 31 - 22 - 32 - 21 - 30 },
+    ];
+    const drawMHead = () => {
+      doc.setFillColor(241, 245, 249);
+      doc.rect(MARGIN, y, CONTENT_W, 7, 'F');
+      doc.setDrawColor(203, 213, 225);
+      doc.rect(MARGIN, y, CONTENT_W, 7);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(30, 41, 59);
+      let cx = MARGIN;
+      mcols.forEach((c) => {
+        doc.text(c.label, cx + 1.5, y + 4.6);
+        cx += c.w;
+      });
+      y += 7;
+    };
+    drawMHead();
+    monthly.forEach((m) => {
+      const rowH = 7;
+      if (y + rowH > PAGE_H - 20) {
+        doc.addPage();
+        y = 18;
+        drawMHead();
+      }
+      doc.setDrawColor(226, 232, 240);
+      doc.rect(MARGIN, y, CONTENT_W, rowH);
+      const values = [
+        m.label,
+        String(m.reports),
+        `${m.avgScore}%`,
+        String(m.tickets),
+        String(m.done),
+        `Rp ${Number(m.cost || 0).toLocaleString('id-ID')}`,
+      ];
+      let cx = MARGIN;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(30, 41, 59);
+      values.forEach((val, i) => {
+        const c = mcols[i]!;
+        doc.text(doc.splitTextToSize(val, c.w - 2).slice(0, 1), cx + 1, y + 4.6);
+        cx += c.w;
+      });
+      let lx = MARGIN;
+      mcols.slice(0, -1).forEach((c) => {
+        lx += c.w;
+        doc.line(lx, y, lx, y + rowH);
+      });
+      y += rowH;
+    });
+    y += 8;
+  }
+
+  if (y > PAGE_H - 45) {
+    doc.addPage();
+    y = 18;
+  }
 
   const cols = [
     { label: 'No', w: 9 },

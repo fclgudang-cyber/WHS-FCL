@@ -122,29 +122,40 @@ export async function previewReportPdf(r: ReportRow) {
   }
 }
 
+export async function openRecapPdfData(
+  title: string,
+  label: string,
+  reps: ReportRow[],
+  tiks: any[],
+  monthly: any[] = [],
+  filename?: string,
+): Promise<void> {
+  pdfLoading.value = true;
+  try {
+    const blob = await generateRecapPdfBlob(title, label, reps, tiks, monthly);
+    openPdfPreview(blob, filename || `${title.replace(/\s+/g, '_')}_${dayjs().format('YYYYMMDD')}.pdf`);
+  } catch (err: any) {
+    message.error(err?.message || 'Gagal membuat PDF rekap');
+  } finally {
+    pdfLoading.value = false;
+  }
+}
+
 export async function openRecapPdfRange(
   title: string,
   label: string,
   from: string,
   to: string,
 ): Promise<void> {
-  pdfLoading.value = true;
-  try {
-    const reps = reports.value.filter((r) => {
-      const t = String(r.tanggal || '').slice(0, 10);
-      return t >= from && t <= to;
-    });
-    const tiks = tickets.value.filter((t) => {
-      const d = String(t.tanggal || '').slice(0, 10);
-      return d >= from && d <= to;
-    });
-    const blob = await generateRecapPdfBlob(title, label, reps, tiks);
-    openPdfPreview(blob, `${title.replace(/\s+/g, '_')}_${from}.pdf`);
-  } catch (err: any) {
-    message.error(err?.message || 'Gagal membuat PDF rekap');
-  } finally {
-    pdfLoading.value = false;
-  }
+  const reps = reports.value.filter((r) => {
+    const t = String(r.tanggal || '').slice(0, 10);
+    return t >= from && t <= to;
+  });
+  const tiks = tickets.value.filter((t) => {
+    const d = String(t.tanggal || '').slice(0, 10);
+    return d >= from && d <= to;
+  });
+  return openRecapPdfData(title, label, reps, tiks, [], `${title.replace(/\s+/g, '_')}_${from}.pdf`);
 }
 
 export function openRecapPdf(period: 'bulanan' | 'harian' | 'mingguan') {
