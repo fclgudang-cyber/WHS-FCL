@@ -150,7 +150,7 @@ function areaName(id: unknown): string {
     <div class="kb-toolbar">
       <div>
         <div class="kb-toolbar-title">Pengaturan {{ entityLabels[settingSubTab] }}</div>
-        <div class="kb-muted">Data master untuk Report Kebersihan & Maintenance.</div>
+        <div class="kb-muted">Data master untuk Report Warehouse &amp; Maintenance.</div>
       </div>
       <div class="kb-toolbar-actions">
         <button
@@ -444,6 +444,7 @@ function areaName(id: unknown): string {
               <label>Peran</label>
               <select v-model="settingForm.peran" class="kb-input">
                 <option value="Petugas">Petugas / Pelapor</option>
+                <option value="Security">Security</option>
                 <option value="Teknisi">Teknisi</option>
                 <option value="Supervisor">Supervisor</option>
                 <option value="Admin">Admin</option>

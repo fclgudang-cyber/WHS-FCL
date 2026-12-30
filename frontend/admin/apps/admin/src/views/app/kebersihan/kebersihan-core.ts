@@ -1,5 +1,5 @@
 /**
- * State & aksi bersama untuk aplikasi Report Kebersihan & Maintenance Warehouse.
+ * State & aksi bersama untuk aplikasi Report Warehouse & Maintenance Warehouse.
  * Semua komponen tab memakai singleton state dari modul ini.
  */
 import { computed, ref } from 'vue';
@@ -434,8 +434,17 @@ export const isAdmin = computed(
 );
 export const isSupervisor = computed(() => isAdmin.value || hasCode('warehouse:kebersihan:supervisor'));
 export const isTeknisi = computed(() => isSupervisor.value || hasCode('warehouse:kebersihan:teknisi'));
+export const isSecurity = computed(() => hasCode('warehouse:kebersihan:security'));
 export const roleLabel = computed(() =>
-  isAdmin.value ? 'Admin' : isSupervisor.value ? 'Supervisor' : isTeknisi.value ? 'Teknisi' : 'Petugas/Pelapor',
+  isAdmin.value
+    ? 'Admin'
+    : isSupervisor.value
+      ? 'Supervisor'
+      : isTeknisi.value
+        ? 'Teknisi'
+        : isSecurity.value
+          ? 'Security'
+          : 'Petugas/Pelapor',
 );
 export function canWorkTicket(t: TiketRow): boolean {
   return isTeknisi.value || String(t.teknisi || '') === namaAkun.value;
@@ -913,9 +922,10 @@ export async function syncUsersFromKaryawan(): Promise<{ added: number; updated:
       });
       updated++;
     } else {
+      const peran = /security|satpam/i.test(`${k.divisi || ''} ${k.jabatan || ''}`) ? 'Security' : 'Petugas';
       await insertRow(SETTING_TABLES.pengguna, {
         nama,
-        peran: 'Petugas',
+        peran,
         warehouseId: '',
         kontak,
         aktif: '1',

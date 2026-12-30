@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 
-/** Helper pembuat PDF A4 untuk Report Kebersihan & Maintenance Warehouse. */
+/** Helper pembuat PDF A4 untuk Report Warehouse & Maintenance Warehouse. */
 
 const PAGE_W = 210;
 const PAGE_H = 297;
@@ -54,7 +54,7 @@ function drawBrandHeader(doc: jsPDF, title: string, nomor: string, status: strin
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
-  doc.text('Report Kebersihan & Maintenance Warehouse', MARGIN + 19, 20.5);
+  doc.text('Report Warehouse & Maintenance', MARGIN + 19, 20.5);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);

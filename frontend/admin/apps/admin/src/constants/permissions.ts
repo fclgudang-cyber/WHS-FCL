@@ -114,23 +114,27 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { code: 'warehouse:lembur', label: 'Lembur' },
       {
         code: 'warehouse:kebersihan',
-        label: 'Kebersihan & Maintenance Warehouse',
+        label: 'Report Warehouse & Maintenance',
       },
       {
         code: 'warehouse:kebersihan:petugas',
-        label: 'Kebersihan — Petugas / Pelapor',
+        label: 'Report Warehouse — Petugas / Pelapor',
       },
       {
         code: 'warehouse:kebersihan:teknisi',
-        label: 'Kebersihan — Teknisi',
+        label: 'Report Warehouse — Teknisi',
       },
       {
         code: 'warehouse:kebersihan:supervisor',
-        label: 'Kebersihan — Supervisor',
+        label: 'Report Warehouse — Supervisor',
       },
       {
         code: 'warehouse:kebersihan:admin',
-        label: 'Kebersihan — Admin (Pengaturan)',
+        label: 'Report Warehouse — Admin (Pengaturan)',
+      },
+      {
+        code: 'warehouse:kebersihan:security',
+        label: 'Report Warehouse — Security',
       },
       { code: 'sys:positions', label: 'Kelola Position' },
       { code: 'sys:users', label: 'Kelola Pengguna' },

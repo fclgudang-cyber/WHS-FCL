@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-/** Tab Report Kebersihan: daftar laporan ceklist, buat/edit, PDF, rekap, ceklist kosong. */
+/** Tab Report Warehouse: daftar laporan ceklist, buat/edit, PDF, rekap, ceklist kosong. */
 import { computed, ref } from 'vue';
 
 import {
@@ -93,7 +93,7 @@ function openRecap(period: 'bulanan' | 'harian' | 'mingguan') {
   <div class="kb-tab-body">
     <div class="kb-toolbar">
       <div>
-        <div class="kb-toolbar-title">Report Kebersihan Harian</div>
+        <div class="kb-toolbar-title">Report Warehouse Harian</div>
         <div class="kb-muted">Ceklist kebersihan area & ceklist maintenance mingguan.</div>
       </div>
       <div class="kb-toolbar-actions">

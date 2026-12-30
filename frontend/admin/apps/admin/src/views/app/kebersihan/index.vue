@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /**
- * Report Kebersihan & Maintenance Warehouse (FCL)
+ * Report Warehouse & Maintenance Warehouse (FCL)
  * Menu: Organisasi & SDM → Kebersihan & Maintenance.
  */
 import { onMounted, ref } from 'vue';
@@ -87,7 +87,7 @@ onMounted(() => {
     <div class="kb-page">
       <div class="kb-header">
         <div class="kb-header-left">
-          <div class="kb-title">Report Kebersihan &amp; Maintenance Warehouse</div>
+          <div class="kb-title">Report Warehouse &amp; Maintenance</div>
           <div class="kb-sub">Organisasi &amp; SDM · {{ namaAkun }} · <span class="kb-role-chip">{{ roleLabel }}</span></div>
         </div>
         <div class="kb-header-right">
@@ -125,12 +125,12 @@ onMounted(() => {
 
       <div class="kb-tabs">
         <button type="button" class="kb-tab-btn" :class="tabClass('dashboard')" @click="activeTab = 'dashboard'">📊 Dashboard</button>
-        <button type="button" class="kb-tab-btn" :class="tabClass('report')" @click="activeTab = 'report'">📋 Report Kebersihan</button>
+        <button type="button" class="kb-tab-btn" :class="tabClass('report')" @click="activeTab = 'report'">📋 Report Warehouse</button>
         <button type="button" class="kb-tab-btn" :class="tabClass('maintenance')" @click="activeTab = 'maintenance'">🔧 Maintenance</button>
         <button v-if="isAdmin" type="button" class="kb-tab-btn" :class="tabClass('settings')" @click="activeTab = 'settings'">⚙️ Pengaturan</button>
       </div>
 
-      <div v-if="loading" class="kb-loading">Memuat data Report Kebersihan &amp; Maintenance…</div>
+      <div v-if="loading" class="kb-loading">Memuat data Report Warehouse &amp; Maintenance…</div>
       <div v-else-if="loadError" class="kb-empty-box">
         <p class="kb-text-danger">Gagal memuat data: {{ loadError }}</p>
         <button type="button" class="kb-btn kb-btn-primary" @click="refreshAll">Coba Lagi</button>

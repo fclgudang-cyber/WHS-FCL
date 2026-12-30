@@ -108,7 +108,7 @@ const opm: RouteRecordRaw[] = [
         meta: {
           order: 14,
           icon: 'lucide:sparkles',
-          title: 'Kebersihan & Maintenance',
+          title: 'Report Warehouse & Maintenance',
           authority: ['warehouse:kebersihan', 'sys:platform_admin', 'sys:tenant_manager'],
         },
         component: () => import('#/views/app/kebersihan/index.vue'),
