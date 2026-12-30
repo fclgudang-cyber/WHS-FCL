@@ -50,8 +50,8 @@ export const reportForm = reactive<Record<string, any>>({
   status: 'Draft',
 });
 
-export function resetReportEntries(jenis: string) {
-  reportForm.entries = defaultChecklistItems(jenis);
+export function resetReportEntries(_jenis: string) {
+  reportForm.entries = [];
 }
 
 export function openReportForm(jenis: 'Kebersihan' | 'Maintenance' = 'Kebersihan', existing?: ReportRow) {
@@ -90,7 +90,7 @@ export function openReportForm(jenis: 'Kebersihan' | 'Maintenance' = 'Kebersihan
       status: existing.status || 'Draft',
     });
   } else {
-    reportForm.entries = defaultChecklistItems(jenis);
+    reportForm.entries = [];
   }
   reportFormOpen.value = true;
 }

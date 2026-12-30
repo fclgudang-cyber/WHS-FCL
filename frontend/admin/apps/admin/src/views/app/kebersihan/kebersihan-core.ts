@@ -560,7 +560,7 @@ export function validateReportForm(form: any, requireComplete: boolean): void {
   if (!form.warehouseId) throw new Error('Pilih warehouse terlebih dahulu');
   if (form.jenis === 'Kebersihan' && !form.areaId) throw new Error('Pilih area terlebih dahulu');
   const entries = (form.entries || []) as CeklistEntry[];
-  if (!entries.length) throw new Error('Item ceklist belum tersedia');
+  if (!entries.length) throw new Error('Tambahkan minimal 1 item pemeriksaan');
   if (!requireComplete) return;
   for (const e of entries) {
     if (e.status === 'Tidak OK') {

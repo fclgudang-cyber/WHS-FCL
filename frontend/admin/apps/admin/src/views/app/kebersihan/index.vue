@@ -237,6 +237,12 @@ onMounted(() => {
 .kb-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .kb-modal-footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
 .kb-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: hsl(var(--muted-foreground)); margin-top: 4px; }
+.kb-check-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.kb-picker-box { border: 1px dashed hsl(var(--primary) / 0.5); border-radius: 10px; padding: 10px; background: hsl(var(--primary) / 0.04); display: flex; flex-direction: column; gap: 8px; }
+.kb-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.kb-picker-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+.kb-picker-item { display: flex; align-items: center; gap: 8px; text-align: left; padding: 9px 10px; border: 1px solid hsl(var(--border)); border-radius: 8px; background: hsl(var(--background)); color: inherit; cursor: pointer; font-size: 12.5px; }
+.kb-picker-item:hover { border-color: hsl(var(--primary)); background: hsl(var(--primary) / 0.08); }
 .kb-check-list { display: flex; flex-direction: column; gap: 8px; }
 .kb-check-row { border: 1px solid hsl(var(--border)); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .kb-check-head { display: flex; align-items: center; gap: 8px; }

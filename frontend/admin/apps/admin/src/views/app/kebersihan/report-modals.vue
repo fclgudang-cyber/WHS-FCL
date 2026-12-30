@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /** Modal form & detail laporan ceklist (Kebersihan / Maintenance mingguan). */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { LucideCheck, LucideDownload, LucideFilePenLine, LucidePlus, LucideSend, LucideTrash2 } from '@vben/icons';
 
@@ -13,6 +13,7 @@ import {
   badgeClass,
   buatTiketDariItem,
   confirmDelete,
+  defaultChecklistItems,
   deleteReport,
   fmtDateTime,
   fmtTgl,
@@ -44,6 +45,41 @@ const reportAreaOptions = computed(() => areasByWh(reportForm.warehouseId));
 const detailItems = computed(() => (detailReport.value ? reportItems(detailReport.value) : []));
 const detailFotos = computed(() => (detailReport.value ? reportFotos(detailReport.value) : []));
 
+const addItemOpen = ref(false);
+watch(reportFormOpen, (open) => {
+  if (open) addItemOpen.value = false;
+});
+
+const availableChecklistItems = computed(() => {
+  const entries = (reportForm.entries || []) as any[];
+  const usedIds = new Set(entries.map((e) => String(e.itemId || '')));
+  const usedNames = new Set(entries.map((e) => String(e.nama || '')));
+  return defaultChecklistItems(reportForm.jenis).filter(
+    (item) => !usedIds.has(String(item.itemId)) && !usedNames.has(String(item.nama)),
+  );
+});
+
+function addChecklistItem(item: any) {
+  reportForm.entries.push({
+    itemId: item.itemId,
+    nama: item.nama,
+    status: 'OK',
+    catatan: '',
+    foto: [],
+  });
+  addItemOpen.value = false;
+}
+
+function removeChecklistEntry(idx: number) {
+  const entry = reportForm.entries[idx];
+  if (!entry) return;
+  if (entry.tiketId) {
+    message.warning('Item yang sudah memiliki tiket maintenance tidak dapat dihapus');
+    return;
+  }
+  reportForm.entries.splice(idx, 1);
+}
+
 function onWarehouseChange() {
   reportForm.areaId = '';
 }
@@ -51,6 +87,7 @@ function onWarehouseChange() {
 function onJenisChange() {
   if (!reportForm.id) {
     resetReportEntries(reportForm.jenis);
+    addItemOpen.value = false;
   }
 }
 
@@ -148,7 +185,7 @@ function openEdit(r: ReportRow) {
     :footer="null"
     :width="860"
     wrap-class-name="kb-modal-wrap"
-    :title="reportForm.id ? 'Edit Laporan Ceklist' : 'Buat Laporan Ceklist'"
+    :title="reportForm.id ? 'Edit Laporan Warehouse' : 'Buat Laporan Warehouse'"
   >
     <div class="kb-form">
       <div class="kb-grid-3">
@@ -195,8 +232,39 @@ function openEdit(r: ReportRow) {
         </div>
       </div>
 
-      <div class="kb-section-title">Checklist Pemeriksaan</div>
-      <div class="kb-check-list">
+      <div class="kb-check-section-head">
+        <div class="kb-section-title">Laporan Pemeriksaan</div>
+        <button
+          type="button"
+          class="kb-btn kb-btn-sm kb-btn-primary"
+          :disabled="!availableChecklistItems.length"
+          @click="addItemOpen = !addItemOpen"
+        >
+          <LucidePlus :size="13" /> Tambah Pemeriksaan
+        </button>
+      </div>
+      <div v-if="addItemOpen" class="kb-picker-box">
+        <div class="kb-picker-head">
+          <b>Pilih Item Pemeriksaan</b>
+          <button type="button" class="kb-link" @click="addItemOpen = false">Tutup</button>
+        </div>
+        <div v-if="!availableChecklistItems.length" class="kb-muted">Semua item pemeriksaan sudah ditambahkan.</div>
+        <div v-else class="kb-picker-list">
+          <button
+            v-for="item in availableChecklistItems"
+            :key="item.itemId + '-' + item.nama"
+            type="button"
+            class="kb-picker-item"
+            @click="addChecklistItem(item)"
+          >
+            <LucidePlus :size="14" /> {{ item.nama }}
+          </button>
+        </div>
+      </div>
+      <div v-if="!reportForm.entries.length" class="kb-empty-box" style="padding: 16px">
+        <p>Belum ada item pemeriksaan. Klik <b>Tambah Pemeriksaan</b> lalu pilih item.</p>
+      </div>
+      <div v-else class="kb-check-list">
         <div v-for="(entry, idx) in reportForm.entries" :key="entry.itemId + '-' + idx" class="kb-check-row">
           <div class="kb-check-head">
             <span class="kb-check-no">{{ idx + 1 }}</span>
@@ -206,6 +274,15 @@ function openEdit(r: ReportRow) {
               <option value="Tidak OK">Tidak OK</option>
               <option value="Tidak Berlaku">Tidak Berlaku</option>
             </select>
+            <button
+              v-if="!entry.tiketId"
+              type="button"
+              class="kb-btn kb-btn-sm kb-btn-danger"
+              title="Hapus item pemeriksaan"
+              @click="removeChecklistEntry(idx)"
+            >
+              <LucideTrash2 :size="13" />
+            </button>
           </div>
           <template v-if="entry.status === 'Tidak OK'">
             <textarea
@@ -303,7 +380,7 @@ function openEdit(r: ReportRow) {
         <div v-if="detailReport.verifiedAt"><small>Diverifikasi</small><b>{{ fmtDateTime(detailReport.verifiedAt) }}</b></div>
       </div>
 
-      <div class="kb-section-title">Ceklist</div>
+      <div class="kb-section-title">Laporan Pemeriksaan</div>
       <div class="kb-detail-checks">
         <div v-for="(entry, idx) in detailItems" :key="idx" class="kb-detail-check">
           <div class="kb-check-head">
