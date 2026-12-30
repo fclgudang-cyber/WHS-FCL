@@ -2,11 +2,12 @@
 /** Tab Pengaturan (Admin): kelola warehouse, area, aset, item ceklist, dan pengguna. */
 import { computed, reactive, ref } from 'vue';
 
-import { LucideFilePenLine, LucidePlus, LucideTrash2 } from '@vben/icons';
+import { LucideFilePenLine, LucidePlus, LucideRefreshCw, LucideTrash2 } from '@vben/icons';
 
 import { message } from 'ant-design-vue';
 
 import {
+  activeKaryawan,
   areas,
   areasByWh,
   asets,
@@ -14,6 +15,7 @@ import {
   confirmDelete,
   deleteSetting,
   saveSetting,
+  syncUsersFromKaryawan,
   users,
   warehouses,
   type SettingEntity,
@@ -24,6 +26,7 @@ const settingModalOpen = ref(false);
 const settingSaving = ref(false);
 const settingEntity = ref<SettingEntity>('warehouse');
 const settingForm = reactive<Record<string, any>>({});
+const syncingUsers = ref(false);
 
 const entityLabels: Record<SettingEntity, string> = {
   warehouse: 'Warehouse',
@@ -46,7 +49,7 @@ function defaultsFor(entity: SettingEntity): Record<string, any> {
   if (entity === 'item') {
     return { jenis: 'Kebersihan', nama: '', urutan: '', aktif: '1' };
   }
-  return { nama: '', peran: 'Petugas', warehouseId: '', kontak: '', aktif: '1' };
+  return { nama: '', peran: 'Petugas', warehouseId: '', kontak: '', aktif: '1', karyawanId: '' };
 }
 
 function openSettingForm(entity: SettingEntity, row?: Record<string, any>) {
@@ -72,6 +75,25 @@ const settingAreaOptions = computed(() => areasByWh(settingForm.warehouseId));
 
 function onSettingWhChange() {
   settingForm.areaId = '';
+}
+
+function onPenggunaKaryawanChange() {
+  const k = activeKaryawan.value.find((item) => String(item.id) === String(settingForm.karyawanId));
+  if (!k) return;
+  settingForm.nama = String(k.nama || '');
+  settingForm.kontak = String(k.telepon || k.email || '');
+}
+
+async function handleSyncKaryawan() {
+  syncingUsers.value = true;
+  try {
+    const res = await syncUsersFromKaryawan();
+    message.success(`Sinkron selesai: ${res.added} pengguna ditambahkan, ${res.updated} diperbarui`);
+  } catch (err: any) {
+    message.warning(err?.message || 'Gagal sinkron dengan data Karyawan');
+  } finally {
+    syncingUsers.value = false;
+  }
 }
 
 async function submitSetting() {
@@ -131,6 +153,15 @@ function areaName(id: unknown): string {
         <div class="kb-muted">Data master untuk Report Kebersihan & Maintenance.</div>
       </div>
       <div class="kb-toolbar-actions">
+        <button
+          v-if="settingSubTab === 'pengguna'"
+          type="button"
+          class="kb-btn"
+          :disabled="syncingUsers"
+          @click="handleSyncKaryawan"
+        >
+          <LucideRefreshCw :size="14" /> {{ syncingUsers ? 'Menyinkronkan...' : 'Sinkron dari Karyawan' }}
+        </button>
         <button type="button" class="kb-btn kb-btn-primary" @click="openSettingForm(settingSubTab)">
           <LucidePlus :size="14" /> Tambah {{ entityLabels[settingSubTab] }}
         </button>
@@ -237,7 +268,7 @@ function areaName(id: unknown): string {
         </thead>
         <tbody>
           <tr v-for="row in users" :key="row.id">
-            <td><b>{{ row.nama }}</b></td>
+            <td><b>{{ row.nama }}</b><span v-if="row.karyawanId" class="kb-badge gray" style="margin-left: 6px">Karyawan</span></td>
             <td><span class="kb-badge indigo">{{ row.peran }}</span></td>
             <td>{{ whName(row.warehouseId) }}</td>
             <td>{{ row.kontak || '-' }}</td>
@@ -392,6 +423,18 @@ function areaName(id: unknown): string {
 
         <!-- Pengguna -->
         <template v-else>
+          <div class="kb-field">
+            <label>Singkron dengan Karyawan</label>
+            <select v-model="settingForm.karyawanId" class="kb-input" @change="onPenggunaKaryawanChange">
+              <option value="">— Pilih Karyawan (opsional) —</option>
+              <option v-for="k in activeKaryawan" :key="k.id" :value="String(k.id)">
+                {{ k.nama }}{{ k.divisi ? ` — ${k.divisi}` : '' }}{{ k.jabatan ? ` / ${k.jabatan}` : '' }}
+              </option>
+            </select>
+            <div class="kb-muted" style="margin-top: 4px; font-size: 11px">
+              Pilih karyawan untuk mengisi Nama &amp; Kontak otomatis dari master Karyawan.
+            </div>
+          </div>
           <div class="kb-field">
             <label>Nama <span class="kb-req">*</span></label>
             <input v-model="settingForm.nama" class="kb-input" />

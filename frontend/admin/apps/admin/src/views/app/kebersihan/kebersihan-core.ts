@@ -50,6 +50,17 @@ export interface UserRow {
   warehouseId?: string;
   kontak?: string;
   aktif?: string;
+  karyawanId?: string;
+}
+export interface KaryawanRow {
+  id: string;
+  nama?: string;
+  divisi?: string;
+  jabatan?: string;
+  cabang?: string;
+  telepon?: string;
+  email?: string;
+  status?: string;
 }
 export interface CeklistEntry {
   itemId: string;
@@ -170,6 +181,10 @@ export const areas = ref<AreaRow[]>([]);
 export const asets = ref<AsetRow[]>([]);
 export const ceklistItems = ref<CeklistItemRow[]>([]);
 export const users = ref<UserRow[]>([]);
+export const karyawanList = ref<KaryawanRow[]>([]);
+export const activeKaryawan = computed(() =>
+  karyawanList.value.filter((k) => String(k.status || '').toLowerCase() !== 'resign'),
+);
 export const reports = ref<ReportRow[]>([]);
 export const tickets = ref<TiketRow[]>([]);
 export const tiketLogs = ref<TiketLogRow[]>([]);
@@ -392,6 +407,11 @@ export async function loadAll() {
     preventifs.value = pv;
   } catch (err: any) {
     loadError.value = err?.message || 'Gagal memuat data';
+  }
+  try {
+    karyawanList.value = await fclQuery<KaryawanRow>('karyawan', { order: 'nama.asc' });
+  } catch {
+    karyawanList.value = [];
   } finally {
     loading.value = false;
   }
@@ -858,6 +878,55 @@ export const SETTING_TABLES: Record<SettingEntity, string> = {
   item: 'kebersihan_ceklist_item',
   pengguna: 'kebersihan_user',
 };
+
+export async function syncUsersFromKaryawan(): Promise<{ added: number; updated: number }> {
+  if (!karyawanList.value.length) {
+    karyawanList.value = await fclQuery<KaryawanRow>('karyawan', { order: 'nama.asc' });
+  }
+  const active = karyawanList.value.filter(
+    (k) => String(k.status || '').toLowerCase() !== 'resign' && String(k.nama || '').trim(),
+  );
+  let added = 0;
+  let updated = 0;
+  for (const k of active) {
+    const kid = String(k.id);
+    const nama = String(k.nama || '').trim();
+    const kontak = String(k.telepon || k.email || '').trim();
+    const linked = users.value.find((u) => String(u.karyawanId || '') === kid);
+    const byName = linked
+      ? undefined
+      : users.value.find(
+          (u) => !u.karyawanId && String(u.nama || '').trim().toLowerCase() === nama.toLowerCase(),
+        );
+    if (linked) {
+      const changes: Record<string, string> = { karyawanId: kid };
+      if (String(linked.nama || '') !== nama) changes.nama = nama;
+      if (kontak && String(linked.kontak || '') !== kontak) changes.kontak = kontak;
+      if (changes.nama || changes.kontak) {
+        await fclPatch(SETTING_TABLES.pengguna, linked.id, changes);
+        updated++;
+      }
+    } else if (byName) {
+      await fclPatch(SETTING_TABLES.pengguna, byName.id, {
+        karyawanId: kid,
+        ...(kontak ? { kontak } : {}),
+      });
+      updated++;
+    } else {
+      await insertRow(SETTING_TABLES.pengguna, {
+        nama,
+        peran: 'Petugas',
+        warehouseId: '',
+        kontak,
+        aktif: '1',
+        karyawanId: kid,
+      });
+      added++;
+    }
+  }
+  await loadAll();
+  return { added, updated };
+}
 
 export async function saveSetting(entity: SettingEntity, form: Record<string, any>): Promise<void> {
   const payload: Record<string, any> = {};

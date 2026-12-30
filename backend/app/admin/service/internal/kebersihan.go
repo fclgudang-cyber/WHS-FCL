@@ -37,7 +37,7 @@ func initKebersihan() error {
 		{"kebersihan_area", []string{"warehouseId", "nama", "kategori", "urutan", "status"}},
 		{"kebersihan_aset", []string{"warehouseId", "areaId", "nama", "kode", "kategori", "lokasi", "status"}},
 		{"kebersihan_ceklist_item", []string{"jenis", "nama", "urutan", "aktif"}},
-		{"kebersihan_user", []string{"nama", "peran", "warehouseId", "kontak", "aktif"}},
+		{"kebersihan_user", []string{"nama", "peran", "warehouseId", "kontak", "aktif", "karyawanId"}},
 		{"kebersihan_report", []string{
 			"jenis", "nomor", "tanggal", "jam", "petugas", "warehouseId", "warehouseNama",
 			"areaId", "areaNama", "ceklistJson", "catatan", "fotoJson", "status", "skor",
