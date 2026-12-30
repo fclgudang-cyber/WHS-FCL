@@ -131,6 +131,9 @@ function applyExpPeriod() {
 
 function openExportModal(period: ExportPeriod = 'bulanan') {
   expPeriod.value = period;
+  // Sinkronkan jenis laporan export dengan filter Jenis yang sedang aktif di tab Report.
+  expJenis.value = repJenis.value;
+  expWh.value = repWh.value;
   if (period === 'tahunan') expYear.value = String(dayjs().year());
   if (period !== 'custom') applyExpPeriod();
   exportOpen.value = true;
@@ -171,8 +174,11 @@ const expReports = computed<ReportRow[]>(() =>
     ),
 );
 
-const expTickets = computed<TiketRow[]>(() =>
-  tickets.value
+const expTickets = computed<TiketRow[]>(() => {
+  // Tiket adalah bagian dari Maintenance; sembunyikan bila jenis laporan yang
+  // dipilih hanya Kebersihan atau Security agar export sinkron dengan jenisnya.
+  if (expJenis.value && expJenis.value !== 'Maintenance') return [];
+  return tickets.value
     .filter((t) => {
       if (!inExpRange(t.tanggal)) return false;
       if (expWh.value && String(t.warehouseId || '') !== String(expWh.value)) return false;
@@ -182,8 +188,8 @@ const expTickets = computed<TiketRow[]>(() =>
       `${String(a.tanggal || '')} ${String(a.jam || '')}`.localeCompare(
         `${String(b.tanggal || '')} ${String(b.jam || '')}`,
       ),
-    ),
-);
+    );
+});
 
 const expAvgScore = computed(() => {
   const list = expReports.value.filter((r) => String(r.status || '') !== 'Draft');
