@@ -32,7 +32,7 @@ export const detailReport = ref<ReportRow | null>(null);
 export const reviewCatatan = ref('');
 export const reportSaving = ref(false);
 export const blankOpen = ref(false);
-export const blankJenis = ref<'Kebersihan' | 'Maintenance'>('Kebersihan');
+export const blankJenis = ref<'Kebersihan' | 'Maintenance' | 'Security'>('Kebersihan');
 export const blankGenerating = ref(false);
 
 export const reportForm = reactive<Record<string, any>>({
@@ -54,7 +54,7 @@ export function resetReportEntries(_jenis: string) {
   reportForm.entries = [];
 }
 
-export function openReportForm(jenis: 'Kebersihan' | 'Maintenance' = 'Kebersihan', existing?: ReportRow) {
+export function openReportForm(jenis: 'Kebersihan' | 'Maintenance' | 'Security' = 'Kebersihan', existing?: ReportRow) {
   Object.assign(reportForm, {
     id: '',
     jenis,

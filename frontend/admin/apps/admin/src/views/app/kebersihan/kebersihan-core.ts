@@ -172,6 +172,15 @@ export const CEKLIST_MAINTENANCE_DEFAULT = [
   'Forklift dan hand pallet',
   'APAR',
 ];
+export const CEKLIST_SECURITY_DEFAULT = [
+  'Pos security bersih dan tertata',
+  'Pintu dan gerbang terkunci aman',
+  'CCTV dan lampu penerangan berfungsi',
+  'Area parkir dan loading dock aman',
+  'Tidak ada orang/tamu tidak dikenal',
+  'Buku tamu dan log jaga terisi',
+  'APAR dan jalur evakuasi tidak terhalang',
+];
 export const AREA_DEFAULT = ['Loading Dock', 'Rak', 'Lorong', 'Toilet', 'Area Sampah', 'Kantor'];
 
 export const loading = ref(true);
@@ -322,7 +331,9 @@ export function defaultChecklistItems(jenis: string): CeklistEntry[] {
     ? master.map((i) => String(i.nama || ''))
     : jenis === 'Maintenance'
       ? CEKLIST_MAINTENANCE_DEFAULT
-      : CEKLIST_KEBERSIHAN_DEFAULT;
+      : jenis === 'Security'
+        ? CEKLIST_SECURITY_DEFAULT
+        : CEKLIST_KEBERSIHAN_DEFAULT;
   return names.map((nama, idx) => ({
     itemId: master[idx]?.id ? String(master[idx]!.id) : String(idx + 1),
     nama,

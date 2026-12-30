@@ -647,12 +647,12 @@ export async function generateRecapPdfBlob(
 export async function generateBlankChecklistPdfBlob(jenis: string, items: string[]): Promise<Blob> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const isMaint = jenis === 'Maintenance';
-  drawBrandHeader(
-    doc,
-    isMaint ? 'CEKLIST MAINTENANCE (KOSONG)' : 'CEKLIST KEBERSIHAN (KOSONG)',
-    '……………………',
-    'Diisi Manual',
-  );
+  const blankTitle = isMaint
+    ? 'CEKLIST MAINTENANCE (KOSONG)'
+    : jenis === 'Security'
+      ? 'CEKLIST SECURITY (KOSONG)'
+      : 'CEKLIST KEBERSIHAN (KOSONG)';
+  drawBrandHeader(doc, blankTitle, '……………………', 'Diisi Manual');
   let y = 42;
   const fields: [string, string][] = [
     ['Tanggal', '…………………………'],

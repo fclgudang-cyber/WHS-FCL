@@ -61,7 +61,44 @@ func initKebersihan() error {
 			return err
 		}
 	}
-	return seedKebersihan()
+	if err := seedKebersihan(); err != nil {
+		return err
+	}
+	return ensureSecurityKebersihanItems()
+}
+
+// ensureSecurityKebersihanItems memastikan item ceklist default untuk jenis
+// "Security" tersedia, termasuk pada database yang sudah berisi data seed lama.
+func ensureSecurityKebersihanItems() error {
+	var n int
+	row, err := queryOne(`select count(*)::int as n from kebersihan_ceklist_item where jenis = 'Security'`)
+	if err == nil && row != nil {
+		switch v := row["n"].(type) {
+		case int64:
+			n = int(v)
+		case float64:
+			n = int(v)
+		}
+	}
+	if n > 0 {
+		return nil
+	}
+	items := []string{
+		"Pos security bersih dan tertata",
+		"Pintu dan gerbang terkunci aman",
+		"CCTV dan lampu penerangan berfungsi",
+		"Area parkir dan loading dock aman",
+		"Tidak ada orang/tamu tidak dikenal",
+		"Buku tamu dan log jaga terisi",
+		"APAR dan jalur evakuasi tidak terhalang",
+	}
+	for i, name := range items {
+		if _, err := db.Exec(`insert into kebersihan_ceklist_item ("jenis","nama","urutan","aktif","createdAt")
+			values ($1,$2,$3,$4, now()::text)`, "Security", name, fmt.Sprintf("%d", i+1), "1"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func tableCount(table string) (int, error) {

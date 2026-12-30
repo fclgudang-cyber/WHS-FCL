@@ -381,6 +381,7 @@ function handleExportPdf() {
           <option value="">Semua</option>
           <option value="Kebersihan">Kebersihan</option>
           <option value="Maintenance">Maintenance</option>
+          <option value="Security">Security</option>
         </select>
       </div>
       <div class="kb-field kb-field-inline">
@@ -451,10 +452,11 @@ function handleExportPdf() {
       <div class="kb-form">
         <p class="kb-muted">Buat lembar ceklist kosong A4 untuk diisi manual di lapangan.</p>
         <div class="kb-field">
-          <label>Jenis Ceklist</label>
+          <label>Jenis</label>
           <select v-model="blankJenis" class="kb-input">
             <option value="Kebersihan">Kebersihan (Harian)</option>
             <option value="Maintenance">Maintenance (Mingguan)</option>
+            <option value="Security">Security</option>
           </select>
         </div>
         <div class="kb-modal-footer">
@@ -507,6 +509,7 @@ function handleExportPdf() {
               <option value="">Semua Jenis</option>
               <option value="Kebersihan">Kebersihan</option>
               <option value="Maintenance">Maintenance</option>
+              <option value="Security">Security</option>
             </select>
           </div>
           <div class="kb-field">

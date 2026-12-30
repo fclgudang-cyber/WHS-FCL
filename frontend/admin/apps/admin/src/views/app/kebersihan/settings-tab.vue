@@ -401,6 +401,7 @@ function areaName(id: unknown): string {
               <select v-model="settingForm.jenis" class="kb-input">
                 <option value="Kebersihan">Kebersihan</option>
                 <option value="Maintenance">Maintenance</option>
+                <option value="Security">Security</option>
               </select>
             </div>
             <div class="kb-field">

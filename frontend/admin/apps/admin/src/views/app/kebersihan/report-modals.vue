@@ -190,10 +190,11 @@ function openEdit(r: ReportRow) {
     <div class="kb-form">
       <div class="kb-grid-3">
         <div class="kb-field">
-          <label>Jenis Ceklist</label>
+          <label>Jenis</label>
           <select v-model="reportForm.jenis" class="kb-input" :disabled="!!reportForm.id" @change="onJenisChange">
             <option value="Kebersihan">Kebersihan (Harian)</option>
             <option value="Maintenance">Maintenance (Mingguan / Preventif)</option>
+            <option value="Security">Security</option>
           </select>
         </div>
         <div class="kb-field">
